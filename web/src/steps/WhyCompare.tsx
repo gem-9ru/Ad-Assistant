@@ -61,7 +61,7 @@ export function PlacesLead({ r }: { r: Result }) {
 export const short = (label: string) => label.replace("인스타그램", "인스타").replace("페이스북", "페북");
 
 /** 노출 위치별 탭: 세트 × 노출 위치. 기본 열 = 보정한 값(1,000명 중 ○명), 실제 그대로는 옆에 작게.
- *  노출 100 미만 칸은 파랑 ● 참고만 배지 + 숫자 연하게 (ALT-22). 표 아래 고정 안내(알림 아님): 평균만 보고 끄지 말기. */
+ *  노출 100 미만 칸은 파랑 ⓘ 참고만 배지 + 숫자 연하게 (ALT-22). 표 아래 고정 안내(알림 아님): 평균만 보고 끄지 말기. */
 export function Places({ r }: { r: Result }) {
   const rows: Placement[] = r.placements_by_set?.length ? r.placements_by_set : r.placements;
   const arms = r.summary.arms;

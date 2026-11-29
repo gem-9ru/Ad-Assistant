@@ -1,4 +1,4 @@
-"""v4 6장 이상 알림: ■ 차단 · ▲ 주의 · ● 참고. 기준값은 rules.yaml loop.alerts."""
+"""v4 6장 이상 알림: ■ 차단 · ▲ 주의 · ⓘ 참고. 기준값은 rules.yaml loop.alerts."""
 import pandas as pd
 
 from server.engine.loop import alerts, check, summary
@@ -32,7 +32,7 @@ def test_ovenlog_shows_the_three_alerts_the_meeting_listed():
 def test_every_alert_has_shape_level_text_and_fix():
     for a in _run(read_export(OVEN)):
         assert a["level"] in ("block", "warn", "info")
-        assert a["mark"] == {"block": "■", "warn": "▲", "info": "●"}[a["level"]]
+        assert a["mark"] == {"block": "■", "warn": "▲", "info": "ⓘ"}[a["level"]]
         assert a["text"] and a["todo"]
 
 

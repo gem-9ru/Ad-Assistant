@@ -3,7 +3,7 @@
  "alerts": [
   {
    "level": "info",
-   "mark": "●",
+   "mark": "ⓘ",
    "kind": "untried_budget",
    "text": "세트당 19,342원까지만 써 봤어요. 그 이상은 가설이라 범위가 넓어요.",
    "todo": "써 본 적 없는 금액은 점선으로 보여 드려요.",

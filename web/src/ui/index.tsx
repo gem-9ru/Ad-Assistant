@@ -75,11 +75,11 @@ export function TestTag({ text = "테스트 제안" }: { text?: string }) {
   return <span className="inline-flex items-center rounded-badge bg-belly px-2.5 py-0.5 text-caption font-bold text-belly-ink whitespace-nowrap">{text}</span>;
 }
 
-/** ● 참고만 배지 (ALT-22): 노출이 적은 칸. 파랑 바탕 + 흰 글자, 그 칸 숫자는 연하게(text-soft). 회색은 '아직 몰라요'에만. */
+/** ⓘ 참고만 배지 (ALT-22, 2026-11-28 ● → ⓘ: 판정 배지 '● 확실해요'와 같은 모양이라 헷갈림): 노출이 적은 칸. 파랑 바탕 + 흰 글자, 그 칸 숫자는 연하게(text-soft). 회색은 '아직 몰라요'에만. */
 export function ReferenceBadge() {
   return (
     <span className="ml-2 inline-flex items-center gap-1 rounded-badge bg-reference px-2 py-0.5 text-small font-bold text-on-accent whitespace-nowrap">
-      <span aria-hidden="true">●</span>참고만
+      <span aria-hidden="true">ⓘ</span>참고만
     </span>
   );
 }
@@ -108,11 +108,11 @@ export type Level = "block" | "warn" | "info" | "ok";
 const LEVEL = {
   block: { shape: "■", sign: "✕", name: "차단", mark: "bg-block", box: "bg-block-bg text-block-ink" },
   warn: { shape: "▲", sign: "!", name: "주의", mark: "bg-warn-mark", box: "bg-warn-bg text-warn" },
-  info: { shape: "●", sign: "i", name: "참고", mark: "bg-info", box: "bg-info-bg text-ink" },
+  info: { shape: "ⓘ", sign: "i", name: "참고", mark: "bg-info", box: "bg-info-bg text-ink" },
   ok: { shape: "✓", sign: "", name: "정상", mark: "bg-ok", box: "bg-ok-bg text-ink" },
 } as const;
 
-/** 알림 모양: 색만으로 말하지 않게 모양 + 기호 + 이름 (■✕ 차단 · ▲! 주의 · ●i 참고 · ✓ 정상, WCAG 1.4.1). */
+/** 알림 모양: 색만으로 말하지 않게 모양 + 기호 + 이름 (■✕ 차단 · ▲! 주의 · ⓘ 참고 · ✓ 정상, WCAG 1.4.1). 참고는 동그라미 안 i — 판정 배지 ●와 겹치지 않게. */
 export function AlertMark({ level }: { level: Level }) {
   const l = LEVEL[level];
   const shape = level === "block" ? "rounded-mark" : level === "warn" ? "[clip-path:polygon(50%_0,100%_100%,0_100%)] pt-1" : "rounded-badge";

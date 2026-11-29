@@ -45,7 +45,7 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, receiv
           className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-sheet border-2 border-dashed px-6 pt-8 pb-7 text-center focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus ${over ? "border-accent bg-accent-soft" : "border-accent-line bg-surface"}`}>
           <Mungchi pose="wave" className="w-28" />
           <span className="mt-1 text-title font-extrabold">광고 결과 파일(CSV·엑셀)을 여기로 끌어다 놓기</span>
-          <span className="text-label text-soft">광고 관리자 › 보고서에서 받은 파일 그대로요</span>
+          <span className="text-label text-soft">광고 관리자 › 광고 세트 탭에서 내보낸 파일 그대로요</span>
           <span className="mt-4 inline-flex h-13 items-center rounded-button bg-button px-6 text-lead font-bold text-button-fg shadow-press">파일 고르기</span>
           <input id="csv" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={busy} aria-label="광고 결과 파일 (CSV)"
             aria-describedby={error ? "csv-error" : undefined} aria-invalid={error ? true : undefined} className="sr-only"
