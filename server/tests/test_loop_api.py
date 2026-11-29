@@ -73,7 +73,7 @@ def test_too_big_upload_is_refused_with_a_fix(monkeypatch):
 def test_analysis_has_v4_blocks_alerts_matrix_backtest():
     r = c.get("/analysis/example").json()
     assert r["blocked"] is False
-    assert [a["mark"] for a in r["alerts"]][0] in ("▲", "●")
+    assert [a["mark"] for a in r["alerts"]][0] in ("▲", "ⓘ")
     assert r["matrix"]["change"]["path"] == "광고 › 형식·미디어"
     assert r["backtest"]["ok"] is True
 
