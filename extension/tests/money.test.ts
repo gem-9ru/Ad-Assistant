@@ -195,8 +195,8 @@ describe("Guide runner: 돈 칸은 맞을 때만 넘어간다", () => {
     await wait();
     expect(g.view().index).toBe(0);
     expect(g.view().waiting).toBe("owner");
-    expect(g.view().text).toContain("▲ 돈 확인");
-    expect(g.view().text).toContain("'총예산'으로");
+    expect(g.view().failed).toContain("'총예산'으로");   // 빨간 한 줄 (12/1 팀 수정안: 긴 실패 문단 대신)
+    expect(g.view().failed).not.toContain("다시 확인할게요");
     g.apply();   // [다 했어요]를 눌러도 화면이 그대로면 그대로
     await wait();
     expect(g.view().index).toBe(0);
@@ -223,7 +223,7 @@ describe("Guide runner: 돈 칸은 맞을 때만 넘어간다", () => {
     g.apply();
     await flush();
     expect(g.view().index).toBe(0);
-    expect(g.view().text).toContain("끄지 못했어요 → 캠페인 화면 '예산'에서 직접 맞춰 주세요");
+    expect(g.view().failed).toBe("예산 칸을 대신 바꾸지 못했어요 → 위 두 칸을 직접 맞춰 주세요");
   });
 });
 

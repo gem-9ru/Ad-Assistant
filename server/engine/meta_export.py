@@ -15,7 +15,7 @@ from typing import Optional, Union
 
 import pandas as pd
 
-from .ingest import Bundle, clean
+from .ingest import Bundle, _rename_map, clean
 
 OBJECTIVE = "트래픽"
 LONG_COLUMNS = {"section", "ad_set", "metric", "value"}
@@ -24,6 +24,9 @@ NEED_CLICKS = "링크 클릭 열이 없어요. 광고 관리자에서 열에 '�
 METRIC_NAMES = {"지출(원)": "spend", "노출": "impressions", "링크 클릭": "link_clicks", "랜딩 페이지 조회": "landing_page_views",
                 "오픈 알림(Lead)": "actions"}   # 들어온 뒤 행동 (알림 신청)
 PLATFORM_NAMES = {"facebook": "Facebook", "instagram": "Instagram", "audience_network": "Audience Network", "messenger": "Messenger"}
+# 올릴 때 꼭 있어야 하는 열 (화면 이름). 빠지면 분석하지 않고 이 이름들을 돌려준다 (12/1 팀 수정안: 업로드 오류 카드)
+MUST = {"date": "일", "placement": "노출 위치", "spend": "지출 금액", "impressions": "노출", "link_clicks": "링크 클릭",
+        "landing_page_views": "랜딩 페이지 조회"}
 SUMMABLE = ["spend", "impressions", "link_clicks", "landing_page_views"]
 
 Source = Union[str, Path, io.IOBase, bytes]
@@ -226,6 +229,9 @@ def read_export(src: Source) -> Bundle:
         b = _from_long(df)
     else:
         b = _from_export(df)
+    # 머리글에 있거나 표로 읽힌 열 (노출 위치는 표로 읽혀야 있는 것으로 본다: 칸이 다 비면 없는 것과 같다)
+    have = set(_rename_map(list(df.columns), "meta_daily").values()) | {c for t in b.tables.values() for c in t.df.columns}
+    b.missing = [name for k, name in MUST.items() if k not in have]
     daily = b.tables.get("meta_daily")
     if daily is not None and "link_clicks" not in daily.df.columns:   # 모든 진단이 링크 클릭에 기댄다
         del b.tables["meta_daily"]

@@ -120,6 +120,24 @@ describe("⓪ 업로드", () => {
     expect(screen.getByLabelText("광고 결과 파일 (CSV)").getAttribute("aria-describedby")).toBe(alert.id);
   });
 
+  it("missing columns: an error card lists them with the 3 fix steps, writes #miss for the panel, and a good file clears it", async () => {
+    const bad = () => Promise.resolve(new Response(JSON.stringify({ error: "이 파일엔 열 2개가 없어요", missing: ["일", "노출 위치"] }), { status: 400 }));
+    vi.stubGlobal("fetch", vi.fn(bad));
+    render(<App />);
+    upload();
+    const card = await screen.findByRole("alert");
+    expect(within(card).getByText("이 파일엔 열 2개가 없어요")).toBeTruthy();
+    expect(within(card).getByText("일 · 노출 위치")).toBeTruthy();
+    expect(within(card).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["광고 관리자 › 광고 세트 탭", "표 위 '분석 데이터'에서 일, 노출 위치 체크", "내보내기로 다시 받기"]);
+    expect(within(card).getByRole("button", { name: "다시 올리기" })).toBeTruthy();
+    expect(screen.getByLabelText("광고 결과 파일 (CSV)").getAttribute("aria-describedby")).toBe(card.id);
+    expect(new URLSearchParams(window.location.hash.slice(1)).get("miss")).toBe("일,노출 위치");
+    vi.stubGlobal("fetch", vi.fn(() => ok(oven)));
+    upload();
+    expect(await screen.findByText(/✓ x\.csv · \d+줄 확인/)).toBeTruthy();
+    expect(window.location.hash).not.toContain("miss");
+  });
+
   it("the not-yet checklist inside 도움말 counts what is left", () => {
     render(<App />);
     open("도움말");
@@ -143,7 +161,7 @@ describe("⓪ 업로드", () => {
 });
 
 describe("① 결론", () => {
-  it("one conclusion card (button + text link), two summary cards, no folds", async () => {
+  it("one conclusion card (button + text link), two summary cards, and only the 자주 묻는 것 folds", async () => {
     show();
     expect(await h1("다음엔 이 칸 1개만 바꿔서 테스트해 보세요")).toBeTruthy();
     expect(screen.getByText("나머지 칸은 그대로 둬야 무엇 덕분인지 알 수 있어요")).toBeTruthy();
@@ -162,7 +180,11 @@ describe("① 결론", () => {
     expect(within(rest).getByText("다음엔 이렇게")).toBeTruthy();
     expect(within(rest).getByText("시작은 하루 여유 있게")).toBeTruthy();
     expect(within(rest).getByText("첫날이 비었고, 알림 신청은 1건뿐이라 행동은 아직 몰라요")).toBeTruthy();
-    expect(document.querySelector("main details")).toBeNull();
+    // 12/1 팀 수정안: 패널의 묻기 칸 대신 자주 묻는 것 3개 (첫 질문만 펼침)
+    const faq = screen.getByRole("region", { name: "자주 묻는 것" });
+    expect([...faq.querySelectorAll("summary")].map((x) => x.textContent?.slice(1))).toEqual(["왜 한 칸만 바꿔요?", "지금 세트는 꺼요?", "돈은 언제 나가요?"]);
+    expect(within(faq).getByText(/한 칸만 달라야, 결과가 달라진 게 그 칸 때문인지/)).toBeTruthy();
+    expect(document.querySelectorAll("main details").length).toBe(3);
     expect(document.querySelector("main")!.textContent).not.toMatch(/손님|₩|유력|보류|채택/);
   });
 
@@ -403,11 +425,18 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getByText("계산 방법")).toBeTruthy();
   });
 
-  it("the 4-item checklist (final wording) and send with the picked budget; the code stays on screen", async () => {
+  it("광고 관리자에서 할 일 3개 (+ 돌리는 동안 줄) and send with the picked budget; the code stays on screen; ④ 보내기 gets ✓", async () => {
     await prep();
-    expect(screen.getByRole("heading", { name: /돌리기 전에 4가지만/ })).toBeTruthy();
-    for (const t of ["두 세트를 같은 날 같이 시작, 시작은 하루 여유 있게", "바꾸는 칸은 형식 · 미디어 1개만", "4일 동안 그대로 두기"]) expect(screen.getByText(t)).toBeTruthy();
+    const box = screen.getByRole("region", { name: "광고 관리자에서 할 일 3개" });
+    const items = within(box).getAllByRole("listitem");
+    expect(items.slice(0, 3).map((x) => x.textContent)).toEqual([
+      "1광고 세트 탭 › 복제지난 세트를 복제해 2개 (그대로 · 바꿀 세트)",
+      `2광고 › 형식 · 미디어${oven.matrix.change.new_short ?? oven.matrix.change.new}바꾸는 칸은 이것 하나만테스트 제안`,
+      "3두 세트 모두 › 예산 및 일정총예산 6,000원 · 4일두 세트 똑같이 · 같은 날 시작, 하루 여유 있게"]);
+    expect(within(box).getByText("4일 동안 그대로 두기")).toBeTruthy();   // 3단계에 안 들어가는 줄은 '돌리는 동안'으로
+    expect(within(box).queryByText(/같은 날 같이 시작|형식 · 미디어 1개만/)).toBeNull();   // 3단계와 겹치는 줄은 빼고
     expect(screen.getByText("딱 하루만").tagName).toBe("B");
+    expect(screen.getByText("④ 보내기")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/ALT-/);
     key(await slider(), "ArrowRight", 4);
     vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.resolve() } });
@@ -415,6 +444,8 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(await screen.findByText(/오른쪽 광고 어시스턴트 패널로 보냈어요/)).toBeTruthy();
     expect(new URLSearchParams(window.location.hash.slice(1)).get("budget")).toBe("10000");
     expect((await screen.findByText(/패널로 보냈어요 · 세트당 10,000원 · 코드/)).textContent).toContain(oven.code);
+    expect(screen.getByText("✓ 보내기")).toBeTruthy();
+    expect(within(box).getByText("총예산 10,000원 · 4일")).toBeTruthy();
   });
 
   it("one 더 자세히 fold: Test & Roll, backtest and evidence (6 virtual cases not used for the verdict)", async () => {

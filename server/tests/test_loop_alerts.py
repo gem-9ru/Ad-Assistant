@@ -43,11 +43,10 @@ def test_alerts_sorted_block_first():
     assert out[0]["level"] == "block" and out[0]["kind"] == "sum_mismatch"
 
 
-def test_missing_landing_column_blocks():
-    b = read_export(OVEN)
-    b.tables["meta_daily"].df = b.tables["meta_daily"].df.drop(columns=["landing_page_views"])
-    out = _run(b)
-    assert "missing_column" in kinds(out, "block")
+def test_missing_landing_column_is_caught_at_upload():
+    assert read_export(OVEN).missing == []
+    df = pd.read_csv(OVEN)
+    assert read_export(df[df["metric"] != "랜딩 페이지 조회"].to_csv(index=False).encode()).missing == ["랜딩 페이지 조회"]
 
 
 def test_spend_gap_over_30pp_warns():

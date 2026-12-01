@@ -84,7 +84,7 @@ describe("사진 칸 하위 단계", () => {
     expect(clicks.image).toBe(1);
     expect(g.view()).toMatchObject({ waiting: "owner" });
     expect(g.view().target?.id).toBe("up");
-    expect(g.view().text).toMatch(/^3\/3 · 여기는 사장님이 직접 골라 주세요: 사진을 누르거나 '업로드'로 올리세요 \(세로 9:16 사진\)/);
+    expect(g.view().text).toMatch(/^3\/3 · 사진을 누르거나 '업로드'로 올리세요 \(세로 9:16 사진\)/);
 
     // 사장님이 사진을 고르고 [다음] → 창이 크리에이티브 설정 단계(소스 URL)로 바뀜
     document.getElementById("dlg")!.innerHTML = `<input placeholder="광고 후 사람들이 방문하는 URL을 입력하세요">`;

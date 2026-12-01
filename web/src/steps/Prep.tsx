@@ -9,7 +9,7 @@ import { Backtest } from "./PrepBacktest";
 import { Evidence } from "./PrepEvidence";
 import { oneLine } from "./Conclusion";
 
-/** ③ 준비하기 (최종안 · 기존 AN-05 + AN-06 합침): 지금 세트 vs 새 세트 → 예산 슬라이더(결과 한 줄) → 체크리스트 → 보내기.
+/** ③ 준비하기 (최종안 · 기존 AN-05 + AN-06 합침): 지금 세트 vs 새 세트 → 예산 슬라이더(결과 한 줄) → 광고 관리자에서 할 일 3개 → 보내기.
  *  예산은 칩 대신 슬라이더 1개 (최종안 A: '왜 하필 이 금액?'이 안 나오게). 3,000~30,000원 1,000원 단위 결과표를 서버가 한 번에 계산해 두고,
  *  움직일 때마다 '방문자 보통 ○명 (적게 ~ 많이)' 한 줄만 바뀐다. 처음 위치는 추천 금액(서버 per_set, 하루 최소를 넘는 가장 작은 금액).
  *  이 페이지는 결제·게시를 하지 않는다. */
@@ -17,6 +17,7 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
   const c = r.matrix.change ?? r.next.change;
   const keep = r.matrix.keep[0];
   const checklist = c.checklist ?? r.alerts.filter((a) => a.level === "warn").map((a) => a.todo);
+  const during = checklist.filter((t) => !/같은 날|똑같이|바꾸는 칸은/.test(t));   // 할 일 3개(복제·바꿀 칸·예산·일정)에 이미 들어간 줄은 빼고
   const [days, setDays] = useState(c.days ?? (r.check.read.days === 7 ? 7 : 4));
   const perSet = c.per_set ?? 6000;
   const [budget, setBudget] = useState(perSet);
@@ -158,13 +159,34 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
         </p>
       </section>
 
-      <section aria-labelledby="check-title" className="flex flex-col gap-1 rounded-card border border-line bg-surface p-card shadow-card">
-        <h2 id="check-title" className="text-body font-extrabold"><span aria-hidden="true">📝 </span>돌리기 전에 {checklist.length}가지만</h2>
-        <ul className="flex flex-col">
-          {checklist.map((t) => (
-            <li key={t}><label className="flex min-h-11 cursor-pointer items-center gap-3 text-body"><input type="checkbox" className="size-5 shrink-0 accent-action" /><span>{boldOnce(spaced(t.replace(/^\d+일 동안/, `${days}일 동안`)))}</span></label></li>
+      {/* 12/1 팀 수정안: 체크리스트를 광고 관리자 순서 3단계 한 상자로. 패널(assistant.py AN-06)도 '할 일 3개'라고 말한다 */}
+      <section aria-labelledby="check-title" className="flex flex-col gap-3 rounded-card border-2 border-accent bg-surface p-card shadow-card">
+        <h2 id="check-title" className="text-body font-extrabold"><span aria-hidden="true">📝 </span>광고 관리자에서 할 일 3개</h2>
+        <ol className="overflow-hidden rounded-card border border-line">
+          {([
+            ["광고 세트 탭 › 복제", "지난 세트를 복제해 2개 (그대로 · 바꿀 세트)", ""],
+            [spaced(c.path ?? c.label), c.new_short ?? c.new, "바꾸는 칸은 이것 하나만"],
+            ["두 세트 모두 › 예산 및 일정", `총예산 ${plain(budget)} · ${days}일`, "두 세트 똑같이 · 같은 날 시작, 하루 여유 있게"],
+          ] as const).map(([where, what, note], i) => (
+            <li key={i} className={`flex items-start gap-4 border-t border-line px-4 py-3 first:border-t-0 ${i === 1 ? "bg-accent-faint" : ""}`}>
+              <b className="text-body text-accent-ink">{i + 1}</b>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-caption text-soft">{where}</span>
+                <b className="text-body">{what}</b>
+                {note && <span className="text-caption text-soft">{note}</span>}
+              </span>
+              {i === 1 && <TestTag text={c.tag ?? "테스트 제안"} />}
+            </li>
           ))}
-        </ul>
+        </ol>
+        {/* 위 3단계에 안 들어가는 서버 체크리스트 줄 (돌리는 동안 지킬 것: N일 그대로 · 딱 하루만 연장 등) */}
+        {during.length > 0 && (
+          <div className="flex flex-col gap-1 text-label">
+            <b className="text-caption text-soft">돌리는 동안</b>
+            <ul className="list-disc pl-5">{during.map((t) => <li key={t}>{boldOnce(spaced(t.replace(/^\d+일 동안/, `${days}일 동안`)))}</li>)}</ul>
+          </div>
+        )}
+        <p className="text-caption text-soft">확장 프로그램이 이 순서대로 칸을 짚어 줘요 · 게시는 사장님이 직접</p>
       </section>
 
       {/* 최종안: 접기는 '더 자세히' 1개 */}
@@ -200,7 +222,7 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
 /** 금액 말풍선이 양 끝에서 카드 밖으로 나가지 않게: 왼쪽 끝은 왼쪽 맞춤, 오른쪽 끝은 오른쪽 맞춤 */
 const edge = (pos: number) => (pos < 6 ? "-translate-x-[0.75rem]" : pos > 94 ? "-translate-x-[calc(100%-0.75rem)]" : "-translate-x-1/2");
 
-/** 체크리스트의 '딱 하루만'은 굵게 (최종안: '될 때까지 늘린 것 아니냐'는 질문을 막는 규칙이라 눈에 띄게) */
+/** '돌리는 동안' 줄의 '딱 하루만'은 굵게 (최종안: '될 때까지 늘린 것 아니냐'는 질문을 막는 규칙이라 눈에 띄게) */
 function boldOnce(t: string) {
   const i = t.indexOf("딱 하루만");
   return i < 0 ? t : <>{t.slice(0, i)}<b>딱 하루만</b>{t.slice(i + 5)}</>;

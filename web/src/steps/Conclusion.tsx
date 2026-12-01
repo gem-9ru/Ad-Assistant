@@ -1,5 +1,5 @@
 import type { Change, Result } from "../api";
-import { AlertMark, BigButton, josa, spaced, TestTag, VerdictBadge } from "../ui";
+import { AlertMark, BigButton, Fold, Folds, josa, spaced, TestTag, VerdictBadge } from "../ui";
 import { Mungchi } from "../ui/Mungchi";
 import { SIGNAL_WORD } from "./shared";
 
@@ -67,9 +67,19 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           </> : <span className="text-soft">이번엔 없어요</span>}
         </li>
       </ul>}
+      {/* 12/1 팀 수정안: 패널에서 뺀 묻기 칸 대신 자주 묻는 것 3개 (답은 패널·확장 안내와 같은 사실) */}
+      <Folds title="자주 묻는 것">
+        {FAQ.map(([q, a], i) => <Fold key={q} label={q} open={i === 0}>{a}</Fold>)}
+      </Folds>
     </>
   );
 }
+
+const FAQ = [
+  ["왜 한 칸만 바꿔요?", "두 세트가 한 칸만 달라야, 결과가 달라진 게 그 칸 때문인지 알 수 있어요."],
+  ["지금 세트는 꺼요?", "지난 세트는 손대지 않아도 돼요. 그 세트를 복제해 '그대로' 세트와 '바꿀 세트' 2개를 새로 만들고, 같은 날 같이 돌려요."],
+  ["돈은 언제 나가요?", "광고 관리자에서 사장님이 직접 '게시'한 뒤, 광고가 나가면서 나가요. 두 세트 모두 정한 총예산까지만 쓰고, 카드에는 부가세 10%가 더 붙을 수 있어요. 이 페이지는 결제·게시를 하지 않아요."],
+] as const;
 
 const ORDER = ["visit_rate", "frequency", "ctr"];   // ①b 요약 카드 순서 (와이어: 도착 → 본 횟수)
 

@@ -1,18 +1,22 @@
 // 안내 진행 (DOM만 다루고 그리기는 Character.tsx). 테스트할 수 있게 화면 그리기와 나눴다.
 import type { GuideStepItem } from "../../lib/guide";
 import { checkLocation, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
-import { shownDates, type Level, type MoneyKind } from "../../lib/guide";
+import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from "../../lib/guide";
 import { currentLevel, goToLevel, hasValue, openDialog, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
 
 export const MAX_TRIES = 3;
 const MONEY = new Set<string>(["campaignBudget", "lifetimeBudget", "moneyCheck"]);
 /** 돈 칸을 대신 못 했을 때 말풍선 (moneyCheck는 무엇이 다른지 하나씩) */
-const MONEY_FAIL: Record<MoneyKind, string> = {
-  campaignBudget: "'예산 전략'을 '광고 세트 예산'으로 바꾸고 '예산 일부를 다른 광고 세트와 공유하기'를 끄지 못했어요 → 캠페인 화면 '예산'에서 직접 맞춰 주세요",
-  lifetimeBudget: "총예산을 넣지 못했어요 → '예산 및 일정'에서 종류를 '총예산'으로 고르고 금액을 직접 넣어 주세요",
+const MONEY_FAIL: Record<MoneyKind, string> = {   // 말풍선 위 칸 이름 → 값 줄에 무엇을 넣을지 있으니 빨간 한 줄은 짧게
+  campaignBudget: "예산 칸을 대신 바꾸지 못했어요 → 위 두 칸을 직접 맞춰 주세요",
+  lifetimeBudget: "총예산을 대신 넣지 못했어요 → 위 값대로 직접 넣어 주세요",
   moneyCheck: "돈 설정을 확인하지 못했어요",
 };
 const SHARE_UNSEEN = `'예산 일부를 다른 광고 세트와 공유하기'가 꺼져 있는지 확인해 주세요 (켜져 있으면 한 세트가 정한 돈보다 더 쓸 수 있어요)${UNSEEN}`;
+/** 말풍선 칩·진행 막대의 세 묶음 (메타 화면 순서). 캠페인 목표처럼 id로 못 가리면 칸이 있는 화면(level)으로 */
+export const GROUPS = ["캠페인", "광고 세트", "광고"] as const;
+const LEVEL_GROUP: Partial<Record<Level, string>> = { campaign: "캠페인", adset: "광고 세트", ad: "광고" };
+const groupFor = (e: GuideEntry) => groupOf(e.id) ?? (e.level ? LEVEL_GROUP[e.level] : undefined) ?? null;
 const LANGUAGE_TEXT = "화면 언어를 한국어로 바꿔 주세요. (메뉴 › 설정 › 언어) 바꾼 뒤 '다음 칸'을 눌러 주세요.";
 
 export interface GuideView {
@@ -32,8 +36,16 @@ export interface GuideView {
   waiting?: "owner" | "publish";
   /** 사장님 차례 (직접 할 칸·사장님 단계·뭉치가 못 해서 넘긴 칸): 말풍선 맨 위에 '직접 눌러 주세요' */
   owner?: boolean;
-  /** 지금 칸 id (말풍선 칩의 '캠페인 · 광고 세트 · 광고' 묶음 이름용) */
+  /** 지금 칸 id */
   id?: string;
+  /** 말풍선 내용: 제목 · 구역 · 칸 이름 → 값 · 회색 한 줄 ({value}를 채운 뒤) */
+  card?: { title: string; section: string; rows: { name: string; value: string }[]; memo?: string };
+  /** 칸이 있는 묶음과 그 안의 몇 번째인지 (칩 '캠페인 3/3', 세 칸 진행 막대) */
+  group?: { name: string; at: number; of: number };
+  /** 카드 대신 지금 해야 할 일 한 문장 (준비 버튼·하위 단계·창 마무리 등 잠깐의 안내) */
+  notice?: string;
+  /** [다 했어요]를 눌렀는데 아직 다른 것 (빨간 한 줄) */
+  failed?: string;
 }
 
 // 사장님이 눈으로 따라올 수 있게 천천히 (2026-11-25 요청): 뭉치가 걸어가 가리키고, 말풍선을 읽을 시간을 둔다
@@ -129,21 +141,35 @@ export class Guide {
     const item = this.steps[this.index];
     const ownerTurn = Boolean(item && !item.entry.publish && this.languageOk
       && (item.entry.auto === "owner" || this.waiting === "owner" || (item.entry.stages && item.entry.stages[this.stage]?.by === "owner")));
-    const v = { ...this.baseView(), ...(ownerTurn ? { owner: true } : {}), ...(item ? { id: item.entry.id } : {}) };
-    if (this.money && this.waiting === "owner") return { ...v, auto: this.auto, waiting: this.waiting,
-      text: `▲ 돈 확인: ${this.money}. 고친 뒤 '다 했어요'를 누르면 다시 확인할게요 (맞을 때만 넘어가요).` };
+    const v = { ...this.baseView(), ...(ownerTurn ? { owner: true } : {}), ...(item ? { id: item.entry.id } : {}),
+      ...(item && this.languageOk ? this.cardOf(item, ownerTurn || Boolean(item.entry.publish)) : {}) };
+    const say = (text: string) => ({ text, notice: text });   // 카드 대신 이 한 문장
+    if (this.money && this.waiting === "owner") return { ...v, auto: this.auto, waiting: this.waiting, text: this.money, failed: this.money };
     if (this.pasteAsk && this.waiting === "owner") return { ...v, auto: this.auto, waiting: this.waiting,
-      text: "문구를 칸에 넣지 못했어요. 복사해 두었으니 칸을 누르고 붙여 넣어(⌘V) 주세요. 다 했으면 '다 했어요'." };
+      ...say("문구를 칸에 넣지 못했어요. 복사해 두었으니 칸을 누르고 붙여 넣어(⌘V) 주세요.") };
     if (this.behindDialog) return { ...v, auto: this.auto, waiting: this.waiting,
-      text: this.finishBtn && this.auto && this.waiting !== "owner"
-        ? "창 안 칸은 다 넣었어요. 창 오른쪽 아래 '다음'으로 끝까지 넘기고 '완료'로 창을 닫을게요. 창이 닫히면 다음 칸을 짚을게요."
-        : "열린 창 안의 남은 단계는 그대로 두고 오른쪽 아래 '다음'으로 끝까지 넘긴 뒤 '완료'를 눌러 창을 닫아 주세요. 창이 닫히면 이 칸을 짚을게요." };
-    if (this.surveying) return { ...v, found: false, target: undefined, auto: this.auto, text: `화면을 먼저 둘러보고 칸 위치를 적어 둘게요 (${this.surveying})` };
-    return { ...v, auto: this.auto, waiting: this.waiting,
-      text: this.earlyPress === `${this.index}:${this.stage}` && item?.entry.stages
-        ? `아직 이 칸의 단계가 남았어요 (${this.stage + 1}/${item.entry.stages.length}). ${v.text} 정말 다 했으면 '다 했어요'를 한 번 더 눌러 주세요.`
-        : this.waiting === "owner" ? `${v.text} 다 맞췄으면 '다 했어요'를 누르세요.`
-        : this.waiting === "publish" ? "여기까지 왔어요. 게시는 내용을 확인하고 사장님이 직접 눌러 주세요." : v.text };
+      ...say(this.finishBtn && this.auto && this.waiting !== "owner"
+        ? "창 안 칸은 다 넣었어요. 창 오른쪽 아래 '다음'으로 끝까지 넘기고 '완료'로 창을 닫을게요."
+        : "열린 창 오른쪽 아래 '다음'으로 끝까지 넘긴 뒤 '완료'를 눌러 창을 닫아 주세요. 창이 닫히면 이 칸을 짚을게요.") };
+    if (this.surveying) return { ...v, found: false, target: undefined, auto: this.auto, ...say(`화면을 먼저 둘러보고 칸 위치를 적어 둘게요 (${this.surveying})`) };
+    if (this.earlyPress === `${this.index}:${this.stage}` && item?.entry.stages) return { ...v, auto: this.auto, waiting: this.waiting,
+      ...say(`아직 이 칸의 단계가 남았어요 (${this.stage + 1}/${item.entry.stages.length}). ${v.text} 정말 다 했으면 '다 했어요'를 한 번 더 눌러 주세요.`) };
+    if (this.waiting === "publish" && !item?.entry.publish) return { ...v, auto: this.auto, waiting: this.waiting, ...say("여기까지 왔어요. 게시는 내용을 확인하고 사장님이 직접 눌러 주세요.") };
+    return { ...v, auto: this.auto, waiting: this.waiting };
+  }
+
+  /** 말풍선 카드: {value}를 채우고, 사장님 차례면 '…하세요' 제목. 묶음 안 순서도 센다 */
+  private cardOf(item: GuideStepItem, byHand: boolean): Pick<GuideView, "card" | "group"> {
+    const name = groupFor(item.entry);
+    const same = name ? this.steps.map((s) => groupFor(s.entry) === name) : [];
+    const group = name ? { name, at: same.slice(0, this.index + 1).filter(Boolean).length, of: same.filter(Boolean).length } : undefined;
+    const c = item.entry.card;
+    if (!c) return { group };
+    const value = item.value ?? "";
+    const fill = (t: string) => shownDates(t.replace(/\{value(?:\.(\d))?\}/g, (_, n?: string) => (n ? value.split(" · ")[Number(n) - 1] ?? "" : value)));
+    const rows = (c.rows ?? []).map((r) => ({ name: r.name, value: fill(r.value) })).filter((r) => r.value.trim());
+    const memo = c.memo ? fill(c.memo) : "";
+    return { group, card: { title: fill(byHand ? c.handTitle ?? c.title : c.title), section: c.section, rows, ...(memo.trim() ? { memo } : {}) } };
   }
 
   setAuto(on: boolean): void {
@@ -347,12 +373,13 @@ export class Guide {
       const st = stages[this.stage]!;
       const say = (this.target ? st.find[this.matched]?.say : undefined) ?? st.say;
       const text = `${this.stage + 1}/${stages.length} · ${say.replace("{value}", shownDates(item.value ?? "")).replace(" ()", "")}`;
-      return { index: this.index, total, found: Boolean(this.target), target: this.target ?? undefined, hint: st.by === "buddy", text };
+      return { index: this.index, total, found: Boolean(this.target), target: this.target ?? undefined, hint: st.by === "buddy", text, notice: text };
     }
     if (this.target) {
       const hint = item.entry.find[this.matched]?.say;
+      const text = (hint ?? item.entry.say).replace("{value}", shownDates(item.value ?? ""));
       return { index: this.index, total, found: true, target: this.target, publish: item.entry.publish, hint: Boolean(hint),
-               text: (hint ?? item.entry.say).replace("{value}", shownDates(item.value ?? "")), copy: hint ? undefined : item.value };
+               text, ...(hint ? { notice: text } : { copy: item.value }) };
     }
     if (this.tries >= MAX_TRIES) {
       return { index: this.index, total, found: false, text: item.entry.fallback.text, image: item.entry.fallback.image, copy: item.value };

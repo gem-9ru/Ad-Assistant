@@ -27,17 +27,13 @@
 .coach-ring-focus { box-shadow: 0 0 0 9999px color-mix(in srgb, var(--coach-scrim) 55%, transparent); }
 .coach-keep { position: fixed; z-index: 2147483646; margin: 0; pointer-events: none; font-family: var(--coach-font-family); font-size: var(--coach-small-font-size); font-weight: 700;
   background: var(--coach-primary-bg); color: var(--coach-primary-fg); border-radius: var(--coach-button-radius); padding: 4px 10px; }
-/* 사장님 차례: 말풍선 맨 위 큰 꼬리표 + 두꺼운 테두리 + 한 줄 전체 주 버튼 (2026-11-26 사용자: 직접 할 일은 크게, 눈에 띄게) */
-.coach-owner { display: inline-block; margin: 0 0 8px; font-size: var(--coach-button-font-size); font-weight: 700; background: var(--coach-primary-bg); color: var(--coach-primary-fg);
-  border-radius: var(--coach-button-radius); padding: 4px 14px; }
-.coach-owner strong { font-size: var(--coach-owner-font-size); font-weight: 800; }
+/* 사장님 차례: 두꺼운 테두리 + 큰 주 버튼 (2026-11-26 사용자: 직접 할 일은 크게, 눈에 띄게). '직접'은 위치 줄 끝 빨간 글자 (12/1 팀 수정안) */
 .coach-bubble-owner { border-width: var(--coach-owner-border-width); border-color: var(--coach-primary-bg); }
-.coach-direct { font-weight: 800; background: var(--coach-primary-bg); color: var(--coach-primary-fg); border-radius: 6px; padding: 0 4px; }
-.coach-actions .coach-primary-owner { order: -1; flex-basis: 100%; font-size: var(--coach-owner-button-font-size); min-height: var(--coach-owner-button-min-height); }
+.coach-actions .coach-primary-owner { font-size: var(--coach-owner-button-font-size); min-height: var(--coach-owner-button-min-height); }
 /* 첫 말풍선의 [자동 진행]: 테두리를 두껍게 */
 .coach-actions .coach-attn { border: var(--coach-focus-width) solid var(--coach-primary-bg); font-weight: 700; }
 
-/* 꾸미기안_뭉치 ② 안내 말풍선: 칩 + ✕ · 값 밑줄 · 진행 점 · ◀ / 다 했어요 / 잠깐 멈추기 */
+/* 안내 말풍선 (12/1 팀 수정안): 세 칸 진행 막대 · 칩 + 구역 + ✕ · 제목 · 위치 줄 · 칸 이름 → 값 · 회색 한 줄 · 빨간 한 줄 */
 .coach-hd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .coach-hd .coach-count { margin: 0; background: var(--coach-chip-bg); color: var(--coach-chip-fg); border-radius: var(--coach-button-radius); padding: 3px 8px; }
 .coach-close { margin-left: auto; width: var(--coach-button-min-height); height: var(--coach-button-min-height); border-radius: var(--coach-button-radius); border: 0; display: grid; place-items: center; cursor: pointer;
@@ -45,9 +41,22 @@
 .coach-close:focus-visible { outline: var(--coach-focus-width) solid var(--coach-focus); outline-offset: var(--coach-focus-offset); }
 .coach-text { font-weight: 600; }
 .coach-val { color: var(--coach-chip-fg); background: linear-gradient(transparent 62%, var(--coach-mark-bg) 62%); }
-.coach-dots { display: flex; gap: 4px; margin: 0 0 var(--coach-gap); }
-.coach-dots i { flex: 1; height: 5px; border-radius: var(--coach-button-radius); background: var(--coach-dot); }
-.coach-dots i.on { background: var(--coach-dot-on); }
+.coach-progress { display: flex; gap: var(--coach-dot-gap); margin: 0 0 var(--coach-gap); }
+.coach-progress i { flex: 1; height: var(--coach-dot-height); border-radius: var(--coach-chip-radius); background: var(--coach-dot); overflow: hidden; }
+.coach-progress b { display: block; height: 100%; background: var(--coach-dot-on); }
+.coach-section { margin: 0; font-size: var(--coach-small-font-size); font-weight: 700; color: var(--coach-note-fg); }
+/* shortcut: 제목 20px는 예전 '직접' 꼬리표 토큰(owner-font-size)을 빌려 쓴다, 토큰 이름을 title-font-size로 바꿀 때 같이 고치기 */
+.coach-title { margin: 0; font-size: var(--coach-owner-font-size); font-weight: 800; line-height: 1.35; }
+.coach-where { margin: 2px 0 var(--coach-gap); font-size: var(--coach-small-font-size); color: var(--coach-note-fg); }
+/* 빨간 '직접'·실패 한 줄: --coach-block-fg (design-system/tokens.json component.coach.block-fg = semantic.tone.block) */
+.coach-hand { color: var(--coach-block-fg); font-weight: 800; }
+.coach-rows { margin: 0 0 8px; border: 1px solid var(--coach-dot); border-radius: var(--coach-button-radius); }
+.coach-rows div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; }
+.coach-rows div + div { border-top: 1px solid var(--coach-dot); }
+.coach-rows dt { color: var(--coach-note-fg); }
+.coach-rows dd { margin: 0; font-weight: 800; color: var(--coach-emphasis-fg); text-align: right; overflow-wrap: anywhere; }
+.coach-memo { margin: 0 0 var(--coach-gap); }
+.coach-failed { margin: 0 0 var(--coach-gap); font-size: var(--coach-button-font-size); font-weight: 700; color: var(--coach-block-fg); }
 .coach-actions { align-items: center; }
 .coach-actions .coach-primary { flex: 1; box-shadow: var(--coach-primary-shadow); }
 .coach-actions .coach-ghost { background: var(--coach-ghost-bg); color: var(--coach-ghost-fg); border-color: transparent; }

@@ -124,4 +124,5 @@ def test_an06_opening_is_one_sentence_per_line():
     # 보낸 뒤 안내는 빼고(받은 카드가 대신한다), 한 줄에 한 문장씩 두 줄
     lines = assistant.opening(oven(), "AN-06")["message"].split("\n")
     assert lines[-1] == "왼쪽에서 예산·기간을 바꾸면 **예상 방문자**가 바로 바뀌어요."
+    assert lines[0].startswith("왼쪽 **할 일 3개**만")   # 분석 페이지 ③ '광고 관리자에서 할 일 3개'와 같은 수 (체크리스트 줄 수와 무관)
     assert all("[확장 프로그램으로 보내기]" not in x for x in lines)
