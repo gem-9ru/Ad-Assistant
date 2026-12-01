@@ -3,7 +3,6 @@ import { askAssistant, BadInput, plan as fetchPlan, type AssistantAlert } from "
 import { ANALYSIS_STEPS, type AnalysisTab } from "../../../lib/analysisTab";
 import type { FlowEvent, Plan, Step } from "../../../lib/flow";
 import { ADS_MANAGER_URL } from "../../../lib/guideList";
-import { AskForm, bubbleClass, useAsk, type Bubble } from "../ui/Chat";
 import { Coach, ErrorLine, PrimaryButton, SECONDARY_BUTTON } from "../ui/Coach";
 import { isLoginPage } from "./GuideStep";
 import { nextMoney } from "./PlanStep";
@@ -12,6 +11,11 @@ const SHAPE: Record<AssistantAlert["level"], { mark: string; name: string; box: 
   block: { mark: "■", name: "차단", box: "border-[1.5px] border-block-line bg-block-bg text-block-ink" },
   warn: { mark: "▲", name: "주의", box: "border-[1.5px] border-warn-line bg-warn-bg text-warn" },
   info: { mark: "ⓘ", name: "참고", box: "border-[1.5px] border-info-line bg-info-bg text-info-ink" },
+};
+
+/** 분석 페이지에 없는 용어만 접어서 (2026-12-01 팀 UI 수정안: 묻기 칸 대신) */
+const TERMS: Record<string, [string, string][]> = {
+  "AN-02": [["CPM이 뭐예요?", "광고를 1,000번 보여 주는 데 드는 돈이에요. 낮을수록 같은 돈으로 더 많이 보여 줘요."]],
 };
 
 const ADS = /^https:\/\/(adsmanager|business)\.facebook\.com\//;
@@ -28,16 +32,18 @@ async function goAds() {
 }
 
 /** 지금 왼쪽 분석 페이지에서 누를 것 한 줄 (웹 화면의 실제 버튼 이름) */
-function todoFor(step: string | null, blocked: boolean, offline: boolean): string {
-  if (blocked) return "왼쪽 ■ 차단 알림부터 고쳐 주세요. 고치기 전에는 다음 화면으로 못 가요.";
+function todoFor(step: string | null, offline: boolean): string {
   if (step === "AN-01" && offline) return "왼쪽 결론 화면의 안내를 따라 주세요.";   // 알림을 못 받아 차단인지 모름 → 없을 수 있는 버튼 이름은 빼고
   if (step === "AN-01") return "왼쪽 결론 카드의 [이 테스트 준비하기 →]를 눌러요.";
   if (step === "AN-05" || step === "AN-06") return "왼쪽에서 세트당 예산·기간을 고르고 [확장 프로그램으로 보내기 →]를 눌러요.";
   return "왼쪽 아래 [준비하기 ▶]를 눌러요.";
 }
 
-/** 분석 페이지 옆 광고 어시스턴트 (v4.2 AN-COM ④): 분석 페이지를 크롬 탭에 펼쳐 두면, 이 사이드 패널이 그 단계에 맞춰
- *  알림 말풍선을 먼저, 그다음 이 단계 요약 + 추천 질문 2개를 보여 준다. 질문하면 그 단계 결과(JSON)로만 설명한다.
+/** 한 단계의 첫 말: 알림 + 설명 줄(한 줄에 한 문장) */
+interface View { alerts: AssistantAlert[]; lines: string[] }
+
+/** 분석 페이지 옆 광고 어시스턴트: 분석 페이지를 크롬 탭에 펼쳐 두면, 이 사이드 패널이 그 단계에 맞춰
+ *  할 일 한 줄 + 접힌 알림 + 설명 한 문장씩을 보여 준다. 앞 단계 내용은 쌓지 않고 지금 단계 것만 (2026-12-01 팀 UI 수정안).
  *  같은 알림은 처음 나오는 단계에서만 (서버가 단계별로 준다). AN-06 [확장 프로그램으로 보내기]를 누르면 테스트안을 받아 EX-03으로 이어진다. */
 export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowStep }: { tab: AnalysisTab; dispatch: (ev: FlowEvent) => void;
   /** 이미 받은 보내기 (저장된 상태). 탭을 오가도 같은 보내기는 다시 받지 않는다 */
@@ -46,8 +52,8 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
   plan?: Plan | null;
   /** 확장 흐름의 지금 단계: 내보내기 안내는 광고를 켠 뒤 결과를 받기 전(wait·upload)에만 */
   flowStep?: Step }) {
-  const [bubbles, setBubbles] = useState<Bubble[]>([]);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [views, setViews] = useState<Record<string, View>>({});
+  const [forecast, setForecast] = useState<string | null>(null);   // 받은 금액으로 본 예상 방문자 한 줄
   const [loading, setLoading] = useState(false);   // 단계 첫 말을 기다리는 중
   const [sendError, setSendError] = useState<string | null>(null);
   const [gone, setGone] = useState(false);   // 서버가 결과를 못 찾음(다시 켜져 지워짐) → 다시 시도·코드 넣기로는 안 된다
@@ -56,12 +62,12 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
   const [retry, setRetry] = useState(0);
   const seen = useRef(new Set<string>());
   const sent = useRef<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
   const { code, step } = tab;
-  const { busy, ask } = useAsk(code, step, (b) => setBubbles((all) => [...all, b]));
+  const canExport = flowStep === "wait" || flowStep === "upload";   // 결과 화면(plan)에서는 안 띄움: 내보내기 안내와 PlanStep이 겹친다
+  const exportGuide = () => { dispatch({ type: "startExport" }); void goAds(); };
 
-  // 다른 결과(코드)로 바뀌면 대화를 새로 시작
-  useEffect(() => { seen.current = new Set(); setBubbles([]); setSuggestions([]); }, [code]);
+  // 다른 결과(코드)로 바뀌면 새로 시작
+  useEffect(() => { seen.current = new Set(); setViews({}); }, [code]);
 
   useEffect(() => {
     if (!code || !step || seen.current.has(step)) return;
@@ -69,9 +75,8 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
     setLoading(true);
     askAssistant(code, step).finally(() => setLoading(false)).then((o) => {
       setOffline(false);
-      setBubbles((b) => [...b, ...(o.alerts ?? []).map((a) => ({ from: "assistant" as const, text: `${a.text} ${a.todo}`, alert: a })), { from: "assistant", text: o.message }]);
-      setSuggestions(o.suggestions ?? []);
-    }, () => { setOffline(true); setBubbles((b) => [...b, { from: "assistant", text: "지금은 어시스턴트에 연결하지 못했어요. 분석 페이지의 내용은 그대로 보실 수 있어요." }]); });
+      setViews((v) => ({ ...v, [step]: { alerts: o.alerts ?? [], lines: o.message.split("\n").filter(Boolean) } }));
+    }, () => { setOffline(true); setViews((v) => ({ ...v, [step]: { alerts: [], lines: ["지금은 어시스턴트에 연결하지 못했어요. 분석 페이지의 내용은 그대로 보실 수 있어요."] } })); });
   }, [code, step]);
 
   // AN-06 [확장 프로그램으로 보내기] → 테스트안을 받아 둔다. 받으면 아래 '받았어요' 카드의 버튼 하나로 광고 관리자(EX-03 결과 화면)에 간다
@@ -90,33 +95,47 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
     }, (e: Error) => { if (sent.current !== mine) return; sent.current = null; setGone(e instanceof BadInput); setSendError(e.message); });
   }, [code, tab.send, tab.budget, tab.days, dispatch, handled, retry]);
 
-  useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [bubbles]);
+  const got = code && plan && tab.send && handled === tab.send ? plan : null;   // 이번 보내기를 받았음
+  const amount = got ? nextMoney(got, []).amount : null;
+  // 받은 금액(메타 하루 최소로 올린 값 포함)으로 예상 방문자 한 줄
+  useEffect(() => {
+    setForecast(null);
+    if (!code || !amount) return;
+    let alive = true;
+    askAssistant(code, "AN-05", undefined, amount).then((o) => { if (alive) setForecast(o.message); }, () => {});
+    return () => { alive = false; };
+  }, [code, amount]);
 
   if (!code) {
     // AN-00 업로드: 아직 결과가 없으면 정해진 안내만 (할 일 한 줄 + 파일이 없을 때 갈 곳)
     return (
       <section aria-label="분석 페이지 어시스턴트" className="flex flex-col gap-3">
         <p className="text-caption font-semibold text-accent-ink">분석 페이지 · 업로드</p>
-        <Todo>왼쪽 분석 페이지에 결과 파일(CSV)을 올리고 [분석 시작 ▶]을 눌러요.</Todo>
-        <Coach>올려 주시면 다음에 바꿔 볼 칸 1개를 같이 찾아볼게요. 내보내기 전에 표 위 '분석 데이터'에서 <b>일</b>과 <b>노출 위치</b>를 꼭 골라 주세요.</Coach>
-        {(flowStep === "wait" || flowStep === "upload") && (   // 결과 화면(plan)에서는 안 띄움: 내보내기 안내와 PlanStep이 겹친다 (새 결과는 [다른 코드 넣기]로)
-          <button type="button" onClick={() => { dispatch({ type: "startExport" }); void goAds(); }}
-            className={SECONDARY_BUTTON}>파일이 아직 없으면: 광고 관리자에서 내보내기 짚어 주기</button>
-        )}
-        <details className="rounded-button bg-paper px-3 py-2 text-label">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accent-ink">CSV는 어디서 받아요?</summary>
-          <p className="mt-1">광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크한 뒤 내보내기로 CSV를 받아요. 광고가 끝난 뒤 받아야 기간 합계가 맞아요.</p>
-        </details>
-        <details className="rounded-button bg-paper px-3 py-2 text-label">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accent-ink">광고 설정은 왜 필요해요?</summary>
-          <p className="mt-1">내 광고 설정이 있어야 '내 세팅 카드'에서 칸마다 바꿀지·둘지를 알려 드려요. 확장 프로그램 ② 세팅에서 만든 값은 자동으로 넘어가요.</p>
-        </details>
+        <Todo>왼쪽에 결과 파일(CSV)을 올리고 [분석 시작 ▶]을 눌러요.</Todo>
+        <Coach>받을 때 <b>일</b>과 <b>노출 위치</b>를 꼭 체크해 주세요.</Coach>
+        {canExport && <button type="button" onClick={exportGuide} className={SECONDARY_BUTTON}>파일이 없어요 · 받는 곳 짚어 주기</button>}
+        <Fold summary="CSV는 어디서 받아요?">광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크한 뒤 내보내기로 CSV를 받아요. 광고가 끝난 뒤 받아야 기간 합계가 맞아요.</Fold>
+        <Fold summary="광고 설정은 왜 필요해요?">내 광고 설정이 있어야 '내 세팅 카드'에서 칸마다 바꿀지·둘지를 알려 드려요. 확장 프로그램 ② 세팅에서 만든 값은 자동으로 넘어가요.</Fold>
       </section>
     );
   }
 
-  const got = plan && tab.send && handled === tab.send ? plan : null;   // 이번 보내기를 받았음
-  const blocked = bubbles.some((b) => b.alert?.level === "block");
+  const view = step ? views[step] : undefined;
+  const block = got ? undefined : view?.alerts.find((a) => a.level === "block");
+  if (block) {
+    // 차단(열 빠짐 등): 분석은 못 하니 업로드 화면처럼 고칠 것 하나만
+    return (
+      <section aria-label="분석 페이지 어시스턴트" className="flex flex-col gap-3">
+        <p className="text-caption font-semibold text-accent-ink">분석 페이지 · 업로드</p>
+        <Todo block>{block.text}</Todo>
+        <Coach>{block.todo}</Coach>
+        {/* 다시 내보내면 고쳐지는 차단만 (랜딩 페이지 조회가 빈 경우는 픽셀 문제라 내보내기 안내가 소용없다) */}
+        {canExport && /내보내/.test(block.todo) && <button type="button" onClick={exportGuide} className={SECONDARY_BUTTON}>체크하는 곳 짚어 주기 ▶</button>}
+      </section>
+    );
+  }
+
+  const lines = got ? (forecast ? [forecast] : []) : view?.lines ?? [];
   return (
     <section aria-label="분석 페이지 어시스턴트" className="flex flex-col gap-2 rounded-card bg-accent-soft p-3">
       <p className="text-caption font-semibold text-accent-ink">분석 페이지 · {step ? `${ANALYSIS_STEPS[step]} (3단계 중)` : ""}</p>
@@ -126,8 +145,8 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
           <p className="text-caption text-soft">{got.change.path ?? got.change.label}</p>
           <p className="text-body font-bold">{got.change.now ? `${got.change.now} → ` : ""}{(got.change as { new_short?: string }).new_short ?? got.change.new}</p>
           {money(got) && <p className="text-label font-semibold">{money(got)}</p>}
-          <p className="text-label">분석은 끝났어요. 이제 광고 관리자에서 다음 테스트를 준비해요. 게시는 사장님이 직접 해요.</p>
           <PrimaryButton onClick={() => void goAds()}>광고 관리자에서 다음 테스트 준비 ▶</PrimaryButton>
+          <p className="text-center text-caption text-soft">게시는 사장님이 직접 해요</p>
         </section>
       ) : sendError && gone ? (
         <div className="rounded-button bg-paper px-3 py-2">
@@ -138,21 +157,15 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
           <ErrorLine message={`바꿀 칸을 받지 못했어요. ${sendError}`} onRetry={() => setRetry((n) => n + 1)} />
           <p className="text-label">그래도 안 되면 광고 관리자 패널의 '보내기가 안 되면: 코드 6자리로 넣기'에 <b className="tracking-widest">{code}</b>를 넣어 주세요.</p>
         </div>
-      ) : <Todo>{receiving ? "보낸 바꿀 칸을 받는 중이에요…" : todoFor(step, blocked, offline)}</Todo>}
+      ) : <Todo>{receiving ? "보낸 바꿀 칸을 받는 중이에요…" : todoFor(step, offline)}</Todo>}
       <div className="flex flex-col gap-2" aria-live="polite">
-        {bubbles.map((b, i) => b.alert ? (
-          <p key={i} className={`flex gap-2 rounded-button px-3 py-2 text-body ${SHAPE[b.alert.level].box}`}>
-            <span aria-hidden="true" className="font-bold">{SHAPE[b.alert.level].mark}</span>
-            <span><span className="sr-only">{SHAPE[b.alert.level].name} </span>{b.text}</span>
-          </p>
-        ) : (
-          <p key={i} className={bubbleClass(b.from)}>{b.text}</p>
+        {!got && view?.alerts.map((a, i) => (
+          <Fold key={i} tone={SHAPE[a.level].box} summary={<><span aria-hidden="true" className="mr-2 font-bold">{SHAPE[a.level].mark}</span><span className="sr-only">{SHAPE[a.level].name} </span>{a.text}</>}>{a.todo}</Fold>
         ))}
+        {lines.map((l, i) => <p key={i} className="rounded-button bg-paper px-3 py-2 text-body"><Bold text={l} /></p>)}
+        {!got && step && TERMS[step]?.map(([q, a]) => <Fold key={q} summary={q}>{a}</Fold>)}
         {loading && <p role="status" className="text-caption text-soft">이 단계 설명을 불러오는 중…</p>}
-        {busy && <p role="status" className="text-caption text-soft">생각하는 중…</p>}
-        <div ref={end} />
       </div>
-      <AskForm id="an-ask" label="광고 어시스턴트에게 묻기" suggestions={suggestions} busy={busy} onAsk={(q) => void ask(q)} />
     </section>
   );
 }
@@ -164,11 +177,29 @@ function money(p: Plan): string {
   return [m.amount ? `세트당 ${m.amount.toLocaleString()}원` : "", days ? `${days}일` : ""].filter(Boolean).join(" · ");
 }
 
-/** 지금 할 일 한 줄 (패널 맨 위 고정) */
-function Todo({ children }: { children: ReactNode }) {
+/** 서버 설명의 **핵심어**만 굵게 */
+function Bold({ text }: { text: string }) {
+  return <>{text.split("**").map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t))}</>;
+}
+
+/** 첫 줄만 보이고 누르면 펼치는 한 줄 (알림·용어·자주 묻는 것) */
+function Fold({ summary, children, tone = "bg-paper text-accent-ink" }: { summary: ReactNode; children: ReactNode; tone?: string }) {
   return (
-    <p aria-live="polite" className="rounded-button border-2 border-accent bg-paper px-3 py-2 text-body font-semibold">
-      <span className="mr-1.5 text-label text-accent-ink">할 일</span>{children}
+    <details className={`group rounded-button px-3 py-1 text-body ${tone}`}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold [&::-webkit-details-marker]:hidden">
+        <span>{summary}</span>
+        <span aria-hidden="true" className="text-caption transition-transform group-open:rotate-90">▶</span>
+      </summary>
+      <p className="pb-2 text-label font-normal text-ink">{children}</p>
+    </details>
+  );
+}
+
+/** 지금 할 일 한 줄 (패널 맨 위 고정). block: 분석 전에 먼저 고칠 것 (빨간 테두리) */
+function Todo({ children, block = false }: { children: ReactNode; block?: boolean }) {
+  return (
+    <p aria-live="polite" className={`rounded-button border-2 px-3 py-2 text-body font-semibold ${block ? "border-block-line bg-block-bg" : "border-accent bg-paper"}`}>
+      <span className={`mr-1.5 text-label ${block ? "text-block-ink" : "text-accent-ink"}`}>{block ? "먼저 고칠 것" : "할 일"}</span>{children}
     </p>
   );
 }

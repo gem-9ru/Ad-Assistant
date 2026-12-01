@@ -436,6 +436,7 @@ class AssistantIn(BaseModel):
     code: str = Field(max_length=8)
     step: str = Field(max_length=20)
     question: Optional[str] = Field(None, max_length=300)
+    budget: Optional[int] = Field(None, ge=1000, le=10_000_000)   # AN-05 예상 방문자: 패널이 받은 세트당 금액
 
 
 @app.post("/assistant")
@@ -446,7 +447,7 @@ def assistant_reply(body: AssistantIn):
     if p is None:
         raise HTTPException(status_code=404, detail="분석 결과를 찾지 못했어요. 파일을 다시 올려 주세요.")
     if not body.question:
-        return assistant.opening(p, body.step)
+        return assistant.opening(p, body.step, body.budget)
     return assistant.answer(p, body.step, body.question, client=copywriter.make_client())
 
 

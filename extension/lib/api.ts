@@ -225,8 +225,8 @@ export function plan(code: string): Promise<import("./flow").Plan> {
 export interface AssistantAlert { level: "block" | "warn" | "info"; text: string; todo: string }
 
 /** 광고 어시스턴트: 질문이 없으면 첫 말 + 추천 질문(분석 페이지 단계면 그 단계 알림도), 있으면 분석 결과로 설명 (EX-03). */
-export function askAssistant(code: string, step: string, question?: string): Promise<{ message: string; suggestions?: string[]; alerts?: AssistantAlert[] }> {
-  return call("/assistant", json({ code, step, question }));
+export function askAssistant(code: string, step: string, question?: string, budget?: number): Promise<{ message: string; suggestions?: string[]; alerts?: AssistantAlert[] }> {
+  return call("/assistant", json({ code, step, question, budget }));
 }
 
 /** 세팅값(칸 id → 값)을 서버에 맡기고 키만 받는다. 분석 페이지 주소에는 이 키만 붙인다 (값은 URL에 넣지 않음). */

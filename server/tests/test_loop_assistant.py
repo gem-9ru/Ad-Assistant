@@ -23,8 +23,20 @@ def test_every_step_has_an_opening_and_two_suggestions_without_llm():
 
 def test_opening_of_an01_names_the_field_and_first_alert():
     o = assistant.opening(oven(), "AN-01")
-    assert "형식·미디어" in o["message"]
+    assert o["message"] == "이번엔 **세로 소재 하나만** 바꿔서 테스트해요."   # 한 문장, 핵심어만 굵게 (2026-12-01 팀 UI 수정안)
     assert o["alerts"] and o["alerts"][0]["mark"] == "▲"
+
+
+def test_an01_also_carries_upload_block_alerts():
+    """분석 페이지는 차단이면 ①에 머문다 → 패널이 ①에서 업로드(AN-00) 차단 알림을 받아 '먼저 고칠 것'을 띄운다."""
+    r = {**oven(), "alerts": [{"level": "block", "mark": "■", "kind": "missing_column", "text": "t", "todo": "d", "screen": "AN-00"}]}
+    assert [a["kind"] for a in assistant.opening(r, "AN-01")["alerts"]] == ["missing_column"]
+    assert assistant.opening(r, "AN-02")["alerts"] == []
+
+
+def test_an05_forecast_uses_the_budget_the_panel_received():
+    small, big = (assistant.opening(oven(), "AN-05", budget=b)["message"] for b in (3000, 30000))
+    assert small.startswith("이대로면 방문자 **보통 ") and small != big
 
 
 def test_alert_bubble_only_on_the_screen_it_belongs_to():
@@ -104,8 +116,9 @@ def test_no_llm_switch_stops_every_claude_client(monkeypatch):
     assert copywriter.make_client() is None
 
 
-def test_an06_opening_says_what_the_owner_presses_after_sending():
+def test_an06_opening_is_one_sentence_per_line():
     # 보내기만으로는 광고 관리자에서 아무것도 안 가리킨다: 패널의 [다음 테스트 세팅] → [광고 관리자 열기]를 눌러야 뭉치가 짚는다
-    msg = assistant.opening(oven(), "AN-06")["message"]
-    assert "바로 가리켜" not in msg
-    assert "[다음 테스트 세팅]" in msg
+    # 보낸 뒤 안내는 빼고(받은 카드가 대신한다), 한 줄에 한 문장씩 두 줄
+    lines = assistant.opening(oven(), "AN-06")["message"].split("\n")
+    assert lines[-1] == "왼쪽에서 예산·기간을 바꾸면 **예상 방문자**가 바로 바뀌어요."
+    assert all("[확장 프로그램으로 보내기]" not in x for x in lines)
