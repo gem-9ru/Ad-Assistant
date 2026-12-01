@@ -64,7 +64,8 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error("분석 서버에 연결하지 못했어요. 서버를 켠 뒤 다시 시도해 주세요.");
   }
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error ?? body.detail ?? "서버에서 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.");
+  // missing: 파일에 빠진 열 이름 (업로드 오류 카드가 늘어놓는다)
+  if (!r.ok) throw Object.assign(new Error(body.error ?? body.detail ?? "서버에서 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요."), { missing: body.missing as string[] | undefined });
   return body as T;
 }
 

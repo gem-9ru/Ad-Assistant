@@ -92,8 +92,8 @@ def opening(result: Dict, step: str, budget: Optional[int] = None) -> Dict:
                "두 세트를 같은 날 같이 돌려야 비교할 수 있어요.")
         sug = ["세로 소재는 어떻게 만들어요?" if "세로" in c.get("new", "") else "이 칸을 왜 바꿔요?", "바꾸고 나서 언제 다시 봐요?"]
     else:   # AN-06 ③ 준비하기
-        n = len(c.get("checklist") or [])
-        msg = ((f"왼쪽 **할 일 {n}개**만 지키면 {what} 효과를 잴 수 있어요.\n" if n else "")
+        # 분석 페이지 ③ '광고 관리자에서 할 일 3개' (복제 · 바꿀 칸 · 예산·일정)와 같은 수
+        msg = ((f"왼쪽 **할 일 3개**만 지키면 {what} 효과를 잴 수 있어요.\n" if c else "")
                + "왼쪽에서 예산·기간을 바꾸면 **예상 방문자**가 바로 바뀌어요.")
     return {"step": step, "message": msg, "suggestions": sug, "alerts": alerts}
 

@@ -106,6 +106,11 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
     return () => { alive = false; };
   }, [code, amount]);
 
+  if (!code && tab.miss) {
+    // 올린 파일에 열이 빠짐 (분석 페이지 오류 카드와 같은 이름): 아래 차단 화면과 같은 모양
+    return <FixFirst text={`이 파일엔 열 ${tab.miss.length}개가 없어요 · ${tab.miss.join(" · ")}`} todo={`광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크하고, 빠진 열이 보이게 해서 다시 내보내 주세요.`}
+      onGuide={canExport ? exportGuide : undefined} />;
+  }
   if (!code) {
     // AN-00 업로드: 아직 결과가 없으면 정해진 안내만 (할 일 한 줄 + 파일이 없을 때 갈 곳)
     return (
@@ -123,16 +128,9 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
   const view = step ? views[step] : undefined;
   const block = got ? undefined : view?.alerts.find((a) => a.level === "block");
   if (block) {
-    // 차단(열 빠짐 등): 분석은 못 하니 업로드 화면처럼 고칠 것 하나만
-    return (
-      <section aria-label="분석 페이지 어시스턴트" className="flex flex-col gap-3">
-        <p className="text-caption font-semibold text-accent-ink">분석 페이지 · 업로드</p>
-        <Todo block>{block.text}</Todo>
-        <Coach>{block.todo}</Coach>
-        {/* 다시 내보내면 고쳐지는 차단만 (랜딩 페이지 조회가 빈 경우는 픽셀 문제라 내보내기 안내가 소용없다) */}
-        {canExport && /내보내/.test(block.todo) && <button type="button" onClick={exportGuide} className={SECONDARY_BUTTON}>체크하는 곳 짚어 주기 ▶</button>}
-      </section>
-    );
+    // 차단(합계 안 맞음 등): 분석은 못 하니 업로드 화면처럼 고칠 것 하나만
+    // 다시 내보내면 고쳐지는 차단만 안내 버튼 (랜딩 페이지 조회가 빈 경우는 픽셀 문제라 내보내기 안내가 소용없다)
+    return <FixFirst text={block.text} todo={block.todo} onGuide={canExport && /내보내/.test(block.todo) ? exportGuide : undefined} />;
   }
 
   const lines = got ? (forecast ? [forecast] : []) : view?.lines ?? [];
@@ -166,6 +164,18 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
         {!got && step && TERMS[step]?.map(([q, a]) => <Fold key={q} summary={q}>{a}</Fold>)}
         {loading && <p role="status" className="text-caption text-soft">이 단계 설명을 불러오는 중…</p>}
       </div>
+    </section>
+  );
+}
+
+/** 먼저 고칠 것 (빨간 할 일 + 고치는 법 + 내보내기 안내 버튼): 차단 알림 · 빠진 열 */
+function FixFirst({ text, todo, onGuide }: { text: string; todo: string; onGuide?: () => void }) {
+  return (
+    <section aria-label="분석 페이지 어시스턴트" className="flex flex-col gap-3">
+      <p className="text-caption font-semibold text-accent-ink">분석 페이지 · 업로드</p>
+      <Todo block>{text}</Todo>
+      <Coach>{todo}</Coach>
+      {onGuide && <button type="button" onClick={onGuide} className={SECONDARY_BUTTON}>체크하는 곳 짚어 주기 ▶</button>}
     </section>
   );
 }

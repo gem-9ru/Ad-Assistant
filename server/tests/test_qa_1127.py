@@ -30,8 +30,10 @@ def test_result_lookup_is_rate_limited_for_public_callers():
     assert codes[-1] == 429
 
 
-def test_missing_column_message_has_one_todo():
-    r = TestClient(app).post("/analysis", files={"file": ("x.csv", "광고 이름,값\n가,1\n".encode(), "text/csv")})
-    assert r.status_code == 400
-    msg = r.json()["error"]
-    assert "열이 없어요 → 이 열을 넣어 다시 내보내 주세요. (받는 곳:" in msg
+def test_missing_columns_fail_at_upload_with_their_names():
+    """12/1 팀 수정안: 빠진 열은 분석하지 않고 400 + 열 이름 목록 (분석 페이지 오류 카드가 늘어놓는다)."""
+    head = "보고 시작,광고 세트 이름,지출 금액 (KRW),노출,링크 클릭,랜딩 페이지 조회\n"
+    r = TestClient(app).post("/analysis", files={"file": ("x.csv", (head + "2026-11-18,A,100,10,1,1\n").encode(), "text/csv")})
+    assert r.status_code == 400 and r.json()["missing"] == ["노출 위치"] and "열 1개가 없어요: 노출 위치" in r.json()["error"]
+    r = TestClient(app).post("/analysis", files={"file": ("x.csv", "광고 세트 이름,노출 위치,값\n가,피드,1\n".encode(), "text/csv")})
+    assert r.status_code == 400 and r.json()["missing"][:2] == ["일", "노출 위치"]

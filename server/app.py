@@ -308,6 +308,10 @@ def _plan(code: str) -> Optional[dict]:
 
 
 def _loop(bundle, settings=None):
+    if bundle.missing:   # 분석 페이지가 빠진 열 이름을 오류 카드에 늘어놓는다
+        names = " · ".join(bundle.missing)
+        return JSONResponse(status_code=400, content={"error": f"이 파일엔 열 {len(bundle.missing)}개가 없어요: {names}. 광고 관리자에서 이 열이 보이게 해서 다시 내보내 주세요.",
+                                                      "missing": bundle.missing})
     if "meta_daily" not in bundle.tables:
         msg = " ".join(bundle.problems) or "메타 결과를 읽지 못했어요. 광고 관리자에서 일·노출 위치 기준으로 내보내 주세요."
         return JSONResponse(status_code=400, content={"error": msg})

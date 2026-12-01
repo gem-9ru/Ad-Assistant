@@ -28,6 +28,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string[] | null>(null);   // 올린 파일에 빠진 열 (서버 400 missing) → 업로드 오류 카드 + 주소 #miss
+  const [sent, setSent] = useState(false);   // ③ [확장 프로그램으로 보내기]를 눌렀는지 → 머리줄 ④ 보내기 ✓
   // 확장 프로그램이 넘긴 세팅값 키: 주소 뒤 #s=… (# 뒤는 서버로 가지 않음, 값 자체는 서버에만 있음)
   const [settingsKey] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("s"));
   const [received, setReceived] = useState<number | null>(null);
@@ -42,9 +44,9 @@ export default function App() {
   const [checked, setChecked] = useState<{ file: File; result: Result; given: string } | null>(null);
   const given = () => (received !== null ? `key:${settingsKey}` : JSON.stringify(settings));
   async function check(f: File) {
-    setBusy(true); setError(null); setChecked(null);
+    setBusy(true); setError(null); setChecked(null); setMissing(null);
     try { setChecked({ file: f, result: await analyzeFile(f, received !== null ? { settingsKey } : { settings }), given: given() }); }
-    catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    catch (e) { setError((e as Error).message); setMissing((e as { missing?: string[] }).missing ?? null); } finally { setBusy(false); }
   }
   function startAnalysis() {
     if (!checked) return;
@@ -55,7 +57,7 @@ export default function App() {
   /** 결과를 띄운다: 업로드 화면을 기록에 남겨서 ①에서 [뒤로]를 누르면 업로드로 돌아오게 */
   function show(res: Result) {
     window.history.pushState(null, "", window.location.href);   // 새 칸 → 아래 효과가 이 칸의 # 를 결과 코드로 바꾼다
-    setResult(res); setStep(0); setReached(0); window.scrollTo({ top: 0 });
+    setResult(res); setStep(0); setReached(0); setSent(false); setMissing(null); window.scrollTo({ top: 0 });
   }
   /** 결과를 닫고 업로드 화면으로 (결과가 사라져서 한 번 묻는다). */
   function leave() {
@@ -64,7 +66,7 @@ export default function App() {
 
   async function load(get: () => Promise<Result>) {
     setBusy(true);
-    setError(null);
+    setError(null); setMissing(null);
     try { show(await get()); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   /** 단계 이동: 브라우저 기록에 한 칸 쌓아서 [뒤로]가 앞 단계로 오게 한다 (아래 popstate). */
@@ -112,9 +114,10 @@ export default function App() {
     if (restoring) return;
     const q = new URLSearchParams(settingsKey ? { s: settingsKey } : {});
     if (result) { q.set("code", result.code); q.set("step", (STEPS[step] ?? STEPS[0]).id); }
+    else if (missing?.length) q.set("miss", missing.join(","));   // 패널이 '먼저 고칠 것'(빠진 열)을 띄운다
     const next = `#${q.toString()}`;
     if (window.location.hash !== next) window.history.replaceState(null, "", next === "#" ? window.location.pathname : next);
-  }, [result, step, settingsKey, restoring]);
+  }, [result, step, settingsKey, restoring, missing]);
   /** ③ [확장 프로그램으로 보내기]: 옆 패널이 주소의 send를 보고 테스트안을 받는다. 고른 세트당 예산도 같이 (budget). */
   function sendToExtension(budget?: number, days?: number) {
     const q = new URLSearchParams(window.location.hash.slice(1));
@@ -122,6 +125,7 @@ export default function App() {
     if (budget) q.set("budget", String(budget));
     if (days) q.set("days", String(days));   // 4일/7일 (확장이 읽으면 기간도 맞춘다)
     window.history.replaceState(null, "", `#${q.toString()}`);
+    setSent(true);
   }
 
   if (!result) {
@@ -134,7 +138,7 @@ export default function App() {
               blocks: checked.result.alerts.filter((a) => a.level === "block") }}
             onStart={startAnalysis}
             onExample={(name: ExampleName = "ovenlog") => { setFileName(EXAMPLE_FILE[name]); void load(() => example(received !== null ? settingsKey : null, name)); }}
-            busy={busy} error={error} received={received} settings={settings} onSettings={setSettings} />
+            busy={busy} error={error} missing={missing && { name: fileName ?? "", columns: missing }} received={received} settings={settings} onSettings={setSettings} />
         </main>
         <Toast text={toast} />
       </div>
@@ -144,7 +148,7 @@ export default function App() {
   const s = STEPS[step] ?? STEPS[0];
   return (
     <div className="flex flex-col gap-4 pb-10">
-      <AppHeader file={fileName} step={step} reached={reached} blocked={result.blocked} onGo={go} onLeave={leave} />
+      <AppHeader file={fileName} step={step} reached={reached} blocked={result.blocked} sent={sent} onGo={go} onLeave={leave} />
       <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 px-4 pt-2">
         <AlertBar r={result} step={s.id} />
         <p role="status" className="sr-only">결과를 다 계산했어요</p>
@@ -178,10 +182,11 @@ export default function App() {
   );
 }
 
-/** 맨 위 머리줄 (축소안 v5): ✦ 광고 어시스턴트 · 파일 이름(업로드 전엔 '새 분석') · ① 결론 — ② 왜 그런지 — ③ 준비하기.
- *  지난 단계·지금 단계는 누를 수 있고, ③은 차단이 없으면 바로 갈 수 있다. step = -1: 업로드 화면 */
-function AppHeader({ file, step, reached = -1, blocked = false, onGo, onLeave }: {
-  file: string | null; step: number; reached?: number; blocked?: boolean; onGo?: (i: number) => void; onLeave?: () => void;
+/** 맨 위 머리줄 (축소안 v5): ✦ 광고 어시스턴트 · 파일 이름(업로드 전엔 '새 분석') · ① 결론 — ② 왜 그런지 — ③ 준비하기 — ④ 보내기.
+ *  지난 단계·지금 단계는 누를 수 있고, ③은 차단이 없으면 바로 갈 수 있다. step = -1: 업로드 화면
+ *  ④ 보내기는 화면이 아니라 상태 표시만 (점선, 누를 수 없음, 보내면 ✓). STEPS·주소 step은 3개 그대로 (패널·테스트가 3단계를 가정) */
+function AppHeader({ file, step, reached = -1, blocked = false, sent = false, onGo, onLeave }: {
+  file: string | null; step: number; reached?: number; blocked?: boolean; sent?: boolean; onGo?: (i: number) => void; onLeave?: () => void;
 }) {
   return (
     <header className="border-b border-line bg-surface">
@@ -208,6 +213,11 @@ function AppHeader({ file, step, reached = -1, blocked = false, onGo, onLeave }:
                 </li>
               );
             })}
+            <li>
+              <span className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-badge border-[1.5px] border-dashed px-4 text-label font-semibold ${sent ? "border-accent text-accent" : "border-disabled-line text-soft"}`}>
+                {sent ? "✓ 보내기" : "④ 보내기"}{sent && <span className="sr-only"> (확장 프로그램으로 보냈어요)</span>}
+              </span>
+            </li>
           </ol>
         </nav>}
       </div>

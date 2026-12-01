@@ -11,7 +11,6 @@ from .words import won as _won
 
 MARK = {"block": "■", "warn": "▲", "info": "ⓘ"}
 ORDER = {"block": 0, "warn": 1, "info": 2}
-REQUIRED = {"spend": "지출 금액", "impressions": "노출", "link_clicks": "링크 클릭", "landing_page_views": "랜딩 페이지 조회"}
 
 
 def parse_won(text) -> float:
@@ -32,17 +31,8 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
     daily = bundle.tables["meta_daily"].df
     out: List[Dict] = []
 
-    # ■ 차단: 필수 열 · 합계 불일치
-    missing = [k for k in REQUIRED if k not in daily.columns]
+    # ■ 차단: 빈 도착 칸 · 합계 불일치 (빠진 열은 올릴 때 서버가 400으로 막는다: meta_export.MUST)
     no_visits = "landing_page_views" not in daily.columns or float(daily["landing_page_views"].sum()) == 0
-    if "meta_placement" not in bundle.tables:
-        missing.append("placement")
-    for k in missing:
-        name = "노출 위치(분석 데이터)" if k == "placement" else REQUIRED[k]
-        text = "파일에 노출 위치 열이 없어요. 체크해서 다시 받아 주세요." if k == "placement" else f"'{name}' 열이 없어요."
-        todo = ("광고 관리자 표 위 '분석 데이터 › 일 · 노출 위치'에 체크하고 다시 내보내 주세요." if k == "placement" else
-                f"광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크하고 '{name}' 열이 보이게 해서 다시 내보내 주세요.")
-        out.append(_a("block", "missing_column", text, todo, "AN-00"))
     if no_visits and "landing_page_views" in daily.columns:
         # 열은 있는데 칸이 다 비었으면 다시 내보내도 같다: 웹사이트에 픽셀이 없거나 성과 목표가 랜딩 페이지 조회가 아닌 경우
         out.append(_a("block", "missing_column", "'랜딩 페이지 조회' 칸이 다 비어 있어요.",

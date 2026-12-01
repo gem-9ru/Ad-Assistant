@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Alert, ExampleName } from "../api";
 import { AlertLine } from "../steps/shared";
-import { Button, Fold, Folds, Title } from "../ui";
+import { AlertMark, Button, Fold, Folds, Title } from "../ui";
 import { Mungchi } from "../ui/Mungchi";
 import { MySettings, type Settings } from "./MySettings";
 
@@ -14,8 +14,10 @@ const PREP = [
 
 /** ⓪ 업로드 (축소안 v5 · 기존 AN-00): 할 일은 하나, 파일 올리기. 내 광고 설정은 확장 프로그램에서 오면 자동이라 상태 한 줄만,
  *  내보내기 방법·필수 열·5문항·'아직 안 돌려 봤어요'는 접기. 문제가 있을 때만 파일 칸 바로 아래에 차단 알림. */
-export function Start({ onFile, onExample, onStart, checked, busy, error, received, settings, onSettings }: {
+export function Start({ onFile, onExample, onStart, checked, busy, error, missing, received, settings, onSettings }: {
   onFile: (f: File) => void; onExample: (name?: ExampleName) => void; busy: boolean; error: string | null;
+  /** 서버가 400으로 돌려준 빠진 열 (있으면 오류 한 줄 대신 고치는 법 카드) */
+  missing?: { name: string; columns: string[] } | null;
   onStart: () => void; checked: { name: string; rows: number; blocks: Alert[] } | null;
   received: number | null; settings: Settings; onSettings: (s: Settings) => void;
 }) {
@@ -55,7 +57,7 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, receiv
             : <button type="button" onClick={(e) => { e.preventDefault(); setMine((n) => n + 1); }} className="mt-4 text-caption text-accent-ink underline">내 광고 설정 5개만 직접 입력하기 ▸</button>}
         </label>
         {busy && <p role="status" className="text-body text-soft">파일을 읽고 계산하는 중이에요…</p>}
-        {error && <p id="csv-error" role="alert" className="rounded-soft border-[1.5px] border-block-line bg-block-bg px-4 py-3 text-body text-block-ink">{error}</p>}
+        {missing?.columns.length ? <MissingColumns {...missing} /> : error && <p id="csv-error" role="alert" className="rounded-soft border-[1.5px] border-block-line bg-block-bg px-4 py-3 text-body text-block-ink">{error}</p>}
         {/* 올린 파일 검사 결과: 통과면 ✓ 파일 · 줄 수, 차단이면 고칠 방법을 파일 칸 바로 아래에 */}
         {checked && !checked.blocks.length && <p role="status" className="text-body font-semibold text-ok">✓ {checked.name} · {checked.rows}줄 확인</p>}
         {checked && checked.blocks.length > 0 && <ul role="alert" className="flex flex-col gap-2 rounded-soft border-[1.5px] border-block-line bg-block-bg px-4 py-3">{checked.blocks.map((a) => <AlertLine key={a.kind + a.text} a={a} />)}</ul>}
@@ -106,6 +108,32 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, receiv
       </div>
 
     </div>
+  );
+}
+
+const BREAKDOWN = ["일", "노출 위치"];   // 표 위 '분석 데이터'에서 체크하는 열. 나머지(지출 금액·링크 클릭 등)는 '열'에서 넣는다
+
+/** 빠진 열 카드 (12/1 팀 수정안): 빠진 열 이름 → 받는 법 3단계 → [다시 올리기]. 받는 곳은 옆 패널이 짚는다 (주소 #miss) */
+function MissingColumns({ name, columns }: { name: string; columns: string[] }) {
+  const pick = columns.filter((c) => BREAKDOWN.includes(c)), add = columns.filter((c) => !BREAKDOWN.includes(c));
+  return (
+    <section id="csv-error" role="alert" aria-label="빠진 열" className="flex flex-col items-start gap-3 rounded-card border-[1.5px] border-block-line bg-surface p-card">
+      {name && <span className="rounded-badge bg-sunk px-3 py-1.5 text-caption text-soft">{name}</span>}
+      <div className="flex w-full flex-col gap-1 rounded-soft border-[1.5px] border-block-line bg-block-bg px-4 py-3 text-block-ink">
+        <p className="flex items-center gap-2 text-title font-extrabold"><AlertMark level="block" />이 파일엔 열 {columns.length}개가 없어요</p>
+        <p className="text-body font-bold">{columns.join(" · ")}</p>
+      </div>
+      <ol className="list-decimal pl-5 text-body">
+        <li>광고 관리자 › 광고 세트 탭</li>
+        {pick.length > 0 && <li>표 위 '분석 데이터'에서 <b>{pick.join(", ")}</b> 체크</li>}
+        {add.length > 0 && <li>표 위 '열'에서 <b>{add.join(", ")}</b> 넣기</li>}
+        <li>내보내기로 다시 받기</li>
+      </ol>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button onClick={() => document.getElementById("csv")?.click()}>다시 올리기</Button>
+        <span className="text-label text-soft">받는 곳은 오른쪽 확장 프로그램 패널이 짚어 줘요</span>
+      </div>
+    </section>
   );
 }
 

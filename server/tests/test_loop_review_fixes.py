@@ -37,8 +37,7 @@ def test_empty_landing_column_says_empty_not_missing():
 
 
 def test_missing_landing_column_still_says_missing():
-    out = _alerts(read_export(_csv(lpv="none")))
-    assert any(a["kind"] == "missing_column" and "열이 없어요" in a["text"] for a in out)
+    assert read_export(_csv(lpv="none")).missing == ["랜딩 페이지 조회"]
 
 
 def test_empty_landing_column_gives_no_low_visit_alerts():

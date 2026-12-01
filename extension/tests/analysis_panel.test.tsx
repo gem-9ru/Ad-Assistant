@@ -27,6 +27,9 @@ describe("분석 페이지 주소 읽기", () => {
     for (const bad of ["0", "31", "1.5", "99", "x"]) expect(parseAnalysisUrl(`http://localhost:8000/analysis#code=AB12CD&days=${bad}`)!.days).toBeNull();
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-04")!.step).toBeNull();   // 예전 단계 이름은 안 받는다
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=<x>&step=AN-09")).toEqual({ code: null, step: null, send: null, budget: null, days: null });
+    // 빠진 열: 서버가 아는 열 이름만 (12/1 팀 수정안 업로드 오류 카드)
+    expect(parseAnalysisUrl(`http://localhost:8000/analysis#miss=${encodeURIComponent("일,노출 위치,<b>x</b>")}`)!.miss).toEqual(["일", "노출 위치"]);
+    expect(parseAnalysisUrl("http://localhost:8000/analysis#miss=x")!.miss).toBeUndefined();
   });
 });
 
@@ -83,6 +86,19 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     expect(screen.queryByText(/\[이 테스트 준비하기 →\]/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "체크하는 곳 짚어 주기 ▶" }));
     expect(dispatch).toHaveBeenCalledWith({ type: "startExport" });
+  });
+
+  it("missing columns in the address (#miss, upload refused): the same red fix-first screen with the export-guide button", () => {
+    const f = vi.fn(); vi.stubGlobal("fetch", f);
+    vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([] as never);
+    vi.spyOn(fakeBrowser.tabs, "create").mockResolvedValue({} as never);
+    const dispatch = vi.fn();
+    render(<AnalysisAssistant tab={{ tabId: 1, code: null, step: null, send: null, miss: ["일", "노출 위치"] }} dispatch={dispatch} flowStep="upload" />);
+    expect(screen.getByText(/이 파일엔 열 2개가 없어요 · 일 · 노출 위치/).textContent).toContain("먼저 고칠 것");
+    expect(screen.queryByText(/\[분석 시작 ▶\]/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "체크하는 곳 짚어 주기 ▶" }));
+    expect(dispatch).toHaveBeenCalledWith({ type: "startExport" });
+    expect(f).not.toHaveBeenCalled();
   });
 
   it("AN-06 [확장 프로그램으로 보내기] (send in the address) loads the test plan for EX-03", async () => {

@@ -46,6 +46,20 @@ export interface GuideStage {
   where?: "page" | "dialog";
 }
 
+/** 광고 관리자 위 말풍선 내용 (12/1 팀 수정안 "문단 대신 칸 이름 → 넣을 값"). {value}는 세팅값, {value.1}·{value.2}는 ' · '로 나눈 앞·뒤 */
+export interface GuideCard {
+  /** 동사로 끝나는 한 줄. 뭉치가 넣는 칸이면 '…할게요' */
+  title: string;
+  /** 사장님이 직접 할 때 제목 ('…하세요'). 뭉치가 넣는 칸이 사장님 차례로 바뀌면 이걸 쓴다 */
+  handTitle?: string;
+  /** 메타 화면의 구역 이름 (예: '예산'). 말풍선에 '캠페인 › 예산'으로 보인다 */
+  section: string;
+  /** 칸 이름(메타 화면 그대로) → 넣을 값, 3줄까지 */
+  rows?: { name: string; value: string }[];
+  /** 꼭 필요할 때만 회색 한 줄 (돈 칸은 이유 한 줄) */
+  memo?: string;
+}
+
 export interface GuideEntry {
   id: string;
   mode: "create" | "edit" | "export";
@@ -53,6 +67,7 @@ export interface GuideEntry {
   /** stages가 있으면 find는 첫 단계와 같게 둔다 (칸 위치 지도·검사용) */
   find: FindStrategy[];
   say: string;
+  card?: GuideCard;
   done: "value" | "page" | "manual";
   fallback: { image: string; text: string };
   publish?: true;
@@ -99,6 +114,7 @@ export function validateGuide(entries: GuideEntry[], settingIds: string[]): stri
       }
     }
     if (!e.say.trim() || !e.fallback.text.trim()) problems.push(`${e.id}: 말풍선·대체 문장이 비어 있음`);
+    if ((e.card?.rows?.length ?? 0) > 3) problems.push(`${e.id}: 말풍선 값 줄은 3줄까지`);
     (e.stages ?? []).forEach((s, i) => {
       if (s.find.length === 0 || !s.say.trim()) problems.push(`${e.id}: ${i + 1}단계의 찾는 방법·말이 비어 있음`);
       for (const f of s.find) {

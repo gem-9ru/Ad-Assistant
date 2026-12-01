@@ -109,11 +109,13 @@ describe("작은 칸(라디오)은 이름표까지 합쳐 짚는다", () => {
 
 describe("자동 진행 버튼", () => {
   const base = { index: 2, total: 14, found: true, text: "위치를 전국으로 맞추세요." };
-  it("waiting for the owner shows [다 했어요] and [멈추기]", () => {
+  it("waiting for the owner shows [다 했어요] only (auto is already waiting there; 12/1 팀 수정안), auto cards keep [잠깐 멈추기]", () => {
     document.body.innerHTML = "";
-    const { getByRole } = render(<Character view={{ ...base, auto: true, waiting: "owner" }} onDone={() => {}} onBack={() => {}} onClose={() => {}} onToggleAuto={() => {}} />);
+    const { getByRole, queryByRole, rerender } = render(<Character view={{ ...base, auto: true, waiting: "owner" }} onDone={() => {}} onBack={() => {}} onClose={() => {}} onToggleAuto={() => {}} />);
     expect(getByRole("button", { name: "다 했어요" })).toBeTruthy();
-    expect(getByRole("button", { name: "잠깐 멈추기" })).toBeTruthy();
+    expect(queryByRole("button", { name: "잠깐 멈추기" })).toBeNull();
+    rerender(<Character view={{ ...base, auto: true }} onDone={() => {}} onBack={() => {}} onClose={() => {}} onToggleAuto={() => {}} />);
+    expect(getByRole("button", { name: "잠깐 멈추기" }).getAttribute("aria-pressed")).toBe("true");
   });
   it("at publish the only way on is [게시했어요] (the owner publishes first)", () => {
     document.body.innerHTML = "";
