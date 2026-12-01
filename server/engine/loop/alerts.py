@@ -39,9 +39,10 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
         missing.append("placement")
     for k in missing:
         name = "노출 위치(분석 데이터)" if k == "placement" else REQUIRED[k]
-        text = "노출 위치별로 나눠서 다시 내보내 주세요." if k == "placement" else f"'{name}' 열이 없어요."
-        out.append(_a("block", "missing_column", text,
-                      f"광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크하고 '{name}' 열이 보이게 해서 다시 내보내 주세요.", "AN-00"))
+        text = "파일에 노출 위치 열이 없어요. 체크해서 다시 받아 주세요." if k == "placement" else f"'{name}' 열이 없어요."
+        todo = ("광고 관리자 표 위 '분석 데이터 › 일 · 노출 위치'에 체크하고 다시 내보내 주세요." if k == "placement" else
+                f"광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크하고 '{name}' 열이 보이게 해서 다시 내보내 주세요.")
+        out.append(_a("block", "missing_column", text, todo, "AN-00"))
     if no_visits and "landing_page_views" in daily.columns:
         # 열은 있는데 칸이 다 비었으면 다시 내보내도 같다: 웹사이트에 픽셀이 없거나 성과 목표가 랜딩 페이지 조회가 아닌 경우
         out.append(_a("block", "missing_column", "'랜딩 페이지 조회' 칸이 다 비어 있어요.",

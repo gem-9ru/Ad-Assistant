@@ -5,6 +5,7 @@
 - 같은 알림은 처음 나오는 화면에서만 말풍선으로 설명한다 (알림의 screen 값).
 """
 import json
+import re
 from typing import Dict, List, Optional
 
 from .. import copywriter
@@ -58,44 +59,49 @@ def _same_money(result: Dict) -> Optional[Dict]:
     return {"base": base, "counts": [round((a.get("visits_per_1000won") or 0) * base / 1000) for a in arms[:2]]}
 
 
-def _forecast(result: Dict) -> Optional[Dict]:
-    """AN-05 첫 말: 지금 세팅(나은 쪽)으로 세트당 예산을 쓰면 방문자 수 범위 (80%)."""
+def _forecast(result: Dict, budget: Optional[int] = None) -> Optional[Dict]:
+    """AN-05 첫 말: 지금 세팅(나은 쪽)으로 세트당 예산을 쓰면 방문자 수 범위 (80%). budget: 사장님이 고른 세트당 금액."""
     from . import simulate
     arms = (result.get("summary") or {}).get("arms") or []
     if not arms:
         return None
     badge = (result.get("verdict") or {}).get("badge") or {}
     i = 0 if badge.get("better") == "A" or len(arms) == 1 else 1
-    budget = ((result.get("matrix") or {}).get("change") or {}).get("per_set") or 5000
+    budget = budget or ((result.get("matrix") or {}).get("change") or {}).get("per_set") or 5000
     v = simulate.run(arms[i], budget, runs=20_000)["visits"]
     return {"arm": arm_short(arms[i]["name"], i).replace("(", " ").rstrip(")"), "budget": budget,
             "median": round(v["median"]), "lo": round(v["lo"]), "hi": round(v["hi"])}
 
 
-def opening(result: Dict, step: str) -> Dict:
-    """단계 첫 말풍선 (v4.2): 알림 말풍선이 먼저(alerts), 그다음 이 단계 요약(message)."""
+def opening(result: Dict, step: str, budget: Optional[int] = None) -> Dict:
+    """단계 첫 말 (사이드 패널): 알림이 먼저(alerts), 그다음 이 단계 설명(message).
+    분석 페이지 단계(AN-*)의 message는 한 줄에 한 문장, 줄은 '\\n'으로 나누고 핵심어만 **굵게** (패널이 블록 하나씩 그린다)."""
     m = result.get("matrix") or {}
     c = m.get("change") or (result.get("next") or {}).get("change") or {}
     v = result.get("verdict") or {}
     badge = v.get("badge") or {}
-    alerts = [a for a in result.get("alerts", []) if a["screen"] == step]
+    # ① 결론에는 업로드(AN-00) 차단 알림도: 분석 페이지가 차단이면 ①에 머무르는데, 패널은 그 단계 알림만 받아 차단을 몰랐다
+    screens = ("AN-00", "AN-01") if step == "AN-01" else (step,)
+    alerts = [a for a in result.get("alerts", []) if a["screen"] in screens]
     label = c.get("label", "")
     what = c.get("what") or f"{label} 칸"
     msg: str
     sug: List[str]
     if step == "AN-01":
         one = what if what.endswith("소재") else f"{label} 칸"
-        msg = (f"이번엔 {one} 하나만 바꿔서 테스트해 보세요. 나머지는 그대로 두세요. "
-               f"({c.get('path', label)})")
+        msg = f"이번엔 **{one} 하나만** 바꿔서 테스트해요."
         sug = ["왜 이 칸이에요?", "테스트는 어떻게 해요?"]
     elif step == "AN-02":
         blocked = next((r for r in m.get("rows", []) if r["status"] == "blocked"), None)
         row1 = next((r for r in m.get("rows", []) if r["row"] == "1" and r.get("detail")), None)
+        cheap = re.match(r"(.+?)가 (\d+%) 싸요", row1["signal"]) if row1 else None   # matrix 1번 줄: '수동가 15% 싸요 · 확실해요'
         if blocked:
-            msg = f"'{blocked['stage']}' 단계에서 처음 막혔어요. {blocked['signal']}."
+            msg = f"**{blocked['stage']}** 단계에서 처음 막혔어요."
+        elif cheap:
+            name = "수동 노출 위치" if "수동" in cheap[1] else cheap[1]
+            msg = f"보이는 값이 {cheap[2]} 싼 **{name}**는 그대로 두세요."
         elif row1:
-            msg = (f"광고가 보이는 값에서만 차이가 났고, 그 아래 단계는 괜찮아요. {row1['signal']}."
-                   + (" → 노출 위치는 지금처럼 직접 고르는(수동) 게 좋아요." if "수동" in row1["signal"] else ""))
+            msg = f"**{row1['signal'].split(' · ')[0]}**."
         else:
             msg = "보여지고 → 눌리고 → 페이지에 오기까지 크게 막힌 곳은 없었어요."
         sug = ["CPM이 뭐예요?", "④는 왜 회색이에요?"]
@@ -116,12 +122,10 @@ def opening(result: Dict, step: str) -> Dict:
         else:
             msg = "비교할 세트가 하나뿐이라 값 비교는 없어요."
         sug = ["70%·90% 선이 뭐예요?", "노출 위치별로 보여줘요"]
-    elif step == "AN-05":
-        f = _forecast(result)
-        msg = (f"지금 세팅({f['arm']})으로 {won(f['budget'])}을 쓰면 보통 {f['median']}명 (적게 {f['lo']}명 ~ 많이 {f['hi']}명) 와요. "
-               if f else "예산을 움직이면 예상 방문자 수 범위가 바뀌어요. ")
-        if c.get("tested") is False:
-            msg += f"{what} 효과는 이 숫자에 없어요. {won(c.get('per_set') or 5000)}씩 두 세트로 돌려 직접 비교해 보세요."
+    elif step == "AN-05":   # 분석 페이지에는 없는 단계: 패널이 바꿀 칸을 받은 뒤 고른 금액(budget)으로 부른다
+        f = _forecast(result, budget)
+        msg = (f"이대로면 방문자 **보통 {f['median']}명**(적게 {f['lo']}명 ~ 많이 {f['hi']}명)이 예상돼요."
+               if f else "예산을 바꾸면 **예상 방문자**도 바뀌어요.")
         sug = ["왜 범위가 넓어요?", "얼마 더 써야 확실해요?"]
     elif step == "EX-03":
         msg = (f"{c.get('reason', '')} 지금 세트는 그대로 두고, 복제한 세트에서 '{c.get('path', label)}' 칸만 바꾸세요. "
@@ -129,8 +133,8 @@ def opening(result: Dict, step: str) -> Dict:
         sug = ["세로 소재는 어떻게 만들어요?" if "세로" in c.get("new", "") else "이 칸을 왜 바꿔요?", "바꾸고 나서 언제 다시 봐요?"]
     else:
         n = len(c.get("checklist") or [])
-        msg = ("[확장 프로그램으로 보내기]를 누르면 옆 패널이 테스트안을 받아요. 패널의 [다음 테스트 세팅] → [광고 관리자 열기]를 누르면 그 칸을 짚어 드려요. "
-               + (f"체크리스트 {n}개만 지키면 다음 결과로 {what} 효과를 잴 수 있어요." if n else ""))
+        msg = ((f"왼쪽 **할 일 {n}개**만 지키면 {what} 효과를 잴 수 있어요.\n" if n else "")
+               + "왼쪽에서 예산·기간을 바꾸면 **예상 방문자**가 바로 바뀌어요.")
         sug = ["지금 바로 준비해요?", "근거 더 보여줘요"]
     return {"step": step, "message": msg, "suggestions": sug, "alerts": alerts}
 
