@@ -1,0 +1,105 @@
+// 다음 테스트(분석 페이지 다녀온 뒤 두 번째 세팅): 복제한 세트가 여럿일 때 뭉치가 헤매거나 다른 세트로 가지 않는다 (12/1 사용자)
+// 화면 모양은 2026-12-01 실제 광고 관리자 초안에서 본 그대로: 왼쪽 목록 줄은 aria-label이 화면 이름이고 data-id가 주소의 selected_*_ids와 같다,
+// 사본 2개로 복제하면 두 사본을 한꺼번에 고치는 화면(selected_adset_ids=두 id)이 열린다, 목록 탭 글자는 '광고 세트 1개 선택됨'.
+import { beforeEach, describe, expect, it } from "vitest";
+import { currentLevel, goToLevel, locate } from "../entrypoints/adsmanager.content/locate";
+import { Guide } from "../entrypoints/adsmanager.content/guideRunner";
+import type { GuideStepItem } from "../lib/guide";
+import { GUIDE } from "../lib/guideList";
+
+const step = (id: string, find: GuideStepItem["entry"]["find"], extra: Partial<GuideStepItem["entry"]> = {}): GuideStepItem => ({
+  entry: { id, mode: "create", page: {}, find, say: "여기", done: "manual", fallback: { image: "x.png", text: `'${id}' 칸을 찾아 주세요` }, ...extra },
+});
+const go = (level: string, sets: string, ads: string) =>
+  history.pushState({}, "", `/adsmanager/manage/${level}/edit/standalone?act=1&selected_campaign_ids=C&selected_adset_ids=${sets}&selected_ad_ids=${ads}`);
+
+/** 왼쪽 목록: 캠페인 · 지난 세트(S0) · 사본(S1) · 사본(S2), 세트마다 광고 하나. 줄을 누르면 그 화면으로 (고른 것은 주소에 남는다) */
+function tree() {
+  const rows = [["캠페인", "C", "c"], ["광고 세트", "S0", "지난 세트"], ["광고", "A0", "a0"], ["광고 세트", "S1", "사본1"], ["광고", "A1", "a1"], ["광고 세트", "S2", "사본2"], ["광고", "A2", "a2"]];
+  document.body.innerHTML = `<div role="grid">${rows.map(([l, id, t]) => `<div role="row"><div role="rowheader" aria-label="${l}" data-id="${id}">${t}</div></div>`).join("")}</div>`;
+  const opened: string[] = [];
+  document.querySelectorAll<HTMLElement>("[role=rowheader]").forEach((r) => r.addEventListener("click", () => {
+    const id = r.dataset.id!;
+    opened.push(id);
+    const q = new URLSearchParams(location.search);
+    const level = { "캠페인": "campaigns", "광고 세트": "adsets", "광고": "ads" }[r.getAttribute("aria-label")!]!;
+    if (level === "adsets") go(level, id, `A${id.slice(1)}`);
+    else if (level === "ads") go(level, `S${id.slice(1)}`, id);
+    else go(level, q.get("selected_adset_ids")!, q.get("selected_ad_ids")!);
+    document.getElementById("page")?.remove();
+    if (level === "adsets") document.body.insertAdjacentHTML("beforeend", `<div id="page"><h3 role="heading">예산 및 일정</h3></div>`);
+  }));
+  return opened;
+}
+
+beforeEach(() => { document.documentElement.lang = "ko"; history.pushState({}, "", "/"); });
+
+describe("다음 테스트: 왼쪽 목록에 세트가 여럿", () => {
+  it("goToLevel clicks the row of the set that is open (address id = row data-id), not the first (old) set", () => {
+    const opened = tree();
+    go("campaigns", "S2", "A2");
+    expect(goToLevel(document, "adset")).toBe(true);
+    expect(goToLevel(document, "ad")).toBe(true);
+    expect(opened).toEqual(["S2", "A2"]);
+  });
+
+  it("in Meta's 'two copies at once' editor, asks for one copy and never fills (both sets would change)", () => {
+    tree();
+    go("adsets", "S1,S2", "A1,A2");
+    document.body.insertAdjacentHTML("beforeend", `<div id="page"><h3 role="heading">예산 및 일정</h3></div>`);
+    const seen: number[] = [];
+    const g = new Guide(document, [step("meta.adset.end_date", [{ heading: "예산 및 일정" }], { auto: "endDate", level: "adset" }, ), step("z", [{ aria: "없음" }])], 0, (i) => seen.push(i), 0);
+    g.skipSurvey();
+    g.setAuto(true);
+    let now = 0;
+    for (let i = 0; i < 4; i++) { now += 3000; g.autoStep(now); g.tick(); }
+    expect(g.view().notice).toMatch(/광고 세트 2개를 한꺼번에 고치는 화면이에요 → 왼쪽 목록에서 '- 사본' 세트 하나를 눌러/);
+    expect(g.view().waiting).toBe("owner");
+    g.apply();   // [다 했어요]를 눌러도 칸을 건너뛰지 않는다
+    expect(seen).toEqual([]);
+    document.querySelector<HTMLElement>('[data-id="S2"]')!.click();   // 사장님이 사본 하나를 연다
+    g.tick();
+    g.autoStep(now + 3000);
+    expect(g.view().notice).toBeUndefined();
+    expect(g.view().waiting).toBeUndefined();   // 기다림이 풀려 이어서 짚는다
+    expect(g.view().target?.textContent).toBe("예산 및 일정");
+  });
+
+  it("survey goes around and comes back to the same copy", async () => {
+    const opened = tree();
+    go("adsets", "S2", "A2");
+    const g = new Guide(document, [step("meta.campaign.x", [{ aria: "없음" }], { level: "campaign" }), step("meta.adset.y", [{ heading: "예산 및 일정" }], { level: "adset" })], 0, () => {}, 0);
+    await g.survey({ wait: async () => {} });
+    expect(opened).toEqual(["C", "S2"]);   // 지난 세트(S0)로 가지 않는다
+    expect(new URLSearchParams(location.search).get("selected_adset_ids")).toBe("S2");
+  });
+
+  it("on the list screen (copied but no editor open), says to open the editor instead of scanning the list", () => {
+    history.pushState({}, "", "/adsmanager/manage/adsets");
+    document.body.innerHTML = `<div role="button">복제</div>`;
+    const g = new Guide(document, [step("meta.campaign.budget_strategy", [{ labelledBy: "광고 세트 예산" }], { auto: "campaignBudget", level: "campaign" })], 0, () => {}, 0);
+    expect(g.view().notice).toMatch(/수정 화면에 있어요 → 목록에서 광고 세트 이름을 눌러 수정 화면을 열어/);
+  });
+});
+
+describe("복제 칸 (실제 목록 화면)", () => {
+  const dup = GUIDE.find((e) => e.id === "next.duplicate")!;
+  it("on the campaigns tab points at the '광고 세트 1개 선택됨' tab, on the sets tab at 복제", () => {
+    document.body.innerHTML = `<div role="tab">캠페인 1개 선택됨</div><div role="tab">광고 세트 1개 선택됨</div><div role="tab">광고 1개 선택됨</div><div role="button">복제</div>`;
+    history.pushState({}, "", "/adsmanager/manage/campaigns");
+    expect(locate(document, dup.find)?.textContent).toBe("광고 세트 1개 선택됨");
+    history.pushState({}, "", "/adsmanager/manage/adsets");
+    expect(locate(document, dup.find)?.textContent).toBe("복제");
+    expect(currentLevel(document)).toBe("list");
+  });
+
+  it("edit-guide '광고' tab hints don't grab the '광고 세트' tab", () => {
+    document.body.innerHTML = `<div role="tab">광고 세트 1개 선택됨</div><div role="tab">광고 1개 선택됨</div>`;
+    const media = GUIDE.find((e) => e.id === "meta.ad.media" && e.mode === "edit")!;
+    expect(locate(document, media.find)?.textContent).toBe("광고 1개 선택됨");
+  });
+
+  it("the card says to make 2 copies (Meta's dialog starts at 사본 수 1)", () => {
+    expect(dup.card!.rows).toContainEqual({ name: "사본 수", value: "2" });
+  });
+});
