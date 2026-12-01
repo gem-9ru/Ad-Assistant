@@ -9,7 +9,7 @@ export interface AnalysisTab {
   tabId: number;
   /** 분석 결과 코드 (아직 파일을 안 올렸으면 null → AN-00 업로드 화면) */
   code: string | null;
-  /** AN-01 ~ AN-06 */
+  /** AN-01 · AN-02 · AN-06 (분석 페이지 3단계) */
   step: string | null;
   /** AN-06 [확장 프로그램으로 보내기]를 누른 시각 (바뀔 때마다 테스트안을 받는다) */
   send: string | null;
@@ -31,7 +31,7 @@ export function parseAnalysisUrl(url: string | undefined, page = ANALYSIS_PAGE):
   const step = q.get("step");
   const budget = Number(q.get("budget"));   // 숫자만, 1천 원 ~ 1천만 원 (주소는 사장님이 고칠 수 있어서 범위를 본다)
   const days = Number(q.get("days"));   // 정수 1~30일만 (분석 페이지는 4·7일)
-  return { code: code && /^[A-Z0-9]{6}$/.test(code) ? code : null, step: step && /^AN-0[1-6]$/.test(step) ? step : null, send: q.get("send"),
+  return { code: code && /^[A-Z0-9]{6}$/.test(code) ? code : null, step: step && /^AN-0[126]$/.test(step) ? step : null, send: q.get("send"),
     budget: Number.isInteger(budget) && budget >= 1000 && budget <= 10_000_000 ? budget : null,
     days: Number.isInteger(days) && days >= 1 && days <= 30 ? days : null };
 }
@@ -69,6 +69,6 @@ export function useAnalysisTab(): AnalysisTab | null {
 
 /** 분석 단계 이름 (분석 페이지 스테퍼와 같게). */
 export const ANALYSIS_STEPS: Record<string, string> = {
-  // 축소안 v5: 3단계 (예전 AN-03·04는 ②, AN-05는 ③에 합쳐짐)
-  "AN-01": "① 결론", "AN-02": "② 왜 그런지", "AN-03": "② 왜 그런지", "AN-04": "② 왜 그런지", "AN-05": "③ 준비하기", "AN-06": "③ 준비하기",
+  // 축소안 v5: 3단계 (예전 AN-03·04는 ②, AN-05는 ③에 합쳐짐 → 서버가 그 알림을 합친 단계에 실어 준다)
+  "AN-01": "① 결론", "AN-02": "② 왜 그런지", "AN-06": "③ 준비하기",
 };

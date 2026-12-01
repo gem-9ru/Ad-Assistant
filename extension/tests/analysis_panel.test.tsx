@@ -25,6 +25,7 @@ describe("분석 페이지 주소 읽기", () => {
     // ③에서 고른 기간: 1~30일 정수만
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-06&send=17&days=7")!.days).toBe(7);
     for (const bad of ["0", "31", "1.5", "99", "x"]) expect(parseAnalysisUrl(`http://localhost:8000/analysis#code=AB12CD&days=${bad}`)!.days).toBeNull();
+    expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-04")!.step).toBeNull();   // 예전 단계 이름은 안 받는다
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=<x>&step=AN-09")).toEqual({ code: null, step: null, send: null, budget: null, days: null });
   });
 });
@@ -145,7 +146,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
 
   it("the card shows the same amount as the next screen: raised to Meta's daily minimum × days", async () => {
     const plan = { code: "AB12CD", action: "한 번 더", change: { field_id: "meta.ad.media", label: "형식·미디어", new: "세로", note: "n", per_set: 3000, days: 7 }, summary: [], badge: null };
-    const f = vi.fn((_u: string, init?: RequestInit) => ok({ message: JSON.parse(init!.body as string).step === "AN-05" ? "이대로면 방문자 **약 29명**(22~37명)이 예상돼요." : "m" }));
+    const f = vi.fn((_u: string, init?: RequestInit) => ok({ message: JSON.parse(init!.body as string).step === "AN-05" ? "이대로면 방문자 **보통 29명**(적게 22명 ~ 많이 37명)이 예상돼요." : "m" }));
     vi.stubGlobal("fetch", f);
     render(<AnalysisAssistant tab={{ tabId: 1, code: "AB12CD", step: "AN-06", send: "1" }} dispatch={() => {}} handled="1" plan={plan as never} />);
     // 3,000원 · 7일은 하루 최소(1,336원 × 7일 = 9,400원)보다 적다 → 다음 화면처럼 9,400원
@@ -233,15 +234,15 @@ describe("사이드 패널이 지금 탭을 따라간다", () => {
 
   it("when the active tab is the analysis page, the panel becomes its assistant (③ 분석)", async () => {
     const { default: App } = await import("../entrypoints/sidepanel/App");
-    vi.stubGlobal("fetch", vi.fn(() => ok({ message: "AN-03 요약", suggestions: [] })));
-    vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([{ id: 9, active: true, url: "http://localhost:8000/analysis#code=AB12CD&step=AN-03" }] as never);
+    vi.stubGlobal("fetch", vi.fn(() => ok({ message: "AN-02 요약", suggestions: [] })));
+    vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([{ id: 9, active: true, url: "http://localhost:8000/analysis#code=AB12CD&step=AN-02" }] as never);
     // 광고를 켠 뒤(wait)라야 머리 단계가 ③ (광고 전에는 분석 탭이어도 그 단계 그대로, 재검토 B11)
     const { STATE_KEY } = await import("../lib/storage");
     const { initialState } = await import("../lib/flow");
     await fakeBrowser.storage.local.set({ [STATE_KEY]: { ...initialState(), step: "wait" } });
     render(<App />);
     expect(await screen.findByRole("region", { name: "분석 페이지 어시스턴트" })).toBeTruthy();
-    expect(await screen.findByText("AN-03 요약")).toBeTruthy();
+    expect(await screen.findByText("AN-02 요약")).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/③ 분석/).getAttribute("aria-current")).toBe("step"));
   });
 });

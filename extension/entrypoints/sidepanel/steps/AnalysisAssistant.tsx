@@ -35,7 +35,7 @@ async function goAds() {
 function todoFor(step: string | null, offline: boolean): string {
   if (step === "AN-01" && offline) return "왼쪽 결론 화면의 안내를 따라 주세요.";   // 알림을 못 받아 차단인지 모름 → 없을 수 있는 버튼 이름은 빼고
   if (step === "AN-01") return "왼쪽 결론 카드의 [이 테스트 준비하기 →]를 눌러요.";
-  if (step === "AN-05" || step === "AN-06") return "왼쪽에서 세트당 예산·기간을 고르고 [확장 프로그램으로 보내기 →]를 눌러요.";
+  if (step === "AN-06") return "왼쪽에서 세트당 예산·기간을 고르고 [확장 프로그램으로 보내기 →]를 눌러요.";
   return "왼쪽 아래 [준비하기 ▶]를 눌러요.";
 }
 
