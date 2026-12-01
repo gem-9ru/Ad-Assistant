@@ -19,6 +19,8 @@ export type FindStrategy = (
   inDialog?: boolean;
   /** 창이 없을 때만 찾는다 (예: '크리에이티브 설정' 버튼. 창 안 위쪽 단계 이름을 눌러 단계를 건너뛰지 않게) */
   pageOnly?: boolean;
+  /** 지금 주소(pathname)가 이 정규식에 맞을 때만 쓰는 방법 (예: 광고 세트 목록 탭에서만 '복제') */
+  whenPath?: string;
   /** 세팅값에 이 글자(정규식)가 있을 때만 쓰는 방법 (예: 형식 '여러 장 (슬라이드)' → '슬라이드' 선택지) */
   whenValue?: string;
 };
@@ -184,7 +186,10 @@ export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldI
   all.splice(at < 0 ? all.length : at, 0, ...[keep, keepMoney].filter((x): x is GuideStepItem => Boolean(x)));
   // 두 세트가 한 캠페인에 있으니 '예산 공유'(한 세트가 다른 세트 예산을 끌어 씀)를 다시 끈다 (감사 1, 2026-11-26)
   const share = all.find((s) => s.entry.auto === "campaignBudget");
-  const send = [duplicate, share, target, ...fresh, money, keep, keepMoney, publish].filter((x, i, a): x is GuideStepItem => Boolean(x) && a.indexOf(x) === i);
+  // 화면을 덜 오가게 메타 화면 순서대로: 캠페인(예산 공유) → 광고 세트(금액·날짜, 세트 칸이면 바꿀 칸) → 돈 확인 → 광고(광고 칸이면 바꿀 칸)
+  const onLevel = (l: string) => (target?.entry.level === l ? target : undefined);
+  const send = [duplicate, share, onLevel("campaign"), ...fresh, target?.entry.level === "campaign" || target?.entry.level === "ad" ? undefined : target, money, onLevel("ad"), keep, keepMoney, publish]
+    .filter((x, i, a): x is GuideStepItem => Boolean(x) && a.indexOf(x) === i);
   return { all, send };
 }
 

@@ -284,7 +284,7 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "광고 관리자 열기" }));
     await waitFor(() => expect(send).toHaveBeenCalled());
     const msg = send.mock.calls[0]![1] as { steps: { entry: { id: string } }[] };
-    expect(msg.steps.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.ad.media", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "next.keep_set", "meta.money_check", "meta.publish"]);
+    expect(msg.steps.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.ad.media", "next.keep_set", "meta.money_check", "meta.publish"]);
   });
 
   it("the '그대로' set gets the same amount and dates (owner sets it, then the money check reads that set too)", () => {
@@ -312,9 +312,10 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     expect(screen.queryByRole("button", { name: "← 결과 화면으로 돌아가기" })).toBeNull();
   });
 
+  // 화면 순서대로 (캠페인 → 세트 → 광고): 세트 칸은 돈 확인 앞, 광고 칸은 돈 확인 뒤라 화면을 덜 오간다 (12/1 '뭉치가 헤매')
   it("a field only in the edit guide (노출 위치) is put before the publish check", () => {
     const steps = nextTestSteps(GUIDE, settings, "meta.adset.placements");
-    expect(steps.send.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.placements", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "next.keep_set", "meta.money_check", "meta.publish"]);
+    expect(steps.send.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.adset.placements", "meta.money_check", "next.keep_set", "meta.money_check", "meta.publish"]);
     expect(steps.all.at(-4)!.entry.id).toBe("meta.adset.placements");
   });
 });

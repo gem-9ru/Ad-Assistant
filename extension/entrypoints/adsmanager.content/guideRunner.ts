@@ -2,7 +2,7 @@
 import type { GuideStepItem } from "../../lib/guide";
 import { checkLocation, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
 import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from "../../lib/guide";
-import { currentLevel, goToLevel, hasValue, openDialog, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
+import { currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
 
 export const MAX_TRIES = 3;
 const MONEY = new Set<string>(["campaignBudget", "lifetimeBudget", "moneyCheck"]);
@@ -123,6 +123,8 @@ export class Guide {
   private stageBack = false;
   /** 하위 단계 중간에 [다 했어요]를 누름 (화면 검토 15): 한 번은 남은 단계를 알려 주고, 같은 단계에서 또 누르면 넘어간다 */
   private earlyPress = "";
+  /** 칸이 다른 화면에 있는데 뭉치가 갈 수 없어(목록 화면·세트가 여럿) 사장님이 그 화면을 열기를 기다리는 중 */
+  private placeWait = false;
   /** [이전 칸]으로 돌아온 칸: 끝 신호(doneWhen)가 이미 보여도 바로 지나가지 않는다 (사진을 바꾸러 돌아옴, 화면 검토 16) */
   private cameBack = false;
 
@@ -151,6 +153,8 @@ export class Guide {
       ...say(this.finishBtn && this.auto && this.waiting !== "owner"
         ? "창 안 칸은 다 넣었어요. 창 오른쪽 아래 '다음'으로 끝까지 넘기고 '완료'로 창을 닫을게요."
         : "열린 창 오른쪽 아래 '다음'으로 끝까지 넘긴 뒤 '완료'를 눌러 창을 닫아 주세요. 창이 닫히면 이 칸을 짚을게요.") };
+    const place = this.wrongPlace();
+    if (place) return { ...v, auto: this.auto, waiting: this.waiting, ...say(place) };
     if (this.surveying) return { ...v, found: false, target: undefined, auto: this.auto, ...say(`화면을 먼저 둘러보고 칸 위치를 적어 둘게요 (${this.surveying})`) };
     if (this.earlyPress === `${this.index}:${this.stage}` && item?.entry.stages) return { ...v, auto: this.auto, waiting: this.waiting,
       ...say(`아직 이 칸의 단계가 남았어요 (${this.stage + 1}/${item.entry.stages.length}). ${v.text} 정말 다 했으면 '다 했어요'를 한 번 더 눌러 주세요.`) };
@@ -206,11 +210,17 @@ export class Guide {
       this.waiting = undefined;
       this.shown = -1;
     }
+    if (this.placeWait && this.waiting === "owner" && !this.wrongPlace()) {   // 사장님이 그 화면을 열었다 → 이어서
+      this.placeWait = false;
+      this.waiting = undefined;
+      this.nextAt = 0;
+    }
     if (!this.auto || this.waiting || this.busy || now < this.nextAt || !this.languageOk) return;
     const item = this.steps[this.index];
     if (!item) { this.auto = false; return; }
     const kind = item.entry.publish ? "stop" : (item.entry.auto ?? "owner");
     if (kind === "stop") { this.waiting = "publish"; this.auto = false; return; }
+    if (this.wrongPlace()) { this.waiting = "owner"; this.placeWait = true; return; }   // 사장님이 맞는 세트를 열 때까지
     if (item.entry.stages) return this.autoStage(now);
     const dialog = openDialog(this.doc);
     if (dialog && this.behindDialog) {
@@ -254,6 +264,8 @@ export class Guide {
   /** 칸이 화면에 아직 없을 때 한 걸음: 처음이면 세 화면을 훑어 지도 만들기 → 다른 편집 화면으로 → 지도 높이로 점프 → 내려 보며 찾기.
    *  한 걸음 했으면 true (다음 걸음 시각도 정함), 더 할 게 없으면 false. */
   private walkToField(now: number, dialog: HTMLElement | null): boolean {
+    // 갈 수 없는 화면: 엉뚱한 화면을 끝까지 내려 보며 헤매지 않고 사장님이 열기를 기다린다
+    if (!dialog && this.wrongPlace()) { this.waiting = "owner"; this.placeWait = true; return true; }
     if (!this.surveyed && !dialog && currentLevel(this.doc) !== "list") {
       // 편집 화면에 처음 들어왔다 → 세 화면을 훑어 칸 위치 지도를 만든다 (그동안 다른 동작은 쉼)
       this.busy = true;
@@ -265,6 +277,26 @@ export class Guide {
     if (!dialog && this.foldedField()) return false;   // 훑어 봐도 없던 칸 + 여는 버튼이 보임 → 또 끝까지 내려 보지 않고 그 버튼부터
     if (!this.scan.done) { this.scanStep(); this.nextAt = now + SCAN_GAP; return true; }
     return false;
+  }
+
+  /** 칸이 다른 화면에 있는데 뭉치가 그 화면으로 갈 수 없으면 사장님께 할 말 (아니면 null).
+   *  - 목록 화면: 편집 화면 칸은 수정 화면을 열어야 보인다 (복제만 하고 [다 했어요]를 누른 경우)
+   *  - 왼쪽 목록에 같은 줄이 여럿(복제한 세트 2개): 어느 세트를 고칠지는 사장님이 고른다 (첫 줄은 다른 세트일 수 있다) */
+  private wrongPlace(): string | null {
+    const item = this.steps[this.index];
+    const want = item?.entry.level;
+    if (!this.languageOk || !want || want === "list" || item.entry.publish || openDialog(this.doc)) return null;
+    const AT = { campaign: "캠페인", adset: "'- 사본' 세트 하나", ad: "바꿀 세트 아래 광고 하나" } as const;
+    // 복제하면 메타가 사본 2개를 한꺼번에 고치는 화면을 연다 → 여기서 넣으면 두 세트가 같이 바뀐다 (칸이 보여도 넣지 않는다)
+    const many = selectedIds(this.doc, want).length;
+    if (many > 1) return `지금은 ${LEVEL_NAME[want]} ${many}개를 한꺼번에 고치는 화면이에요 → 왼쪽 목록에서 ${AT[want]}를 눌러 주세요. 열리면 이어서 짚을게요.`;
+    if (this.target) return null;
+    const now = currentLevel(this.doc);
+    if (now === want) return null;
+    if (now === "list" && /\/manage\/(campaigns|adsets|ads)\/?$/.test(this.doc.location?.pathname ?? "")) return "이 칸은 수정 화면에 있어요 → 목록에서 광고 세트 이름을 눌러 수정 화면을 열어 주세요. 열리면 이어서 짚을게요.";
+    return now !== "list" && levelAmbiguous(this.doc, want)
+      ? `왼쪽 목록에서 ${AT[want]}를 눌러 주세요. 열리면 이어서 짚을게요.`
+      : null;
   }
 
   /** 이 화면을 끝까지 훑었는데도 칸이 지도에 없고, 지금 여는 버튼(힌트)이 보이면 true: 칸이 접힌 구역 안에 있다 */
@@ -312,7 +344,8 @@ export class Guide {
   async survey(pace: Pace = { wait: (ms) => new Promise((r) => setTimeout(r, ms)) }): Promise<Record<string, { level: Level; scrollTop: number }>> {
     this.surveyed = true;
     const start = currentLevel(this.doc);
-    if (start === "list") return this.map;
+    // 세트가 여럿이면 훑지 않는다: 돌아올 때 사장님이 연 세트가 아닌 첫 세트로 가게 된다
+    if (start === "list" || (["campaign", "adset", "ad"] as const).some((l) => levelAmbiguous(this.doc, l))) return this.map;
     const NAMES: Record<string, string> = { campaign: "캠페인", adset: "광고 세트", ad: "광고" };
     for (const level of ["campaign", "adset", "ad"] as const) {
       if (this.dead) break;
@@ -413,6 +446,8 @@ export class Guide {
       this.seek();
       return;
     }
+    // 아직 그 화면이 아니다 → [다 했어요]로 칸을 건너뛰지 않고 다시 찾는다 (말풍선이 열 곳을 알려 준다)
+    if (this.wrongPlace()) { this.recheck(); return; }
     // 돈 칸: [다 했어요]·[다음 칸]도 화면에서 다시 읽어 맞을 때만 넘어간다 (칸이 다른 편집 화면이면 먼저 그 화면으로)
     if (this.languageOk && item && MONEY.has(item.entry.auto ?? "")) {
       if (!el && this.ensureLevel()) return;
@@ -620,6 +655,7 @@ export class Guide {
     this.unseenAt = -1;
     this.earlyPress = "";
     this.cameBack = false;
+    this.placeWait = false;
     this.resetStage();
     this.index = index;
     this.tries = 0;
