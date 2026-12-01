@@ -134,7 +134,7 @@ def test_analysis_result_says_visitor_not_customer():
     for path in (OVEN, HEESU):
         r = run(read_export(path))
         assert "손님" not in json.dumps(r, ensure_ascii=False)
-        for step in ("AN-01", "AN-02", "AN-03", "AN-04", "AN-05", "AN-06"):
+        for step in ("AN-01", "AN-02", "AN-05", "AN-06", "EX-03"):
             assert "손님" not in json.dumps(assistant.opening(r, step), ensure_ascii=False)
 
 

@@ -7,18 +7,18 @@ from server.engine.loop import run as loop_run
 from server.engine.meta_export import read_export
 
 OVEN = "server/data/demo/오븐로그_메타AB_20261117-20261120.csv"
-STEPS = ["AN-01", "AN-02", "AN-03", "AN-04", "AN-05", "AN-06"]
+STEPS = ["AN-01", "AN-02", "AN-05", "AN-06"]   # 분석 페이지 3단계 + 패널의 예상 방문자(AN-05)
 
 
 def oven():
     return loop_run.run(read_export(OVEN))
 
 
-def test_every_step_has_an_opening_and_two_suggestions_without_llm():
+def test_every_step_has_an_opening_without_llm_and_no_suggestions():
     r = oven()
     for s in STEPS:
         o = assistant.opening(r, s)
-        assert o["message"] and len(o["suggestions"]) == 2
+        assert o["message"] and o["suggestions"] == []   # 묻기 칸을 뺐다 (추천 질문은 EX-03 챗봇만)
 
 
 def test_opening_of_an01_names_the_field_and_first_alert():
@@ -39,14 +39,17 @@ def test_an05_forecast_uses_the_budget_the_panel_received():
     assert small.startswith("이대로면 방문자 **보통 ") and small != big
 
 
-def test_alert_bubble_only_on_the_screen_it_belongs_to():
-    r = oven()
-    assert all(a["screen"] == "AN-02" for a in assistant.opening(r, "AN-02")["alerts"])
+def test_alerts_of_merged_old_screens_show_on_the_step_that_took_them():
+    """예전 AN-03·04 알림은 ②, AN-05 알림은 ③에서 (분석 페이지가 3단계로 줄며 그 단계들이 없어졌다)."""
+    r = {**oven(), "alerts": [{"level": "info", "mark": "ⓘ", "kind": k, "text": k, "todo": "", "screen": s}
+                              for k, s in (("a", "AN-03"), ("b", "AN-04"), ("c", "AN-05"))]}
+    assert [a["kind"] for a in assistant.opening(r, "AN-02")["alerts"]] == ["a", "b"]
+    assert [a["kind"] for a in assistant.opening(r, "AN-06")["alerts"]] == ["c"]
 
 
 def test_context_for_a_step_is_only_that_steps_numbers():
-    ctx = assistant.context(oven(), "AN-05")
-    assert "backtest" in ctx and "matrix" not in ctx
+    ctx = assistant.context(oven(), "EX-03")
+    assert "matrix" in ctx and "backtest" not in ctx
 
 
 class FakeClient:
@@ -61,7 +64,7 @@ class FakeClient:
 
 def test_answer_sends_step_json_and_rules_to_llm():
     fake = FakeClient()
-    a = assistant.answer(oven(), "AN-01", "왜 세로예요?", client=fake)
+    a = assistant.answer(oven(), "EX-03", "왜 세로예요?", client=fake)
     assert a["source"] == "llm" and "세로" in a["message"]
     assert "JSON에 있는 숫자만" in fake.sent["system"]
     assert "형식·미디어" in fake.sent["messages"][0]["content"]
@@ -70,14 +73,14 @@ def test_answer_sends_step_json_and_rules_to_llm():
 
 
 def test_answer_without_llm_falls_back_to_rules():
-    a = assistant.answer(oven(), "AN-01", "왜 세로예요?", client=None)
+    a = assistant.answer(oven(), "EX-03", "왜 세로예요?", client=None)
     assert a["source"] == "rules" and a["message"]
 
 
 def test_api_assistant_opening_and_bad_code():
     c = TestClient(app)
     code = c.get("/analysis/example").json()["code"]
-    r = c.post("/assistant", json={"code": code, "step": "AN-04"}).json()
+    r = c.post("/assistant", json={"code": code, "step": "EX-03"}).json()
     assert len(r["suggestions"]) == 2
     assert c.post("/assistant", json={"code": "ZZZZ", "step": "AN-01"}).status_code == 404
 
