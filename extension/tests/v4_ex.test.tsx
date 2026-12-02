@@ -111,6 +111,31 @@ describe("뭉치 부르기: 어느 탭으로, 못 받으면", () => {
     await waitFor(() => expect(send.mock.calls.length).toBeGreaterThan(1));
     expect(screen.queryByText(/뭉치를 부르지 못했어요/)).toBeNull();
   });
+
+  it("a slow Ads Manager: after the refresh it waits until the page has loaded, so one press is enough (2026-12-02 사용자)", async () => {
+    const tab = { id: 777, url: "https://adsmanager.facebook.com/adsmanager/manage/a", active: true, status: "complete" };
+    vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([tab] as never);
+    let loadingChecks = 0, reloaded = false, loaded = false;
+    vi.spyOn(fakeBrowser.tabs, "reload").mockImplementation(async () => { reloaded = true; });
+    // 새로고침 뒤 3번 볼 때까지 아직 'loading' (무거운 광고 관리자) — 그 전엔 뭉치 스크립트가 없다
+    vi.spyOn(fakeBrowser.tabs, "get").mockImplementation(async () => {
+      if (!reloaded) return tab as never;
+      loadingChecks += 1;
+      loaded = loadingChecks > 3;
+      return { ...tab, status: loaded ? "complete" : "loading" } as never;
+    });
+    let arrived = false;
+    vi.spyOn(fakeBrowser.tabs, "sendMessage").mockImplementation(async () => { if (!loaded) throw new Error("Receiving end does not exist"); arrived = true; });
+    try {
+      render(<GuideStep state={reduce({ ...initialState(), step: "wait" }, { type: "startExport", go: true })} dispatch={() => {}} />);
+      await waitFor(() => expect(arrived).toBe(true), { timeout: 15000 });   // 한 번 눌러(go) 뭉치가 받았다
+      expect(reloaded).toBe(true);
+      expect(loadingChecks).toBeGreaterThan(3);   // 다 뜰 때까지 기다렸다
+      expect(screen.queryByText(/뭉치를 부르지 못했어요/)).toBeNull();
+    } finally {
+      vi.restoreAllMocks();
+    }
+  }, 20000);
 });
 
 describe("EX-02 ③ 분석 탭", () => {
