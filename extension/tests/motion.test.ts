@@ -183,3 +183,13 @@ describe("둥지 드나들기", () => {
     expect(Math.abs(NEST_EXIT_MS - outMs)).toBeLessThan(400);
   });
 });
+
+describe("말풍선이 열린 메뉴를 덮지 않는다 (2026-12-02 실제 화면: '분석 데이터' 메뉴)", () => {
+  it("a tall open menu next to 뭉치: the bubble goes outside the button+menu box", () => {
+    // 실제 값: 창 894×1150, 분석 데이터 단추 + 메뉴(왼쪽 573, 위 266, 화면 아래까지) → 묶음 573~795 × 172~1200, 뭉치는 단추 옆
+    const box = { left: 573, top: 172, right: 795, bottom: 1200, width: 222, height: 1028 };
+    const b = bubbleSpot({ x: 640, y: 150 }, 120, { width: 340, height: 230 }, { width: 894, height: 1150 }, box);
+    const clear = b.x + 340 <= box.left || b.x >= box.right || b.y + 230 <= box.top || b.y >= box.bottom;
+    expect(clear).toBe(true);
+  });
+});
