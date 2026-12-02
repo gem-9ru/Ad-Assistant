@@ -317,7 +317,7 @@ function useGrid(r: Result, days: number) {
   const last = useRef<{ rows: GridRow[]; mid: number; many_from: number } | undefined>(undefined);
   if (got[days]) last.current = got[days];
   const g = got[days] ?? last.current;
-  return { grid: g?.rows ?? null, error, mid: g?.mid ?? 30000, manyFrom: g?.many_from ?? 50000 };
+  return { grid: demoFew(g?.rows ?? null), error, mid: g?.mid ?? 30000, manyFrom: g?.many_from ?? 50000 };
 }
 
 type Zone = "min" | "few" | "repeat" | "guess" | "ok";
@@ -345,4 +345,12 @@ function whyLine(z: Zone, v: { daily: string; dailyMin: string; judge: number; m
   if (z === "few") return `▲ 두 세트 합쳐 클릭 30번이 모일 가능성이 ${v.judge}%라 결론이 '아직 몰라요'로 끝날 수 있어요.`;
   if (z === "repeat") return `▲ ${v.many}이 넘어서 같은 사람에게 반복해서 보일 수 있어요.`;
   return "● 아직 써 본 적 없는 금액이라 예상 방문자는 참고만 해 주세요.";
+}
+
+/** 내 컴퓨터(localhost)에서만: 주소에 ?demo=few면 하루 최소를 넘는 첫 4칸을 '클릭 30번 가능성 60%'로 바꿔 ▲ 판정 구간을 보여 준다.
+ *  예시 데이터엔 이 구간이 없어서 화면 확인용 (2026-12-03 사용자). 공개 페이지(ad-report)에서는 아무 일도 안 한다 */
+function demoFew(rows: GridRow[] | null): GridRow[] | null {
+  if (!rows || typeof location === "undefined" || location.hostname !== "localhost" || new URLSearchParams(location.search).get("demo") !== "few") return rows;
+  const from = rows.findIndex((x) => !x.below_daily_min);
+  return rows.map((x, i) => (i >= from && i < from + 4 ? { ...x, hard: true, judge: 0.6 } : x));
 }
