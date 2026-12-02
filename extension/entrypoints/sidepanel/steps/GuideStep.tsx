@@ -102,13 +102,18 @@ export default function GuideStep({ state, dispatch }: Props) {
     // fromNest: 집에 있던 뭉치가 지금 막 둥지를 나섰을 때만 (이미 나가 있었거나 새로고침 뒤 다시 부를 땐 기다리지 않음)
     let fromNest = !away;
     const send = () => browser.tabs.sendMessage(tab.id!, { type: "guide:start", steps, startIndex: index, sig, ...(next ? { focus: true } : {}), ...(fromNest ? { fromNest: true } : {}) } satisfies GuideMsg);
-    let ok = await sendWithRetry(send, 2, 800);
+    let ok = await sendWithRetry(send, 4, 1000);   // 방금 뜬 탭은 뭉치 스크립트가 붙기까지 몇 초 걸린다 (1.6초면 다 뜬 탭도 괜히 새로고침했음)
     if (!ok && tab.id) {
       // 확장을 다시 불러오기 전에 열린 탭은 뭉치 스크립트가 없다 → 새로고침해서 넣고 다시 부른다
       let reloaded = false;
       try { await browser.tabs.reload(tab.id); reloaded = true; } catch { /* 새로고침 못 함 → 아래 ▲ 안내 */ }
       fromNest = false;
-      if (reloaded) ok = await sendWithRetry(send);
+      // 새로고침한 광고 관리자가 다 뜬 뒤부터 다시 부른다: 무거워서 9초(6번×1.5초) 안에 안 뜨면 '못 불렀어요' → 사장님이 한 번 더 눌러야 했다 (2026-12-02 사용자)
+      if (reloaded) {
+        await new Promise((r) => setTimeout(r, 500));   // 새로고침이 시작돼 'loading'이 될 틈
+        await waitForAds(tab, () => {});
+        ok = await sendWithRetry(send, 10);
+      }
     }
     setBusy(false);
     if (!ok) setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요.");
