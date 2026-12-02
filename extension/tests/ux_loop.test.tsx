@@ -64,7 +64,8 @@ describe("4. 누르는 곳은 44px 이상", () => {
   const tall = (el: HTMLElement) => expect(el.className).toMatch(/min-h-11|min-h-12|py-3/);
   it("small text buttons, chips, ask button and checklist rows", async () => {
     render(<WaitStep state={{ ...initialState(), step: "wait" }} dispatch={() => {}} />);
-    expect(screen.getByRole("region", { name: "결과 받는 법" }).textContent).toMatch(/분석 데이터.*일.*노출 위치/);   // 단추 대신 바로 알려 준다 (2026-12-02)
+    expect(screen.getByRole("region", { name: "결과 받는 법" }).textContent).toMatch(/분석 데이터.*일.*노출 위치/);   // 받는 법을 바로 알려 주고
+    tall(screen.getByRole("button", { name: "뭉치가 광고 관리자에서 짚어 주기" }));   // 뭉치가 짚게도 (2026-12-02)
     render(<CodeStep state={{ ...initialState(), step: "upload" }} dispatch={() => {}} />);
     tall(screen.getByRole("button", { name: "내보내기 버튼 짚어 주기" }));
     tall(screen.getByRole("button", { name: "분석 페이지 열기 (새 창)" }));

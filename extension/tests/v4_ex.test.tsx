@@ -49,6 +49,20 @@ describe("EX-01 ② 세팅", () => {
     expect(bar.getAttribute("aria-valuemax")).toBe("18");
   });
 
+  it("'짚어 주기'(go)로 연 내보내기 안내는 [광고 관리자 열기]를 기다리지 않고 바로 뭉치를 보낸다 (2026-12-02)", async () => {
+    const tab = { id: 4242, url: "https://adsmanager.facebook.com/adsmanager/manage", active: true, status: "complete" };   // 탭을 만들지 않고 흉내만 (다음 테스트가 탭 수를 센다)
+    vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([tab] as never);
+    vi.spyOn(fakeBrowser.tabs, "get").mockResolvedValue(tab as never);
+    const send = vi.spyOn(fakeBrowser.tabs, "sendMessage").mockResolvedValue(true as never);
+    const dispatch = vi.fn();
+    const s = reduce({ ...initialState(), step: "wait" }, { type: "startExport", go: true });
+    render(<GuideStep state={s} dispatch={dispatch} />);
+    await waitFor(() => expect(send).toHaveBeenCalledWith(tab.id, expect.objectContaining({ type: "guide:start" })));
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "guideOpened" }));
+    expect(reduce(s, { type: "guideOpened" }).guide?.go).toBeUndefined();   // 한 번만 (패널을 다시 열어도 또 보내지 않음)
+    vi.restoreAllMocks();   // 탭 찾기·보내기 흉내를 다음 테스트에 남기지 않는다
+  });
+
   it("panel has [이전 칸] [다음 칸] that move the character on the Ads Manager tab", async () => {
     const tab = await fakeBrowser.tabs.create({ url: "https://adsmanager.facebook.com/adsmanager/manage" });
     const send = vi.spyOn(fakeBrowser.tabs, "sendMessage").mockResolvedValue(undefined);
@@ -106,7 +120,7 @@ describe("EX-02 ③ 분석 탭", () => {
     render(<CodeStep state={{ ...initialState(), step: "upload" }} dispatch={dispatch} />);
     expect(screen.getAllByText(/일 · 노출 위치/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "내보내기 버튼 짚어 주기" }));
-    expect(dispatch).toHaveBeenCalledWith({ type: "startExport" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "startExport", go: true });
     fireEvent.click(screen.getByRole("button", { name: "분석 페이지 열기 (새 창)" }));
     await waitFor(() => expect(create).toHaveBeenCalled());
   });

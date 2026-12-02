@@ -50,7 +50,7 @@ export interface FlowState {
   settings: Setting[];
   /** away: 뭉치가 광고 관리자에 나가 있음 (패널 제목 왼쪽 집이 빔). 닫으면 false → 집으로 돌아옴 */
   /** next: EX-03 [다음 테스트 세팅] — 이 칸만 '지금', 나머지는 이전 값으로 끝난 칸 (v4.2) */
-  guide: { mode: "create" | "edit" | "export"; index: number; away?: boolean; next?: string; sig?: string } | null;
+  guide: { mode: "create" | "edit" | "export"; index: number; away?: boolean; next?: string; sig?: string; /** 안내 화면이 뜨면 [광고 관리자 열기]를 기다리지 않고 바로 뭉치를 보낸다 */ go?: boolean } | null;
   /** 광고 시작일 (YYYY-MM-DD). 오늘보다 뒤면 예약 광고 */
   startDate?: string;
   endDate?: string;
@@ -92,7 +92,7 @@ export type FlowEvent =
   | { type: "guideClosed" }
   | { type: "guideDone" }
   | { type: "backToGuide"; index: number }   // index: lastGuide가 없을 때(예전에 넘어온 상태) 돌아갈 게시 칸 번호
-  | { type: "startExport" }
+  | { type: "startExport"; go?: boolean }
   /** 결과 내보내기 안내를 그만 보기 (파일을 직접 받았거나 뭉치를 닫았을 때) → 하던 화면(기다리기·코드 넣기)으로 */
   | { type: "closeExport" }
   | { type: "startUpload" }
@@ -157,15 +157,15 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
     case "guideProgress":
       return s.guide ? { ...s, guide: { ...s.guide, index: ev.index } } : s;
     case "guideOpened":
-      return s.guide ? { ...s, guide: { ...s.guide, away: true, ...(ev.sig ? { sig: ev.sig } : {}) } } : s;
+      return s.guide ? { ...s, guide: { ...s.guide, away: true, go: undefined, ...(ev.sig ? { sig: ev.sig } : {}) } } : s;
     case "guideClosed":
       return s.guide ? { ...s, guide: { ...s.guide, away: false } } : s;
     case "guideDone":
       return { ...s, step: "wait", guide: null, beforeNext: undefined, lastGuide: s.guide };
     case "backToGuide":   // 게시 칸으로 (뭉치는 [광고 관리자 열기]로 다시 부른다)
       return s.step === "wait" ? { ...s, step: "guide", guide: { ...(s.lastGuide ?? { mode: "create", index: ev.index }), away: false }, lastGuide: undefined } : s;
-    case "startExport":
-      return { ...s, guide: { mode: "export", index: 0 } };
+    case "startExport":   // go: '짚어 주기' 단추 → 안내 화면에서 한 번 더 누르지 않고 뭉치가 바로 나간다 (2026-12-02 사용자)
+      return { ...s, guide: { mode: "export", index: 0, ...(ev.go ? { go: true } : {}) } };
     case "closeExport":
       return s.guide?.mode === "export" ? { ...s, guide: null } : s;
     case "startUpload":

@@ -69,7 +69,7 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
         <li className="flex gap-2"><Num i={0} />
           <span>광고 관리자에서 결과 파일 받기
             <span className="block text-label text-soft">내보내기 전에 표 위 [열]은 <b>성과 및 클릭</b>으로, [분석 데이터]에서 <b>일 · 노출 위치</b>에 꼭 체크해요. 광고가 끝난 뒤 받아야 기간 합계가 맞아요.</span>
-            <button type="button" onClick={() => { mark(EXPORTING); dispatch({ type: "startExport" }); }} className={`mt-2 ${SECONDARY_BUTTON}`}>내보내기 버튼 짚어 주기</button>
+            <button type="button" onClick={() => { mark(EXPORTING); dispatch({ type: "startExport", go: true }); }} className={`mt-2 ${SECONDARY_BUTTON}`}>내보내기 버튼 짚어 주기</button>
           </span></li>
         <li className="flex gap-2"><Num i={1} />
           <span>분석 페이지에 파일 올리기
