@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { Field, OptionHelp, PresetField } from "../../../lib/api";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { SETTING_ORDER, askedFields, buildSettings, routeFromPrep, isoDate, minBudget, parseWon, scheduleDays, scheduleFrom } from "../../../lib/settings";
-import { Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
+import { BACK_BUTTON, Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
 
 const PREP = "사전 점검";   // 준비물 화면에서 묻는 칸 (settings.ts PREP_STAGE)
 const REQUIRED_TEXT = new Set(["meta.ad.website_url"]);
 /** 글자 버튼(이전·다시 고르기·나중에)도 손가락으로 누를 수 있게 높이 44px */
-/** 돌아가기·다시 답하기: 밑줄 글자 대신 다른 화면과 같은 회색 테두리 단추 (2026-12-02 사용자) */
-export const TEXT_BUTTON = QUIET_BUTTON;
+/** 뒤로 가기 (← 다시 고르기 · ← 이전 질문 · ← 이전 준비물) */
+export const TEXT_BUTTON = BACK_BUTTON;
 /** 돈과 바로 이어지는 질문: 설명을 본문 크기·진한 글자로 (작은 회색 글씨에 숨기지 않음) */
 /** 보기 버튼 (키보드로 옮길 때 초점이 보이게) */
 const OPTION = "rounded-button border border-line px-4 py-3 text-left text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -194,7 +194,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
         <h2 ref={title} tabIndex={-1} className="text-lead font-semibold outline-none">{field.ask}</h2>
         {field.why && <p className={`mt-1 ${MONEY.has(field.id) ? "text-body text-ink" : "text-caption text-soft"}`}>{field.why}</p>}
         {note && <p className="text-caption text-ink mt-1">{note}</p>}
-        {least > 0 && <p className="text-caption text-ink mt-1">광고 기간이 {days}일이라 적어도 약 {least.toLocaleString()}원 (하루 최소 약 1,336원 × {days}일)은 넣어야 광고가 나가요.</p>}
+        {least > 0 && <p className="text-caption text-ink mt-1">광고 기간이 {days}일이라 적어도 약 {least.toLocaleString()}원 (위 하루 최소 × {days}일)은 넣어야 광고가 나가요.</p>}
       </Coach>
       {money ? (
         <WonInput least={least} initial={custom ? was : undefined} onBack={() => setMoney(false)} onDone={(v) => onAnswer(v)} />

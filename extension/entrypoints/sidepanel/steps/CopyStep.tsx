@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { euro } from "../../../lib/josa";
 import { bannedIn, isHealth } from "../../../lib/copyRules";
 import { copies as fetchCopies, type Copy } from "../../../lib/api";
 import { compact } from "../../../lib/format";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
-import { Coach, ErrorLine, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
+import { BACK_BUTTON, Coach, ErrorLine, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
 import FeedPreview, { HEAD_REC, PREVIEW_LABEL, TEXT_REC_MIN, type PreviewKind } from "./copy/FeedPreview";
 import { targetLine } from "./find/TargetPick";
 
@@ -339,7 +340,7 @@ export default function CopyStep({ state, dispatch }: Props) {
           <Preview name={shop} draft={draft} photo={photo} setPhoto={setPhoto} view={view} setView={setView} />
           <Editor draft={draft} setDraft={setDraft} banned={banned} product={state.product ?? ""} />
           {confirmBlock}
-          <button type="button" onClick={() => setChoice(null)} className={QUIET_BUTTON}>← 문구를 써 달라고 할게요</button>
+          <button type="button" onClick={() => setChoice(null)} className={BACK_BUTTON}>← 문구를 써 달라고 할게요</button>
         </div>
       )}
       {list && healthNote}
@@ -355,14 +356,6 @@ export default function CopyStep({ state, dispatch }: Props) {
 }
 
 /** 고른 문구 고치기: 제목·본문 + 글자 수 (메타 기준을 넘으면 경고색). */
-/** '로/으로': 받침이 있으면(ㄹ 받침 빼고) '으로' */
-function euro(word: string): string {
-  const c = word.charCodeAt(word.length - 1) - 0xac00;
-  if (c < 0 || c > 11171) return "(으)로";
-  const jong = c % 28;
-  return jong === 0 || jong === 8 ? "로" : "으로";
-}
-
 function Editor({ draft, setDraft, banned, original, product }: {
   draft: { headline: string; text: string }; setDraft: (d: { headline: string; text: string }) => void; banned: string[];
   product: string;
