@@ -198,3 +198,18 @@ describe("이름 (2026-12-02 사용자: '- 사본'끼리 헷갈림)", () => {
     expect(g.view().notice).toBe("이 세트에 광고가 2개예요 → 왼쪽 목록에서 바꿀 광고를 눌러 주세요. 열리면 이어서 짚을게요.");
   });
 });
+
+describe("다음 테스트 사진 칸: 복제한 광고엔 '크리에이티브 설정'이 없다 (2026-12-02 실제 화면)", () => {
+  it("uses the edit guide and points at the '+' (Add more media) next to the current photo", async () => {
+    const { nextTestSteps } = await import("../lib/guide");
+    const { send } = nextTestSteps(GUIDE, [{ fieldId: "meta.ad.media", label: "미디어", value: "세로 소재" }], "meta.ad.media");
+    const media = send.find((s) => s.entry.id === "meta.ad.media")!;
+    expect(media.entry.mode).toBe("edit");
+    expect(media.entry.stages).toBeUndefined();
+    document.body.innerHTML = `<h3 role="heading">광고 크리에이티브</h3><div role="button" aria-label="Add more media" id="plus"></div><div role="button">미디어 맞춤 설정</div>`;
+    go("ads", "S1", "A1");
+    const g = new Guide(document, [media], 0, () => {}, 0);
+    expect(g.view().target?.id).toBe("plus");
+    expect(g.view().card?.title).toBe("새 사진을 더하세요");
+  });
+});

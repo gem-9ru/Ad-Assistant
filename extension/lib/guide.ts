@@ -161,6 +161,9 @@ export function stepsFor(mode: GuideEntry["mode"], entries: GuideEntry[], settin
 export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldId: string, before?: Setting[], product?: string): { all: GuideStepItem[]; send: GuideStepItem[] } {
   const all = stepsFor("create", entries, settings, []);
   let target = all.find((s) => s.entry.id === fieldId);
+  // 새 광고를 만들 때의 하위 단계(사진: '크리에이티브 설정' → '이미지 광고' → 창)는 복제한 광고엔 없다 → 이미 있는 광고를 고치는 안내로 (2026-12-02 실제 화면: 사진 옆 '+')
+  const editTarget = target?.entry.stages && entries.find((e) => e.mode === "edit" && e.id === fieldId);
+  if (target && editTarget) all[all.indexOf(target)] = target = { entry: editTarget, value: target.value };
   if (target?.entry.doneWhen) {
     // 복제한 광고엔 다음 칸(문구)이 이미 있어 끝 신호가 바로 보인다 → 바꿀 칸이 사진이면 끝 신호 없이 사장님이 마칠 때까지 (화면 검토 16)
     const { doneWhen: _skip, ...entry } = target.entry;
