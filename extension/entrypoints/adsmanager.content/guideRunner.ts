@@ -128,6 +128,10 @@ export class Guide {
   private placeWait = false;
   /** 두 번째 돈 확인이 이미 확인한 세트를 읽어 멈춤: 그때 열린 세트 id (사장님이 다른 세트를 열면 저절로 다시 확인) */
   private sameSet: string | null = null;
+  /** '그대로' 세트로 옮기는 칸: 옮기기 전 열려 있던 세트 (주소의 세트 id가 바뀌면 옮긴 것) */
+  private leaveFrom: string | null = null;
+  /** 확인한 세트를 남겨 둘 곳 (이 탭의 sessionStorage 열쇠). 뭉치를 다시 불러도·탭을 새로고침해도 같은 세트를 두 번 통과시키지 않게 */
+  private memoKey: string | null = null;
   /** [이전 칸]으로 돌아온 칸: 끝 신호(doneWhen)가 이미 보여도 바로 지나가지 않는다 (사진을 바꾸러 돌아옴, 화면 검토 16) */
   private cameBack = false;
 
@@ -182,6 +186,14 @@ export class Guide {
   setAuto(on: boolean): void {
     this.auto = on;
     if (on) { this.waiting = this.waiting === "owner" ? "owner" : undefined; this.nextAt = 0; }
+  }
+
+  /** 같은 안내 묶음에서 이미 확인한 세트를 불러오고, 앞으로 확인하는 세트도 여기에 남긴다 (2026-12-02: 다시 부르면 기억이 사라져 같은 세트가 '그대로' 세트로 통과될 수 있었음) */
+  remember(key: string): void {
+    this.memoKey = key;
+    try {
+      for (const [i, set] of JSON.parse(this.doc.defaultView?.sessionStorage.getItem(key) ?? "[]") as [number, string][]) this.checkedSets.set(i, set);
+    } catch { /* 저장소를 못 쓰면 이번 뭉치 동안만 기억 */ }
   }
 
   /** 뭉치를 따라간다: 이후 자동 진행은 뭉치가 칸에 도착한 뒤에 누르거나 넣는다 (콘텐츠 스크립트가 켠다). */
@@ -449,6 +461,11 @@ export class Guide {
       this.seek();
       return;
     }
+    if (this.languageOk && item?.entry.auto === "otherSet") {   // 다른 세트 줄을 눌러 옮긴다 (옮긴 건 tick이 주소로 알아채 다음 칸으로)
+      if (el && !isPublishLike(el)) el.click();
+      this.waiting = undefined;
+      return;
+    }
     // 아직 그 화면이 아니다 → [다 했어요]로 칸을 건너뛰지 않고 다시 찾는다 (말풍선이 열 곳을 알려 준다)
     if (this.wrongPlace()) { this.recheck(); return; }
     // 돈 칸: [다 했어요]·[다음 칸]도 화면에서 다시 읽어 맞을 때만 넘어간다 (칸이 다른 편집 화면이면 먼저 그 화면으로)
@@ -577,11 +594,22 @@ export class Guide {
       this.busy = false;
       if (this.index !== at) return;
       const onlyUnseen = problems.length > 0 && problems.every((p) => p.endsWith(UNSEEN));
-      if (!problems.length || (onlyUnseen && pressedAgain)) { if (set) this.checkedSets.set(at, set); this.money = null; return this.advance(); }
+      if (!problems.length || (onlyUnseen && pressedAgain)) { if (set) { this.checkedSets.set(at, set); this.saveChecked(); } this.money = null; return this.advance(); }
       this.unseenAt = onlyUnseen ? at : -1;
       this.money = problems.join(" · ");
       this.waiting = "owner";
     }, () => { this.busy = false; if (this.index === at) { this.money = MONEY_FAIL[kind]; this.waiting = "owner"; } });
+  }
+
+  private saveChecked(): void {
+    if (!this.memoKey) return;
+    try { this.doc.defaultView?.sessionStorage.setItem(this.memoKey, JSON.stringify([...this.checkedSets])); } catch { /* 이번 뭉치 동안만 */ }
+  }
+
+  /** 왼쪽 목록에서 아직 안 맞춘 다른 광고 세트 줄 (지금 열린 세트·이미 확인한 세트 말고). 없으면 null */
+  private otherSetRow(): HTMLElement | null {
+    const done = new Set([currentAdsetId(this.doc), this.leaveFrom, ...this.checkedSets.values()].filter(Boolean));
+    return Array.from(this.doc.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고 세트"]')).find((r) => r.dataset.id && !done.has(r.dataset.id)) ?? null;
   }
 
   /** 이미 확인한 세트가 열려 있을 때: 왼쪽 목록에서 열 세트를 이름으로 (사본을 1개만 만들면 '그대로' 세트는 지난 세트다 — '다른 사본'이라 하면 못 찾았음, 2026-12-02 실제 화면) */
@@ -615,6 +643,11 @@ export class Guide {
     // 같은 세트라 멈춘 돈 확인: 사장님이 다른 세트를 열었으면 [다 했어요] 없이 그 세트를 다시 읽는다
     const nowSet = this.sameSet && !this.busy ? currentAdsetId(this.doc) : null;
     if (nowSet && nowSet !== this.sameSet && item.entry.auto === "moneyCheck") { this.sameSet = null; return this.checkMoney("moneyCheck", item.value ?? ""); }
+    if (item.entry.auto === "otherSet") {
+      const at = currentAdsetId(this.doc);
+      if (this.leaveFrom && at && at !== this.leaveFrom && currentLevel(this.doc) === "adset") return this.advance();   // 다른 세트가 열렸다 → 그 세트의 금액·날짜
+      return this.seek();
+    }
     if (item.entry.stages) return this.seekStage();
     const better = this.matched > 0 && locateWith(openDialog(this.doc) ?? this.doc, item.entry.find.slice(0, this.matched)) !== null;
     if (!this.target || !this.target.isConnected || better || this.behindDialog || (openDialog(this.doc) && !openDialog(this.doc)!.contains(this.target))) {
@@ -678,6 +711,7 @@ export class Guide {
     this.cameBack = false;
     this.placeWait = false;
     this.sameSet = null;
+    this.leaveFrom = null;
     this.resetStage();
     this.index = index;
     this.tries = 0;
@@ -691,6 +725,13 @@ export class Guide {
     if (item?.entry.stages && this.languageOk) {
       this.seekStage();
       if (!this.target && this.stage < 0 && this.retryMs > 0 && this.tries < MAX_TRIES) this.timer = setTimeout(() => this.retryNow(), this.retryMs);
+      return;
+    }
+    if (item?.entry.auto === "otherSet" && this.languageOk) {
+      this.leaveFrom ??= currentAdsetId(this.doc);
+      this.target = this.otherSetRow();
+      this.matched = 0;
+      if (!this.target) this.tries = MAX_TRIES;   // 다른 세트가 없다 → '찾는 중' 대신 바로 안내 문장 ('바꾼 세트 말고 다른 세트를 눌러 주세요')
       return;
     }
     // 끝 신호(doneWhen)가 보이면 이 칸은 끝 (예: 캠페인 만들기 창을 다 지나 '카테고리' 칸이 뜸)
