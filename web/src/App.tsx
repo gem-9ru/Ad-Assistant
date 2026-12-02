@@ -82,7 +82,7 @@ export default function App() {
       const q = new URLSearchParams(window.location.hash.slice(1));
       if (!result) {
         if (q.get("code") && q.get("code") === kept.current?.code) { setResult(kept.current); setStep(0); setReached(0); }
-        else if (q.get("code")) window.history.replaceState(null, "", window.location.pathname);   // 다시 열 수 없는 결과의 주소는 지운다
+        else if (q.get("code")) window.history.replaceState(null, "", window.location.pathname + window.location.search);   // 다시 열 수 없는 결과의 주소는 지운다 (?demo 같은 물음표 뒤는 남김)
         return;
       }
       if (q.get("code") !== result.code) { kept.current = result; setResult(null); return; }
@@ -116,7 +116,7 @@ export default function App() {
     if (result) { q.set("code", result.code); q.set("step", (STEPS[step] ?? STEPS[0]).id); }
     else if (missing?.length) q.set("miss", missing.join(","));   // 패널이 '먼저 고칠 것'(빠진 열)을 띄운다
     const next = `#${q.toString()}`;
-    if (window.location.hash !== next) window.history.replaceState(null, "", next === "#" ? window.location.pathname : next);
+    if (window.location.hash !== next) window.history.replaceState(null, "", next === "#" ? window.location.pathname + window.location.search : next);
   }, [result, step, settingsKey, restoring, missing]);
   /** ③ [확장 프로그램으로 보내기]: 옆 패널이 주소의 send를 보고 테스트안을 받는다. 고른 세트당 예산도 같이 (budget). */
   function sendToExtension(budget?: number, days?: number) {
