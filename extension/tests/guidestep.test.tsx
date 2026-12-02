@@ -12,7 +12,7 @@ describe("GuideStep", () => {
     const state: FlowState = { ...initialState(), step: "guide", settings, guide: { mode: "create", index: 2 } };
     render(<GuideStep state={state} dispatch={() => {}} />);
     const items = within(screen.getAllByRole("list")[0]!).getAllByRole("listitem");   // 칸 목록만 (아래 '다른 할 일' 카드 빼고)
-    expect(items).toHaveLength(18);
+    expect(items).toHaveLength(20);   // + 캠페인 이름 · 광고 세트 이름 (2026-12-02)
     expect(items[2]!.getAttribute("aria-current")).toBe("step");
     expect(screen.getByRole("button", { name: "광고 관리자 열기" })).toBeTruthy();
   });

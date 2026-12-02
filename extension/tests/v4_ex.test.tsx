@@ -40,13 +40,13 @@ describe("EX-01 ② 세팅", () => {
     expect(g.view().index).toBe(0);
   });
 
-  it("panel shows progress like 8/18 with a bar", () => {
+  it("panel shows progress like 8/20 with a bar", () => {
     const state: FlowState = { ...initialState(), step: "guide", settings, guide: { mode: "create", index: 7 } };
     render(<GuideStep state={state} dispatch={() => {}} />);
-    expect(screen.getByText("8 / 18")).toBeTruthy();
+    expect(screen.getByText("8 / 20")).toBeTruthy();
     const bar = screen.getByRole("progressbar");
     expect(bar.getAttribute("aria-valuenow")).toBe("7");
-    expect(bar.getAttribute("aria-valuemax")).toBe("18");
+    expect(bar.getAttribute("aria-valuemax")).toBe("20");
   });
 
   it("'짚어 주기'(go)로 연 내보내기 안내는 [광고 관리자 열기]를 기다리지 않고 바로 뭉치를 보낸다 (2026-12-02)", async () => {
@@ -303,14 +303,14 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     const state: FlowState = reduce({ ...initialState(), step: "plan", plan, settings: last }, go);
     render(<GuideStep state={state} dispatch={() => {}} />);
     const items = screen.getAllByRole("listitem");
-    expect(items).toHaveLength(24);   // + 복제, '그대로' 세트로 옮기기 · 그 세트 총예산·시작·종료, 그 세트 돈 확인
+    expect(items).toHaveLength(27);   // 20 + 복제, '그대로' 세트로 옮기기 · 그 세트 이름·총예산·시작·종료, 그 세트 돈 확인
     const now = items.filter((li) => li.getAttribute("aria-current") === "step");
     expect(now).toHaveLength(1);
     expect(now[0]!.textContent).toContain("'복제'");   // 첫 칸은 지난 세트 복제 (사장님이 직접), 그다음 바꿀 칸
     expect(now[0]!.textContent).toContain("지금");
     // 끝난 칸은 흐리게 하지 않고 ✓와 화면 읽기 '(끝남)'으로 (대비 2.25:1 → 재검토 C)
     expect(items.find((li) => li.textContent!.includes("세로 소재"))!.textContent).not.toContain("(끝남)");
-    expect(items.filter((li) => li.textContent!.includes("(끝남)"))).toHaveLength(11);   // 나머지 11칸은 끝난 칸, 예산 공유 끄기·금액·날짜·돈 확인·게시 확인이 남음
+    expect(items.filter((li) => li.textContent!.includes("(끝남)"))).toHaveLength(12);   // 나머지 12칸(캠페인 이름 포함)은 끝난 칸, 예산 공유 끄기·세트 이름·금액·날짜·돈 확인·게시 확인이 남음
     const intro = screen.getByText(/다음 테스트 세팅이에요/).textContent!;
     expect(intro).toMatch(/지난 광고 세트를 복제해 새 세트 2개/);
     expect(intro).toContain("바꿀 세트에서 '칸 meta.ad.media' 칸만 바꿔요");
@@ -323,7 +323,7 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "광고 관리자 열기" }));
     await waitFor(() => expect(send).toHaveBeenCalled());
     const msg = send.mock.calls[0]![1] as { steps: { entry: { id: string } }[] };
-    expect(msg.steps.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.ad.media", "next.keep_set", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.publish"]);
+    expect(msg.steps.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.name", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.ad.media", "next.keep_set", "meta.adset.name", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.publish"]);
   });
 
   it("the '그대로' set gets the same amount and dates (owner sets it, then the money check reads that set too)", () => {
@@ -366,7 +366,7 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
   // 화면 순서대로 (캠페인 → 세트 → 광고): 세트 칸은 돈 확인 앞, 광고 칸은 돈 확인 뒤라 화면을 덜 오간다 (12/1 '뭉치가 헤매')
   it("a field only in the edit guide (노출 위치) is put before the publish check", () => {
     const steps = nextTestSteps(GUIDE, settings, "meta.adset.placements");
-    expect(steps.send.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.adset.placements", "meta.money_check", "next.keep_set", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.publish"]);
+    expect(steps.send.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.name", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.adset.placements", "meta.money_check", "next.keep_set", "meta.adset.name", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.publish"]);
     const ids = steps.all.map((x) => x.entry.id);
     expect(ids.indexOf("meta.adset.placements")).toBeLessThan(ids.indexOf("next.keep_set"));   // 수정 안내의 칸도 '그대로' 세트·게시 앞에
   });

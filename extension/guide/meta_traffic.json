@@ -53,6 +53,38 @@
   ]
  },
  {
+  "id": "meta.campaign.name",
+  "mode": "create",
+  "page": {
+   "urlIncludes": "adsmanager"
+  },
+  "find": [
+   {
+    "placeholder": "여기에 캠페인 이름을 입력하세요..."
+   }
+  ],
+  "say": "캠페인 이름을 {value}(으)로 바꿀게요",
+  "card": {
+   "title": "캠페인 이름을 바꿀게요",
+   "handTitle": "캠페인 이름을 바꾸세요",
+   "section": "캠페인 이름",
+   "rows": [
+    {
+     "name": "캠페인 이름",
+     "value": "{value}"
+    }
+   ],
+   "memo": "나중에 헷갈리지 않게 '상품_목표_월'로 지어요"
+  },
+  "done": "manual",
+  "fallback": {
+   "image": "guide/meta.adset.end_date.png",
+   "text": "편집 화면 맨 위 '캠페인 이름' 칸에 넣어 주세요"
+  },
+  "auto": "type",
+  "level": "campaign"
+ },
+ {
   "id": "meta.campaign.special_category",
   "mode": "create",
   "page": {
@@ -141,6 +173,38 @@
   },
   "auto": "campaignBudget",
   "level": "campaign"
+ },
+ {
+  "id": "meta.adset.name",
+  "mode": "create",
+  "page": {
+   "urlIncludes": "adsmanager"
+  },
+  "find": [
+   {
+    "placeholder": "여기에 광고 세트 이름을 입력하세요..."
+   }
+  ],
+  "say": "광고 세트 이름을 {value}(으)로 바꿀게요",
+  "card": {
+   "title": "광고 세트 이름을 바꿀게요",
+   "handTitle": "광고 세트 이름을 바꾸세요",
+   "section": "광고 세트 이름",
+   "rows": [
+    {
+     "name": "광고 세트 이름",
+     "value": "{value}"
+    }
+   ],
+   "memo": "결과 파일에서 어느 세트인지 바로 알 수 있어요"
+  },
+  "done": "manual",
+  "fallback": {
+   "image": "guide/meta.adset.end_date.png",
+   "text": "편집 화면 맨 위 '광고 세트 이름' 칸에 넣어 주세요"
+  },
+  "auto": "type",
+  "level": "adset"
  },
  {
   "id": "meta.adset.conversion_location",

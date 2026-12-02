@@ -35,9 +35,9 @@ describe("guide list", () => {
 describe("stepsFor", () => {
   it("create carries each setting's value, publish has none", () => {
     const steps = stepsFor("create", entries, settings, []);
-    expect(steps).toHaveLength(18);
+    expect(steps).toHaveLength(20);   // + 캠페인 이름 · 광고 세트 이름
     expect(steps[0]!.value).toBe("값-meta.campaign.objective");
-    expect(steps[17]!.value).toBeUndefined();   // 게시
+    expect(steps.at(-1)!.value).toBeUndefined();   // 게시
   });
 
   it("edit returns only entries for the changed fields, with the new value", () => {

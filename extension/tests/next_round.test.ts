@@ -178,3 +178,23 @@ describe("'그대로' 세트로 뭉치가 옮겨 가서 금액·날짜를 맞춘
     expect(g.view().text).toBe("왼쪽 목록에서 바꾼 세트 말고 다른 세트를 눌러 주세요");
   });
 });
+
+describe("이름 (2026-12-02 사용자: '- 사본'끼리 헷갈림)", () => {
+  it("next test renames the two copies: B = changed field, A = 그대로 (A·B order matches the analysis page)", async () => {
+    const { nextTestSteps } = await import("../lib/guide");
+    const settings = [{ fieldId: "meta.adset.start_date", label: "시작", value: "2026-12-03" }, { fieldId: "meta.ad.media", label: "미디어 · 자르기", value: "세로 소재" },
+      { fieldId: "meta.adset.name", label: "광고 세트 이름", value: "수제쿠키_30-59세여성_1117" }];
+    const { send } = nextTestSteps(GUIDE, settings, "meta.ad.media", undefined, "수제 쿠키");
+    const names = send.filter((s) => s.entry.id === "meta.adset.name").map((s) => s.value);
+    expect(names).toEqual(["수제쿠키_B_미디어·자르기_1203", "수제쿠키_A_그대로_1203"]);
+    const ids = send.map((s) => s.entry.id);
+    expect(ids.indexOf("meta.adset.name", ids.indexOf("next.keep_set"))).toBe(ids.indexOf("next.keep_set") + 1);   // 옮겨 간 세트 이름부터
+  });
+
+  it("a set with two ads: on the set screen it asks which ad, not '광고 2개를 한꺼번에 고치는 화면'", () => {
+    tree();
+    go("adsets", "S1", "A1,A9");   // 세트 화면인데 주소엔 그 세트 광고 2개
+    const g = new Guide(document, [step("meta.ad.media", [{ aria: "없음" }], { auto: "owner", level: "ad" })], 0, () => {}, 0);
+    expect(g.view().notice).toBe("이 세트에 광고가 2개예요 → 왼쪽 목록에서 바꿀 광고를 눌러 주세요. 열리면 이어서 짚을게요.");
+  });
+});
