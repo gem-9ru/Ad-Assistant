@@ -376,6 +376,22 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     await waitFor(() => expect(f.mock.calls.filter(([u]) => String(u).includes("/simulate/grid")).length).toBe(2));
   });
 
+  it("dragging follows the pointer smoothly (no jumping to the next amount) and snaps on release (2026-12-02 사용자)", async () => {
+    await prep();
+    const s = await slider();
+    fireEvent.pointerDown(s);
+    const amounts: string[] = [];
+    for (const v of [300, 302, 304, 306, 308, 310]) {   // 손가락을 조금씩 오른쪽으로
+      fireEvent.change(s, { target: { value: String(v) } });
+      expect(s.value).toBe(String(v));   // 손잡이는 끄는 자리 그대로
+      amounts.push(s.getAttribute("aria-valuetext")!);
+    }
+    const order = amounts.map((t) => Number(t.replace(/[^0-9]/g, "")));
+    expect(order).toEqual([...order].sort((a, b) => a - b));   // 오른쪽으로만 끌면 금액이 뒤로 가지 않는다
+    fireEvent.pointerUp(s);
+    expect(Number(s.value)).not.toBe(310);   // 떼면 고른 금액 칸에 붙는다
+  });
+
   it("under Meta's daily minimum warns with what to do; an amount the owner picked stays, but 7 days shows the warning for it", async () => {
     await prep();
     const s = await slider();

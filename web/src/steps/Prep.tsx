@@ -43,6 +43,10 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
     else if (!rows.some((x) => x.budget === budget)) setBudget(rows.reduce((a, x) => (Math.abs(x.budget - budget) < Math.abs(a.budget - budget) ? x : a)).budget);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grid, start]);
+  // 끄는 동안의 손잡이 자리(0~1000): 손잡이·보라 막대·금액 말풍선은 손을 그대로 따라가고 금액만 가까운 칸으로 (떼면 그 칸에 붙음, 2026-12-02 사용자 '부드럽지 않아')
+  const [drag, setDrag] = useState<number | null>(null);
+  const dragging = useRef(false);
+  const shown = drag !== null ? drag / 10 : at(budget);
   const pick = (i: number) => { const x = rows[Math.min(rows.length - 1, Math.max(0, i))]; if (x) { setBudget(x.budget); setTouched(true); } };
   const nearest = (pos: number) => rows.reduce((best, x, i) => (Math.abs(at(x.budget) - pos) < Math.abs(at(rows[best]!.budget) - pos) ? i : best), 0);
   const bt = r.backtest;
@@ -86,7 +90,7 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
             {/* 길: 써 본 범위(실선) · 그 위는 가설(점선) · 빗금 = 하루 금액이 메타 최소보다 적은 금액 · 보라 = 지금 금액까지 · 추천 눈금 */}
             <span aria-hidden="true" className="absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-l-badge bg-line" style={{ width: `${at(tested)}%` }} />
             <span aria-hidden="true" className="rail-guess absolute top-1/2 right-0 h-3 -translate-y-1/2 rounded-r-badge" style={{ left: `${at(tested)}%` }} />
-            <span aria-hidden="true" className="absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-badge bg-linear-90 from-accent-line to-accent" style={{ width: `${at(budget)}%` }} />
+            <span aria-hidden="true" className="absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-badge bg-linear-90 from-accent-line to-accent" style={{ width: `${shown}%` }} />
             <span aria-hidden="true" className="hatch-warn absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-l-badge opacity-90" style={{ width: `${at(lowEnd)}%` }} />
             {tested < hi && <>
               <span aria-hidden="true" className="absolute top-0 h-full border-l-2 border-belly-strong" style={{ left: `${at(tested)}%` }} />
@@ -95,10 +99,15 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
               </span>
             </>}
             <span aria-hidden="true" className="absolute -bottom-6 -translate-x-1/2 rounded-badge bg-belly px-2 text-small font-bold text-belly-ink" style={{ left: `${at(start)}%` }}>추천</span>
-            <span aria-hidden="true" className={`absolute -top-11 whitespace-nowrap rounded-button bg-accent px-2.5 py-0.5 text-label font-extrabold text-on-accent ${edge(at(budget))}`} style={{ left: `${at(budget)}%` }}>{plain(budget)}</span>
+            <span aria-hidden="true" className={`absolute -top-11 whitespace-nowrap rounded-button bg-accent px-2.5 py-0.5 text-label font-extrabold text-on-accent ${edge(shown)}`} style={{ left: `${shown}%` }}>{plain(budget)}</span>
             {/* 길이 두 구간이라 위치(0~1000)로 움직이고 가장 가까운 금액에 붙는다. 화살표 키는 한 칸씩 */}
-            <input type="range" className="budget-range relative" min={0} max={1000} step={1} value={Math.round(at(budget) * 10)}
+            <input type="range" className="budget-range relative" min={0} max={1000} step={1} value={drag ?? Math.round(at(budget) * 10)}
+              onPointerDown={() => { dragging.current = true; }}
+              onPointerUp={() => { dragging.current = false; setDrag(null); }}
+              onPointerCancel={() => { dragging.current = false; setDrag(null); }}
+              onBlur={() => { dragging.current = false; setDrag(null); }}
               onChange={(e) => {
+                if (dragging.current) { setDrag(Number(e.target.value)); pick(nearest(Number(e.target.value) / 10)); return; }   // 끄는 중: 한 칸 옮기기 규칙은 쓰지 않는다 (앞뒤로 튀었음)
                 // 화면 낭독기는 0.1칸씩 올리고 내려서, 같은 금액에 다시 붙으면 그 방향으로 한 칸 옮긴다
                 const pos = Number(e.target.value) / 10, i = nearest(pos);
                 pick(i === idx && Math.abs(pos - at(budget)) > 0.05 ? idx + Math.sign(pos - at(budget)) : i);
