@@ -396,7 +396,7 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     await prep();
     const s = await slider();
     key(s, "ArrowLeft");   // 5,000원
-    expect(screen.getAllByText(/하루 1,250원은 메타 하루 최소\(약 1,336원\)보다 적어요\. 세트당 [\d,]+원 이상으로 올려 주세요/).length).toBe(2);   // 슬라이더 아래 + 보내기 전 확인   // ■ 구간 한 줄 (이유 → 할 일)
+    expect(screen.getAllByText(/하루 1,250원은 메타 하루 최소\(약 1,336원\)보다 적어요\. 세트당 [\d,]+원 이상으로 올려 주세요/).length).toBe(1);   // 슬라이더 아래 (확인 상자는 이유만 한 문장)   // ■ 구간 한 줄 (이유 → 할 일)
     key(s, "ArrowRight");   // 6,000원 → 4일이면 괜찮음
     expect(screen.queryByText(/메타 하루 최소.*보다 적어요/)).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "7일" }));
@@ -448,6 +448,7 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     const go = screen.getByRole("button", { name: "그래도 이 금액으로 보내기 →" }) as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     expect(box().className).toContain("bg-block-bg");
+    expect(box().textContent).toContain("■ 하루 1,250원은 메타 하루 최소(약 1,336원)보다 적어서 광고가 안 나갈 수 있어요.");   // 수정안 그대로 이유 한 문장
     fireEvent.click(within(box()).getByRole("checkbox", { name: "위 내용을 알고 이 금액으로 보낼게요" }));
     expect(go.disabled).toBe(false);
     key(s, "ArrowLeft");   // 금액을 또 바꾸면 다시 체크

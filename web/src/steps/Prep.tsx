@@ -231,25 +231,17 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
         <p className="text-caption text-soft">확장 프로그램이 이 순서대로 칸을 짚어 줘요 · 게시는 사장님이 직접</p>
       </section>
 
-      {/* 최종안: 접기는 '더 자세히' 1개 */}
-      <Folds label="더 자세히">
-        <Fold label="더 자세히" preview="전체 예산으로 정하기 (Test & Roll) · 예측이 맞았나 · 근거">
-          <Sub title="전체 예산으로 정하기" note="Test & Roll: 전체의 약 8~20%"><Simulator r={r} onReload={onReload} part="roll" budget={budget} days={days} /></Sub>
-          {btLine && <Sub title="예측이 맞았나?" note={btLine}><Backtest r={r} /></Sub>}
-          <Sub title="근거" note="메타 공식 신호 · 우리 실측 2건 · 논문 · 가상 케이스 · 한계"><Evidence r={r} /></Sub>
-        </Fold>
-      </Folds>
 
       {row && (
         // 보내기 전 확인 (수정안): 지금 고른 금액을 다시 보여 주고, 위험 구간이면 이유 한 줄 + 체크
-        <section aria-label="보내기 전 확인" className={`flex flex-col gap-2 rounded-card border-2 px-5 py-4 print:hidden ${zone === "min" ? "border-block-line bg-block-bg" : risky ? "border-warn-line bg-warn-bg" : "border-accent-line bg-accent-faint"}`}>
+        <section aria-label="보내기 전 확인" className={`flex flex-col gap-2 rounded-soft border-2 px-4 py-3.5 print:hidden ${zone === "min" ? "border-block-line bg-block-bg" : risky ? "border-warn-line bg-warn-bg" : "border-accent-line bg-accent-soft"}`}>
           <p className="text-body font-extrabold">이 금액으로 보낼까요?</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-label">
             <dt className="text-soft">세트당</dt><dd className="font-extrabold">{plain(budget)} · {days}일 (하루 약 {daily})</dd>
             <dt className="text-soft">두 세트 합계</dt><dd className="font-extrabold">{plain(budget * 2)}</dd>
             <dt className="text-soft">예상 방문자</dt><dd className="font-extrabold">세트당 보통 {Math.round(row.visits.median)}명 ({Math.round(row.visits.lo)}~{Math.round(row.visits.hi)}명)</dd>
           </dl>
-          {zone !== "ok" && <p className={`text-label ${ZONE[zone].box.split(" ").pop()}`}>{ZONE[zone].sign} {ZONE[zone].title} · {zoneLine(zone, { daily, dailyMin: won(row.daily_min ?? 0), minOk: plain(minOk), judgeOk: plain(judgeOk), judge: Math.round(row.judge * 100), days })}</p>}
+          {zone !== "ok" && <p className={`text-caption ${ZONE[zone].box.split(" ").pop()}`}>{whyLine(zone, { daily, dailyMin: won(row.daily_min ?? 0), judge: Math.round(row.judge * 100), many: plain(manyFrom) })}</p>}
           {risky && (
             <label className="flex min-h-11 cursor-pointer items-center gap-2 text-label font-bold">
               <input type="checkbox" className="size-5 accent-(--tone-accent)" checked={ack === ackKey} onChange={(e) => setAck(e.target.checked ? ackKey : "")} />
@@ -276,6 +268,14 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
           <span className="text-soft">패널이 닫혀 있었다면 받지 못했어요 → 확장 프로그램 아이콘을 눌러 패널을 열고, ③ 분석 › [코드 6자리로 넣기]에 이 코드를 넣어 주세요</span>
         </p>
       )}
+      {/* 최종안: 접기는 '더 자세히' 1개. 보내기 전 확인이 할 일 3개 바로 아래·보내기 단추 바로 위에 오게 단추 아래로 (예산 위험 수정안) */}
+      <Folds label="더 자세히">
+        <Fold label="더 자세히" preview="전체 예산으로 정하기 (Test & Roll) · 예측이 맞았나 · 근거">
+          <Sub title="전체 예산으로 정하기" note="Test & Roll: 전체의 약 8~20%"><Simulator r={r} onReload={onReload} part="roll" budget={budget} days={days} /></Sub>
+          {btLine && <Sub title="예측이 맞았나?" note={btLine}><Backtest r={r} /></Sub>}
+          <Sub title="근거" note="메타 공식 신호 · 우리 실측 2건 · 논문 · 가상 케이스 · 한계"><Evidence r={r} /></Sub>
+        </Fold>
+      </Folds>
     </>
   );
 }
@@ -335,4 +335,12 @@ function zoneLine(z: Zone, v: { daily: string; dailyMin: string; minOk: string; 
   if (z === "repeat") return "같은 사람에게 여러 번 보여서, 방문자가 금액만큼 늘지 않을 수 있어요.";
   if (z === "guess") return `하루 ${v.daily}은 아직 써 본 적 없어요. 숫자는 참고만 해 주세요.`;
   return "하루 최소를 넘고, 써 본 범위 안이에요.";
+}
+
+/** 보내기 전 확인의 이유 한 문장 (수정안 그대로: 할 일은 위 구간 줄에 있으니 여기선 왜인지만) */
+function whyLine(z: Zone, v: { daily: string; dailyMin: string; judge: number; many: string }): string {
+  if (z === "min") return `■ 하루 ${v.daily}은 메타 하루 최소(약 ${v.dailyMin})보다 적어서 광고가 안 나갈 수 있어요.`;
+  if (z === "few") return `▲ 두 세트 합쳐 클릭 30번이 모일 가능성이 ${v.judge}%라 결론이 '아직 몰라요'로 끝날 수 있어요.`;
+  if (z === "repeat") return `▲ ${v.many}이 넘어서 같은 사람에게 반복해서 보일 수 있어요.`;
+  return "● 아직 써 본 적 없는 금액이라 예상 방문자는 참고만 해 주세요.";
 }
