@@ -130,6 +130,9 @@ export function bubbleSpot(at: Point, size: number, bubble: { width: number; hei
   const around = target ? [
     { x: clampX(target.left), y: near!.bottom + gap },
     { x: clampX(target.left), y: target.top - bubble.height - gap },
+    // 가리킨 곳 + 열린 메뉴가 화면 아래까지 길면 위·아래 자리가 없다 → 그 묶음의 왼쪽·오른쪽 바깥 (2026-12-02 '분석 데이터' 메뉴를 덮었음)
+    { x: target.left - bubble.width - gap, y: clampY(target.top) },
+    { x: target.right + gap, y: clampY(target.top) },
   ] : [];
   return [...candidates, ...around].find((p) => fits(p) && clearOf(near)(p))
     ?? candidates.find((p) => fits(p) && clearOf(target)(p)) ?? candidates.find(fits) ?? { x: clampX(candidates[0]!.x), y: clampY(at.y) };
