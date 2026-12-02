@@ -59,6 +59,8 @@ export interface FlowState {
   planSent?: string;
   /** [다음 테스트 세팅]을 누르기 전 값 — [결과 화면으로 돌아가기]면 되돌린다. 게시까지 끝내면(guideDone) 버린다 */
   beforeNext?: { settings: Setting[]; startDate?: string; endDate?: string };
+  /** 게시 칸을 지나 기다리기로 넘어오기 전 안내 — 게시를 안 했는데 넘어왔으면 [안내로 돌아가기]로 그 칸에 돌아간다 (2026-12-02 사용자) */
+  lastGuide?: FlowState["guide"];
   /** 시작 전 준비물에서 아직 안 된 꼭 필요한 것 (이름). 하나라도 있으면 [광고 관리자 열기]를 막는다 */
   prepMissing?: string[];
   /** 저장 차례: 배경 스크립트가 뭉치 진행을 쓸 때마다 1씩 올린다 (패널이 옛 상태로 진행을 덮어쓰지 않게, 감사 7) */
@@ -89,6 +91,7 @@ export type FlowEvent =
   | { type: "guideOpened"; sig?: string }
   | { type: "guideClosed" }
   | { type: "guideDone" }
+  | { type: "backToGuide"; index: number }   // index: lastGuide가 없을 때(예전에 넘어온 상태) 돌아갈 게시 칸 번호
   | { type: "startExport" }
   /** 결과 내보내기 안내를 그만 보기 (파일을 직접 받았거나 뭉치를 닫았을 때) → 하던 화면(기다리기·코드 넣기)으로 */
   | { type: "closeExport" }
@@ -158,7 +161,9 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
     case "guideClosed":
       return s.guide ? { ...s, guide: { ...s.guide, away: false } } : s;
     case "guideDone":
-      return { ...s, step: "wait", guide: null, beforeNext: undefined };
+      return { ...s, step: "wait", guide: null, beforeNext: undefined, lastGuide: s.guide };
+    case "backToGuide":   // 게시 칸으로 (뭉치는 [광고 관리자 열기]로 다시 부른다)
+      return s.step === "wait" ? { ...s, step: "guide", guide: { ...(s.lastGuide ?? { mode: "create", index: ev.index }), away: false }, lastGuide: undefined } : s;
     case "startExport":
       return { ...s, guide: { mode: "export", index: 0 } };
     case "closeExport":

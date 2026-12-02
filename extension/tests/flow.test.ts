@@ -111,3 +111,21 @@ describe("분야·손님 무리 상태", () => {
     expect(reduce(base, { type: "researched", research, dropped: base.dropped }).dropped).toEqual(["수제쿠키"]);
   });
 });
+
+describe("게시 안 했는데 기다리기로 넘어왔을 때 안내로 돌아가기 (2026-12-02 사용자)", () => {
+  it("guideDone keeps the last guide, backToGuide returns to that publish step with 뭉치 at home", () => {
+    const atPublish = { ...initialState(), step: "guide" as const, guide: { mode: "create" as const, index: 17, away: true, next: "meta.ad.media" } };
+    const waiting = reduce(atPublish, { type: "guideDone" });
+    expect(waiting.step).toBe("wait");
+    const back = reduce(waiting, { type: "backToGuide", index: 99 });
+    expect(back.step).toBe("guide");
+    expect(back.guide).toEqual({ mode: "create", index: 17, away: false, next: "meta.ad.media" });   // 다음 테스트 표시도 그대로
+    expect(back.lastGuide).toBeUndefined();
+  });
+
+  it("state saved before this change (no lastGuide) goes back to the given publish index", () => {
+    const old = { ...initialState(), step: "wait" as const, guide: null };
+    expect(reduce(old, { type: "backToGuide", index: 17 }).guide).toEqual({ mode: "create", index: 17, away: false });
+    expect(reduce({ ...old, step: "plan" as const }, { type: "backToGuide", index: 17 }).step).toBe("plan");   // 기다리기 화면에서만
+  });
+});
