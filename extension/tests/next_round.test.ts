@@ -230,3 +230,25 @@ describe("'그대로' 세트로 옮기기는 열린 창(사진 고르기)을 마
     expect(g.view().target?.getAttribute("aria-label")).toBe("광고 세트");
   });
 });
+
+describe("처음 만들 때 캠페인·광고 세트 이름 (2026-12-02 사용자: 자동으로 들어가게)", () => {
+  it("settings saved before the name steps existed still get names; names already there stay", async () => {
+    const { withNames } = await import("../lib/settings");
+    const old = [{ fieldId: "meta.adset.start_date", label: "시작", value: "2026-12-03" }, { fieldId: "meta.adset.age_gender", label: "연령·성별", value: "30–59세 · 여성" }];
+    const got = withNames(old, "수제 쿠키");
+    expect(got.find((s) => s.fieldId === "meta.campaign.name")!.value).toBe("수제쿠키_트래픽_2612");
+    expect(got.find((s) => s.fieldId === "meta.adset.name")!.value).toBe("수제쿠키_30-59세여성_1203");
+    const mine = [...old, { fieldId: "meta.campaign.name", label: "캠페인 이름", value: "내가_지은_이름" }];
+    expect(withNames(mine, "수제 쿠키").find((s) => s.fieldId === "meta.campaign.name")!.value).toBe("내가_지은_이름");
+  });
+
+  it("the name steps type into Meta's name boxes (placeholder on the edit screen)", () => {
+    const camp = GUIDE.find((e) => e.id === "meta.campaign.name" && e.mode === "create")!;
+    document.body.innerHTML = `<input placeholder="여기에 캠페인 이름을 입력하세요..." value="새 트래픽 캠페인" id="n">`;
+    go("campaigns", "S1", "A1");
+    const g = new Guide(document, [{ entry: camp, value: "수제쿠키_트래픽_2612" }, step("z", [{ aria: "없음" }])], 0, () => {}, 0);
+    g.skipSurvey();
+    g.apply();   // 뭉치가 넣는다 (자동 진행이면 저절로)
+    expect((document.getElementById("n") as HTMLInputElement).value).toBe("수제쿠키_트래픽_2612");
+  });
+});

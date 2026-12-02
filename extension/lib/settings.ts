@@ -155,6 +155,21 @@ export const nameWord = (product?: string) => (product ?? "").replace(/[\s_]+/g,
 /** '2026-12-03' → '1203' (이름 끝 날짜) */
 export const mmdd = (iso?: string) => (/^\d{4}-(\d{2})-(\d{2})/.exec(iso ?? "") ?? []).slice(1).join("");
 
+/** 이름 칸이 없거나 빈 세팅(이름 칸이 생기기 전에 저장한 세팅)에 같은 규칙으로 이름을 채운다 — 뭉치가 처음부터 이름을 넣게 (2026-12-02 사용자) */
+export function withNames(settings: Setting[], product?: string): Setting[] {
+  const v = (id: string) => settings.find((s) => s.fieldId === id)?.value ?? "";
+  const start = v("meta.adset.start_date");
+  if (!start) return settings;
+  const who = v("meta.adset.age_gender").replace(/–/g, "-").replace(/\s*·\s*/g, "");
+  const names: Record<string, string> = {
+    "meta.campaign.name": `${nameWord(product)}_${OBJECTIVE}_${start.slice(2, 4)}${start.slice(5, 7)}`,
+    "meta.adset.name": [nameWord(product), who, mmdd(start)].filter(Boolean).join("_"),
+  };
+  const out = settings.map((s) => (names[s.fieldId] && !s.value ? { ...s, value: names[s.fieldId]! } : s));
+  for (const [id, value] of Object.entries(names)) if (!out.some((s) => s.fieldId === id)) out.push({ fieldId: id, label: id === "meta.campaign.name" ? "캠페인 이름" : "광고 세트 이름", value });
+  return out;
+}
+
 export function buildSettings(fields: Field[], answers: Record<string, string>, target: Target, copy: Copy, schedule: Schedule, product?: string): Setting[] {
   const label = (id: string) => fields.find((f) => f.id === id)?.label ?? id;
   const value: Record<string, string> = {

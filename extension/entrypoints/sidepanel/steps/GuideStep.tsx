@@ -11,7 +11,7 @@ interface Props {
   dispatch: (ev: FlowEvent) => void;
 }
 
-import { META_DAILY_MIN, minBudget, parseWon } from "../../../lib/settings";
+import { META_DAILY_MIN, minBudget, parseWon, withNames } from "../../../lib/settings";
 export { META_DAILY_MIN };
 const BUDGET = "meta.adset.lifetime_budget";
 /** 게시 직전에 비어 있으면 안 되는 칸 */
@@ -71,8 +71,10 @@ export default function GuideStep({ state, dispatch }: Props) {
   // 바꿀 칸: 분석 페이지에서 코드로 받은 것 하나
   const changes = state.plan ? [state.plan.change] : [];
   // EX-03 [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
-  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, state.settings, state.guide.next, state.beforeNext?.settings, state.product) : null;
-  const shown = next ? next.all : stepsFor(mode, GUIDE, state.settings, changes);
+  // 이름 칸이 생기기 전에 저장한 세팅도 캠페인·광고 세트 이름을 채워 뭉치가 넣게
+  const settings = withNames(state.settings, state.product);
+  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, settings, state.guide.next, state.beforeNext?.settings, state.product) : null;
+  const shown = next ? next.all : stepsFor(mode, GUIDE, settings, changes);
   const steps = next ? next.send : shown;
   const index = state.guide?.index ?? 0;
   const [error, setError] = useState<string | null>(null);
@@ -181,7 +183,7 @@ export default function GuideStep({ state, dispatch }: Props) {
           const now = i >= 0 && i === index;
           const group = groupOf(s.entry.id);
           const newGroup = group && group !== groupOf(shown[n - 1]?.entry.id);
-          const label = state.settings.find((x) => x.fieldId === s.entry.id)?.label ?? s.entry.fallback.text;
+          const label = settings.find((x) => x.fieldId === s.entry.id)?.label ?? s.entry.fallback.text;
           const publish = Boolean(s.entry.publish);
           return (
             <li key={`${s.entry.id}${s.entry.mode}${n}`} aria-current={now ? "step" : undefined} className="flex flex-col">   {/* 다음 테스트는 돈 확인 칸이 두 번 들어간다 (화면 검토 26) */}
