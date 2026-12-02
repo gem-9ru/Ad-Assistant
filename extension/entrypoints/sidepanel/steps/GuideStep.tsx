@@ -4,7 +4,7 @@ import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { groupOf, guideSignature, nextTestSteps, stepsFor, type GuideMsg, type GuideStepItem, shownDates } from "../../../lib/guide";
 import { ADS_MANAGER_URL, GUIDE } from "../../../lib/guideList";
 import { sendWithRetry } from "../../../lib/progress";
-import { Coach, PrimaryButton, WarnLine } from "../ui/Coach";
+import { Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON, WarnLine } from "../ui/Coach";
 
 interface Props {
   state: FlowState;
@@ -207,7 +207,7 @@ export default function GuideStep({ state, dispatch }: Props) {
         <div role="status" className="flex flex-col gap-2 rounded-soft border-[1.5px] border-warn-line bg-warn-bg px-3 py-2 text-caption text-warn">
           <span><span aria-hidden="true" className="font-bold">▲ </span><span className="sr-only">주의 </span>
             {state.prepMissing!.join(" · ")}{josa(state.prepMissing![state.prepMissing!.length - 1]!, "이", "가")} 아직 없어요 → 없으면 광고를 낼 수 없어요. 준비한 뒤 광고 관리자를 열어 주세요.</span>
-          <button type="button" onClick={() => dispatch({ type: "openPrep" })} className="self-start font-semibold underline">준비물 다시 보기</button>
+          <button type="button" onClick={() => dispatch({ type: "openPrep" })} className={SECONDARY_BUTTON}>준비물 다시 보기</button>
         </div>
       )}
       {away && <p className="text-small text-soft">지난 칸 이름을 누르면 뭉치가 그 칸으로 가요.</p>}
@@ -233,11 +233,11 @@ export default function GuideStep({ state, dispatch }: Props) {
       </div>
       {mode === "export" && (
         // 뭉치 없이 파일을 받았거나 뭉치를 닫았어도 다음 화면(분석 페이지 열기·코드 넣기)으로 갈 수 있게 (화면 검토 22)
-        <button type="button" onClick={() => dispatch({ type: "closeExport" })} className="min-h-11 self-start text-label text-accent-ink underline">← 파일을 받았어요 · 돌아가기</button>
+        <button type="button" onClick={() => dispatch({ type: "closeExport" })} className={QUIET_BUTTON}>← 파일을 받았어요 · 돌아가기</button>
       )}
       {next && state.beforeNext && (
         // 다음 테스트를 누른 뒤 마음이 바뀌면: 지난 세팅·날짜·금액으로 되돌리고 결과 화면으로
-        <button type="button" onClick={() => dispatch({ type: "backToPlan" })} className="min-h-11 self-start text-label text-accent-ink underline">← 결과 화면으로 돌아가기</button>
+        <button type="button" onClick={() => dispatch({ type: "backToPlan" })} className={QUIET_BUTTON}>← 결과 화면으로 돌아가기</button>
       )}
       {/* 다른 할 일: 밑줄 링크 3개를 한 묶음 목록 카드로 (줄마다 아이콘·이름·짧은 설명, 44px) */}
       {(away || index > 0 || (mode === "create" && !next)) && (

@@ -118,7 +118,7 @@ export default function FindStep({ state, dispatch }: Props) {
           </button>
         </form>
         {error && <ErrorLine message={error} onRetry={() => retry.current()} />}
-        {!r && !busy && !error && (
+        {!r && !busy && !error && !recent.includes(EXAMPLE) && (   // 최근에 찾은 상품에 이미 있으면 같은 버튼을 두 번 두지 않음
           <button
             type="button"
             onClick={() => { setProduct(EXAMPLE); search(EXAMPLE); }}

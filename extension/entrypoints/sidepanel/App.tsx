@@ -17,7 +17,7 @@ import { ErrorLine } from "./ui/Coach";
 import { HomeSeat } from "./ui/HomeSeat";
 
 const STAGES: { label: string; steps: Step[] }[] = [
-  { label: "찾기", steps: ["prep", "find"] },
+  { label: "준비", steps: ["prep", "find"] },   // 준비물·상품 찾기 모두 세팅 전 준비 (탭 이름이 중간에 바뀌지 않게, 2026-12-02)
   { label: "세팅", steps: ["copy", "questions", "guide", "wait"] },
   { label: "분석", steps: ["upload", "plan"] },
 ];
@@ -100,8 +100,7 @@ export default function App() {
               aria-current={i === current ? "step" : undefined}
               className={`flex-1 border-b-[3px] pb-1.5 text-center ${i === current ? "border-on-accent font-bold" : i < current ? "border-on-accent/60 font-semibold" : "border-on-accent/25 font-medium"}`}
             >
-              {/* 준비물을 묻는 동안은 '준비' (찾기 탭에서 준비물을 묻는 것처럼 보였음, 따라가기 8) */}
-              {i < current ? `✓ ${st.label}` : `${"①②③"[i]} ${i === 0 && state.step === "prep" ? "준비" : st.label}`}
+              {i < current ? `✓ ${st.label}` : `${"①②③"[i]} ${st.label}`}
               {i === 2 && ended && <><span aria-hidden="true" className="ml-1 text-warn-mark">●</span><span className="sr-only"> 결과를 볼 때예요</span></>}
             </li>
           ))}

@@ -106,10 +106,19 @@ describe("FindStep", () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(research), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const dispatch = vi.fn();
+    localStorage.clear();   // 처음 온 사람: 최근에 찾은 상품이 없다 (앞 테스트가 남긴 것 지우기)
     render(<FindStep state={initialState()} dispatch={dispatch} />);
     fireEvent.click(screen.getByRole("button", { name: "수제 쿠키로 먼저 보기" }));
     expect((screen.getByLabelText("파는 상품") as HTMLInputElement).value).toBe("수제 쿠키");
     await waitFor(() => expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "researched", product: "수제 쿠키" })));
+  });
+
+  it("no second '수제 쿠키' button when it is already in the recent list (2026-12-02)", () => {
+    localStorage.setItem("ad-coach.recent-products", JSON.stringify(["수제 쿠키"]));
+    render(<FindStep state={initialState()} dispatch={() => {}} />);
+    expect(screen.queryByRole("button", { name: "수제 쿠키로 먼저 보기" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "수제 쿠키" })).toHaveLength(1);
+    localStorage.clear();
   });
 
   it("shows a skeleton status while searching", async () => {
