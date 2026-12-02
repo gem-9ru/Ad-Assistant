@@ -2,7 +2,7 @@ import { josa } from "../../../lib/josa";
 import type { Field } from "../../../lib/api";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { prepFields, prepMissing } from "../../../lib/settings";
-import { Coach, PrimaryButton } from "../ui/Coach";
+import { Coach, PrimaryButton, QUIET_BUTTON } from "../ui/Coach";
 import { useState } from "react";
 import { Question, TEXT_BUTTON } from "./QuestionStep";
 
@@ -60,7 +60,7 @@ export default function PrepStep({ state, dispatch, fields }: { state: FlowState
                     <button type="button" onClick={() => { setHelpFirst({ id: f.id, answer: state.answers[f.id]! }); dispatch({ type: "unanswer", id: f.id }); }}
                       className="inline-flex min-h-11 shrink-0 items-center rounded-button border border-accent px-3 text-caption font-semibold text-accent-ink">만드는 법 보기</button>
                   ) : (
-                    <button type="button" onClick={() => dispatch({ type: "unanswer", id: f.id })} className={`shrink-0 ${TEXT_BUTTON}`}>다시 답하기</button>
+                    <button type="button" onClick={() => dispatch({ type: "unanswer", id: f.id })} className={`shrink-0 ${QUIET_BUTTON}`}>다시 답하기</button>
                   )}
                 </li>
               );

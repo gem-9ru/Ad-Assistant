@@ -19,7 +19,9 @@ export function Coach({ children, avatar = true }: { children: ReactNode; avatar
 const BUTTON_BASE = "inline-flex min-h-11 items-center justify-center self-start rounded-button border bg-paper px-4 py-2 text-label text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 /** 할 일 단추 (보라 테두리) */
 export const SECONDARY_BUTTON = `${BUTTON_BASE} border-accent font-semibold text-accent-ink`;
-/** 돌아가기·일찍 누르지 않을 단추 (회색 테두리) */
+/** 뒤로 가기 (← 다시 고르기 등): 테두리 없는 회색 글자라 앞으로 가는 단추와 한눈에 갈린다. 누르는 영역은 44px 그대로 (2026-12-02 사용자 A안) */
+export const BACK_BUTTON = "-ml-2 inline-flex min-h-11 items-center self-start rounded-button px-2 text-label text-soft hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+/** 건너뛰기·일찍 누르지 않을 단추 (회색 테두리) */
 export const QUIET_BUTTON = `${BUTTON_BASE} border-line text-soft`;
 
 /** 화면 맨 아래 큰 버튼 하나. */

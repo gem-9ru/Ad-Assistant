@@ -1,4 +1,4 @@
-import { josa } from "../../../lib/josa";
+import { euro, josa } from "../../../lib/josa";
 import { useEffect, useRef, useState } from "react";
 import { research as fetchResearch, type Research, type Segment } from "../../../lib/api";
 import type { FlowEvent, FlowState, Target } from "../../../lib/flow";
@@ -545,14 +545,6 @@ function Choice({ legend, name, options, value, onChange }: {
 function dayLabel(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
   return m && d ? `${m}월 ${d}일` : iso;
-}
-
-/** '로/으로': 받침이 있으면(ㄹ 받침 빼고) '으로' */
-function euro(word: string): string {
-  const c = word.charCodeAt(word.length - 1) - 0xac00;
-  if (c < 0 || c > 11171) return "(으)로";
-  const jong = c % 28;
-  return jong === 0 || jong === 8 ? "로" : "으로";
 }
 
 /** [결과 복사]: 찾은 결과를 짧은 글로 (메모·동료에게 보내기용). */

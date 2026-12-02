@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { euro } from "../../../../lib/josa";
 import type { Segment } from "../../../../lib/api";
 import { compact } from "../../../../lib/format";
 import { GENDER_LABEL, ageSpan, ageSpanLabel, genderFrom } from "../../../../lib/settings";
@@ -12,13 +13,6 @@ function who(seg: Segment): string {
   if (!seg.audience) return "누가 클릭하는지 자료 없음";
   const g = genderFrom(seg.audience.female);
   return `${ageSpanLabel(ageSpan(seg.audience.ages).groups)}${g === "all" ? " 남녀" : ` ${GENDER_LABEL[g]}`}`;
-}
-
-/** '로/으로': 받침이 있으면(ㄹ 받침 빼고) '으로' */
-function euro(word: string): string {
-  const c = word.charCodeAt(word.length - 1) - 0xac00;
-  if (c < 0 || c > 11171) return "(으)로";
-  return c % 28 === 0 || c % 28 === 8 ? "로" : "으로";
 }
 
 /** 무리 크기: 전체 검색 중 몇 %인지 (무리 검색 수 합 기준). */
@@ -66,8 +60,9 @@ export default function SegmentCards({ segments, selected, dropped, onPick, onRe
                 {on && seg.trend && <MonthBars monthly={seg.trend.monthly} />}
                 {on && seg.trend?.peak_month && (
                   <span className="text-small text-soft">
-                    {seg.trend.seasonal ? `${seg.trend.peak_month}월에 가장 많이 찾아요` : "달마다 비슷하게 찾아요"}
-                    {seg.trend_source ? ` (이 무리 검색어 ${Math.min(5, seg.keywords.length)}개 묶음, ${TREND_SOURCE[seg.trend_source]} 기준)` : ""}
+                    {/* 많이 찾는 달은 위 한 줄(seg.line)에 이미 있다 → 여기선 달 막대의 기준만 (같은 말 두 번 안 하기, 2026-12-02) */}
+                    {seg.trend.seasonal ? (seg.line ? "" : `${seg.trend.peak_month}월에 가장 많이 찾아요 `) : "달마다 비슷하게 찾아요 "}
+                    {seg.trend_source ? `(달 막대: 이 무리 검색어 ${Math.min(5, seg.keywords.length)}개 묶음, ${TREND_SOURCE[seg.trend_source]} 기준)` : ""}
                   </span>
                 )}
                 {segments.length > 1 && (
