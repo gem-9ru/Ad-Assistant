@@ -1,7 +1,7 @@
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { stepsFor } from "../../../lib/guide";
 import { GUIDE } from "../../../lib/guideList";
-import { BACK_BUTTON, Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
+import { BACK_BUTTON, Coach, PrimaryButton, QUIET_BUTTON } from "../ui/Coach";
 
 /** 종료일 다음 날 → '12월 7일' */
 function nextDay(iso: string): string {
@@ -39,7 +39,7 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
         </p>
       )}
       {!over && (   // 끝난 뒤에는 [결과 분석하기] 다음 화면에 내보내기 안내가 있다
-        // 단추 대신 받는 법을 바로 (아직 받을 결과가 없어 뭉치를 부를 때가 아니다 · 끝난 뒤 '결과 받기' 화면에 [내보내기 버튼 짚어 주기], 2026-12-02 사용자)
+        // 단추 대신 받는 법을 바로 (아직 받을 결과가 없어 뭉치를 부를 때가 아니다 · 끝난 뒤 '결과 받기' 화면에 [광고 관리자에서 짚어 주기], 2026-12-02 사용자)
         <section aria-label="결과 받는 법" className="flex flex-col gap-2 rounded-card border border-line bg-paper px-3 py-3">
           <p className="text-label font-semibold">{day ? `${day}부터` : "광고가 끝난 뒤"} 결과 파일을 이렇게 받아요</p>
           {/* 언제 받을지가 먼저: 일찍 받으면 기간 합계가 모자라 비교가 틀린다 (2026-12-02 사용자) */}
@@ -54,7 +54,7 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
             ))}
           </ol>
           {/* 목록만으론 사장님이 칸을 직접 찾아야 한다 → 같은 목록으로 뭉치가 광고 관리자에서 짚는다 (2026-12-02 사용자) */}
-          <button type="button" onClick={() => dispatch({ type: "startExport", go: true })} className={SECONDARY_BUTTON}>뭉치가 광고 관리자에서 짚어 주기</button>
+          <PrimaryButton onClick={() => dispatch({ type: "startExport", go: true })}>광고 관리자에서 짚어 주기</PrimaryButton>
         </section>
       )}
       {running ? (
