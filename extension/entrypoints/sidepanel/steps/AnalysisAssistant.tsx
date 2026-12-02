@@ -64,7 +64,7 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
   const sent = useRef<string | null>(null);
   const { code, step } = tab;
   const canExport = flowStep === "wait" || flowStep === "upload";   // 결과 화면(plan)에서는 안 띄움: 내보내기 안내와 PlanStep이 겹친다
-  const exportGuide = () => { dispatch({ type: "startExport" }); void goAds(); };
+  const exportGuide = () => { dispatch({ type: "startExport", go: true }); void goAds(); };
 
   // 다른 결과(코드)로 바뀌면 새로 시작
   useEffect(() => { seen.current = new Set(); setViews({}); }, [code]);

@@ -92,7 +92,7 @@ describe("progress while the panel is closed", () => {
   });
 
   it("finishing the export guide moves to upload", async () => {
-    await saveState(reduce({ ...initialState(), step: "wait" }, { type: "startExport" }));
+    await saveState(reduce({ ...initialState(), step: "wait" }, { type: "startExport", go: true }));
     await handleProgress({ type: "guide:progress", index: 3, total: 3 });
     expect((await loadState()).step).toBe("upload");
   });

@@ -1,5 +1,5 @@
 import { josa } from "../../../lib/josa";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { groupOf, guideSignature, nextTestSteps, stepsFor, type GuideMsg, type GuideStepItem, shownDates } from "../../../lib/guide";
 import { ADS_MANAGER_URL, GUIDE } from "../../../lib/guideList";
@@ -113,6 +113,9 @@ export default function GuideStep({ state, dispatch }: Props) {
     setBusy(false);
     if (!ok) setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요.");
   }
+
+  // '짚어 주기'로 왔으면 바로 뭉치를 보낸다 (안내 화면에서 [광고 관리자 열기]를 또 누르지 않게)
+  useEffect(() => { if (state.guide?.go && !away) void open(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // 목록에서 지난 칸을 누르면 뭉치를 그 칸으로 (설계서 EX-01 ②)
   async function goTo(i: number) {

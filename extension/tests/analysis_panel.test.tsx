@@ -85,7 +85,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     expect(screen.queryByText("AN-01 요약")).toBeNull();
     expect(screen.queryByText(/\[이 테스트 준비하기 →\]/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "체크하는 곳 짚어 주기 ▶" }));
-    expect(dispatch).toHaveBeenCalledWith({ type: "startExport" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "startExport", go: true });
   });
 
   it("missing columns in the address (#miss, upload refused): the same red fix-first screen with the export-guide button", () => {
@@ -97,7 +97,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     expect(screen.getByText(/이 파일엔 열 2개가 없어요 · 일 · 노출 위치/).textContent).toContain("먼저 고칠 것");
     expect(screen.queryByText(/\[분석 시작 ▶\]/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "체크하는 곳 짚어 주기 ▶" }));
-    expect(dispatch).toHaveBeenCalledWith({ type: "startExport" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "startExport", go: true });
     expect(f).not.toHaveBeenCalled();
   });
 

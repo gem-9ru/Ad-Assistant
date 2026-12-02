@@ -1,7 +1,7 @@
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { stepsFor } from "../../../lib/guide";
 import { GUIDE } from "../../../lib/guideList";
-import { BACK_BUTTON, Coach, PrimaryButton, QUIET_BUTTON } from "../ui/Coach";
+import { BACK_BUTTON, Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
 
 /** 종료일 다음 날 → '12월 7일' */
 function nextDay(iso: string): string {
@@ -53,6 +53,8 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
               </li>
             ))}
           </ol>
+          {/* 목록만으론 사장님이 칸을 직접 찾아야 한다 → 같은 목록으로 뭉치가 광고 관리자에서 짚는다 (2026-12-02 사용자) */}
+          <button type="button" onClick={() => dispatch({ type: "startExport", go: true })} className={SECONDARY_BUTTON}>뭉치가 광고 관리자에서 짚어 주기</button>
         </section>
       )}
       {running ? (
