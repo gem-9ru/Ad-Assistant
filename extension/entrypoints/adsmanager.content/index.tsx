@@ -84,6 +84,7 @@ export default defineContentScript({
         void browser.runtime.sendMessage({ type: "guide:progress", index, total, sig: msg.sig } satisfies GuideMsg).catch(() => {});
         render();
       });
+      guide.remember(`ad-coach.checked-sets:${sig}`);   // 다시 불러도 이미 확인한 세트를 '그대로' 세트로 통과시키지 않게
       guide.followBuddy();   // 뭉치가 칸에 도착한 뒤에 누르고 넣는다
       // 자동 진행은 사장님이 말풍선의 [자동 진행]을 눌러야 시작 (2026-11-26 사용자: "바로 자동진행하지 말고")
       if (wasAuto) guide.setAuto(true);

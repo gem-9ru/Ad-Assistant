@@ -71,7 +71,7 @@ export default function GuideStep({ state, dispatch }: Props) {
   // 바꿀 칸: 분석 페이지에서 코드로 받은 것 하나
   const changes = state.plan ? [state.plan.change] : [];
   // EX-03 [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
-  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, state.settings, state.guide.next) : null;
+  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, state.settings, state.guide.next, state.beforeNext?.settings) : null;
   const shown = next ? next.all : stepsFor(mode, GUIDE, state.settings, changes);
   const steps = next ? next.send : shown;
   const index = state.guide?.index ?? 0;
@@ -145,9 +145,11 @@ export default function GuideStep({ state, dispatch }: Props) {
   const targetLabel = target ? state.settings.find((x) => x.fieldId === target.entry.id)?.label ?? target.entry.fallback.text : "";
   const val = (id: string) => state.settings.find((x) => x.fieldId === id)?.value ?? "";
   const money = shownDates(`${val("meta.adset.lifetime_budget")} · ${val("meta.adset.start_date")} ~ ${val("meta.adset.end_date")}`);
+  // '그대로' 세트 금액·날짜: 분석이 바꾸라고 한 칸이 총예산·날짜면 그 칸은 지난번 값 (nextTestSteps의 '그대로' 세트 값)
+  const keepMoney = shownDates(next?.send.find((s) => s.entry.id === "next.keep_set")?.value ?? "");
   const intro = {
     create: next
-      ? `다음 테스트 세팅이에요. 지난 광고는 끝났으니 ① 지난 광고 세트를 복제해 새 세트 2개를 만들어요 (하나는 지난번 그대로, 하나는 바꿀 세트). ② 바꿀 세트에서 '${targetLabel}' 칸만 바꿔요. ③ 두 세트 모두 총예산 ${money} 로 맞춰요 (돈이 정한 만큼만 나가게). 그 밖의 칸은 지난번 값 그대로예요. 뭉치가 차례로 짚고, '그대로' 세트의 금액·날짜는 사장님이 직접 맞춰요. '동의하고 게시'는 마지막에 직접 눌러 주세요.`
+      ? `다음 테스트 세팅이에요. 지난 광고는 끝났으니 ① 지난 광고 세트를 복제해 새 세트 2개를 만들어요 (하나는 지난번 그대로, 하나는 바꿀 세트). ② 바꿀 세트에서 '${targetLabel}' 칸만 바꿔요. ③ ${!keepMoney || keepMoney === money ? `두 세트 모두 총예산 ${money} 로 맞춰요` : `바꿀 세트는 총예산 ${money}, '그대로' 세트는 ${keepMoney} 로 맞춰요`} (돈이 정한 만큼만 나가게). 그 밖의 칸은 지난번 값 그대로예요. 뭉치가 바꿀 세트를 짚은 뒤 '그대로' 세트로 옮겨 가 금액·날짜를 넣어요. '동의하고 게시'는 마지막에 직접 눌러 주세요.`
       : "광고 관리자를 열면 뭉치가 칸마다 무엇을 넣을지 알려 드려요. '동의하고 게시' 버튼은 마지막에 직접 눌러 주세요.",
     edit: "바꿀 칸만 뭉치가 짚어 드려요. 광고 관리자에서 지난번 광고 세트나 광고를 열어 수정하세요.",
     export: "광고 관리자에서 결과를 내보내는 곳을 뭉치가 짚어 드려요.",

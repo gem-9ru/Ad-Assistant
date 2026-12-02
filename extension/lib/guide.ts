@@ -30,7 +30,8 @@ export type FindStrategy = (
  *  campaignBudget = 캠페인 '예산 전략'을 광고 세트 예산으로, lifetimeBudget = 광고 세트 총예산 금액,
  *  moneyCheck = 게시 앞 돈 확인. 셋 다 화면에서 다시 읽어 맞을 때만 다음 칸 ([다 했어요]로도 건너뛰지 못함) */
 export type MoneyKind = "campaignBudget" | "lifetimeBudget" | "moneyCheck";
-export type AutoKind = "click" | "type" | "skip" | "owner" | "stop" | "startDate" | "endDate" | "ageGender" | "location" | MoneyKind;
+/** otherSet = 다음 테스트에서 왼쪽 목록의 '그대로' 세트(아직 안 맞춘 다른 세트) 줄을 눌러 그 세트로 옮겨 간다 */
+export type AutoKind = "click" | "type" | "skip" | "owner" | "stop" | "startDate" | "endDate" | "ageGender" | "location" | "otherSet" | MoneyKind;
 
 /** 칸이 있는 화면: list = 캠페인 목록(만들기 창), 나머지는 편집 화면 왼쪽 목록의 세 줄 */
 export type Level = "list" | "campaign" | "adset" | "ad";
@@ -155,7 +156,8 @@ export function stepsFor(mode: GuideEntry["mode"], entries: GuideEntry[], settin
 
 /** EX-03 [다음 테스트 세팅] (v4.2): ② 세팅 목록 전체(all)는 보여 주되, 캐릭터에게는 바꿀 칸 1개 + 새 금액·날짜 + 게시 직전 확인만(send) 보낸다.
  *  바꿀 칸이 만들기 목록에 없으면(예: 노출 위치) 수정 안내의 같은 칸을 게시 앞에 넣는다. 나머지 칸은 지난번 값으로 끝난 칸. */
-export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldId: string): { all: GuideStepItem[]; send: GuideStepItem[] } {
+/** before: [다음 테스트 세팅]을 누르기 전 세팅 — '그대로' 세트는 분석이 바꾸라고 한 칸만 이 값(지난번 그대로)을 쓴다 */
+export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldId: string, before?: Setting[]): { all: GuideStepItem[]; send: GuideStepItem[] } {
   const all = stepsFor("create", entries, settings, []);
   let target = all.find((s) => s.entry.id === fieldId);
   if (target?.entry.doneWhen) {
@@ -179,16 +181,21 @@ export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldI
   const value = (id: string) => settings.find((s) => s.fieldId === id)?.value ?? "";
   const extra = (id: string, v?: string) => { const entry = entries.find((e) => e.id === id); return entry ? { entry, value: v } : undefined; };
   const duplicate = extra("next.duplicate");
-  const keep = extra("next.keep_set", `${value("meta.adset.lifetime_budget")} · ${value("meta.adset.start_date")} ~ ${value("meta.adset.end_date")}`);
-  const keepMoney = money ? { ...money } : undefined;   // 같은 돈 확인을 '그대로' 세트에서 한 번 더 (다른 물건이라 아래 중복 거르기에 안 걸림)
+  // '그대로' 세트: 분석이 바꾸라고 한 칸만 지난번 값, 나머지(같은 날짜 등)는 바꾼 세트와 같게 — 두 세트가 그 칸 하나만 달라야 비교가 된다
+  // (2026-12-02 사용자: 바꿀 칸이 총예산인데 두 세트를 같은 금액으로 맞추면 다를 게 없다)
+  const keepValue = (id: string) => (id === fieldId ? before?.find((s) => s.fieldId === id)?.value || value(id) : value(id));
+  const keep = extra("next.keep_set", `${keepValue("meta.adset.lifetime_budget")} · ${keepValue("meta.adset.start_date")} ~ ${keepValue("meta.adset.end_date")}`);
+  const keepMoney: GuideStepItem | undefined = money ? { ...money, value: keepValue("meta.adset.lifetime_budget") } : undefined;   // 같은 돈 확인을 '그대로' 세트에서 한 번 더 (다른 물건이라 아래 중복 거르기에 안 걸림)
+  // '그대로' 세트도 뭉치가 금액·날짜를 넣는다 (2026-12-02 사용자: 다른 세트로 넘어가 안내하는 게 빠져 있었음) — 다른 물건으로 복사
+  const keepFresh = fresh.filter((x): x is GuideStepItem => Boolean(x)).map((x) => ({ ...x, value: keepValue(x.entry.id) }));
   if (duplicate) all.unshift(duplicate);
   const at = all.findIndex((s) => s.entry.publish);
-  all.splice(at < 0 ? all.length : at, 0, ...[keep, keepMoney].filter((x): x is GuideStepItem => Boolean(x)));
+  all.splice(at < 0 ? all.length : at, 0, ...[keep, ...keepFresh, keepMoney].filter((x): x is GuideStepItem => Boolean(x)));
   // 두 세트가 한 캠페인에 있으니 '예산 공유'(한 세트가 다른 세트 예산을 끌어 씀)를 다시 끈다 (감사 1, 2026-11-26)
   const share = all.find((s) => s.entry.auto === "campaignBudget");
   // 화면을 덜 오가게 메타 화면 순서대로: 캠페인(예산 공유) → 광고 세트(금액·날짜, 세트 칸이면 바꿀 칸) → 돈 확인 → 광고(광고 칸이면 바꿀 칸)
   const onLevel = (l: string) => (target?.entry.level === l ? target : undefined);
-  const send = [duplicate, share, onLevel("campaign"), ...fresh, target?.entry.level === "campaign" || target?.entry.level === "ad" ? undefined : target, money, onLevel("ad"), keep, keepMoney, publish]
+  const send = [duplicate, share, onLevel("campaign"), ...fresh, target?.entry.level === "campaign" || target?.entry.level === "ad" ? undefined : target, money, onLevel("ad"), keep, ...keepFresh, keepMoney, publish]
     .filter((x, i, a): x is GuideStepItem => Boolean(x) && a.indexOf(x) === i);
   return { all, send };
 }

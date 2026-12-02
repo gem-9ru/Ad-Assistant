@@ -303,7 +303,7 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     const state: FlowState = reduce({ ...initialState(), step: "plan", plan, settings: last }, go);
     render(<GuideStep state={state} dispatch={() => {}} />);
     const items = screen.getAllByRole("listitem");
-    expect(items).toHaveLength(21);   // + 복제, '그대로' 세트 맞추기, 그 세트 돈 확인
+    expect(items).toHaveLength(24);   // + 복제, '그대로' 세트로 옮기기 · 그 세트 총예산·시작·종료, 그 세트 돈 확인
     const now = items.filter((li) => li.getAttribute("aria-current") === "step");
     expect(now).toHaveLength(1);
     expect(now[0]!.textContent).toContain("'복제'");   // 첫 칸은 지난 세트 복제 (사장님이 직접), 그다음 바꿀 칸
@@ -323,17 +323,29 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "광고 관리자 열기" }));
     await waitFor(() => expect(send).toHaveBeenCalled());
     const msg = send.mock.calls[0]![1] as { steps: { entry: { id: string } }[] };
-    expect(msg.steps.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.ad.media", "next.keep_set", "meta.money_check", "meta.publish"]);
+    expect(msg.steps.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.ad.media", "next.keep_set", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.publish"]);
   });
 
   it("the '그대로' set gets the same amount and dates (owner sets it, then the money check reads that set too)", () => {
     const s = reduce({ ...initialState(), step: "plan", plan, settings: last }, go);
     const { send } = nextTestSteps(GUIDE, s.settings, "meta.ad.media");
     const keep = send.find((x) => x.entry.id === "next.keep_set")!;
-    expect(keep.entry.auto).toBe("owner");
+    expect(keep.entry.auto).toBe("otherSet");   // 뭉치가 '그대로' 세트 줄을 눌러 옮겨 간다 (2026-12-02 사용자)
     expect(keep.value).toBe("5,400원 · 2026-11-27 ~ 2026-11-30");
     expect(send[0]!.entry.auto).toBe("owner");   // 복제는 사장님이 직접
     expect(send.at(-2)!.value).toBe("5,400원");   // 두 번째 돈 확인도 같은 금액
+  });
+
+  it("바꿀 칸이 총예산이면 '그대로' 세트는 지난번 금액, 날짜만 같게 — 두 세트가 그 칸 하나만 다르다 (2026-12-02 사용자)", () => {
+    const before = [{ fieldId: "meta.adset.lifetime_budget", label: "총예산", value: "3,000원" }, { fieldId: "meta.adset.start_date", label: "시작", value: "2026-11-17" }, { fieldId: "meta.adset.end_date", label: "종료", value: "2026-11-20" }];
+    const now = [{ ...before[0]!, value: "6,000원" }, { ...before[1]!, value: "2026-12-03" }, { ...before[2]!, value: "2026-12-06" }];
+    const { send } = nextTestSteps(GUIDE, now, "meta.adset.lifetime_budget", before);
+    const at = send.findIndex((x) => x.entry.id === "next.keep_set");
+    const keepSide = send.slice(at + 1, -1).map((x) => [x.entry.id, x.value]);
+    expect(keepSide).toEqual([["meta.adset.lifetime_budget", "3,000원"], ["meta.adset.start_date", "2026-12-03"], ["meta.adset.end_date", "2026-12-06"], ["meta.money_check", "3,000원"]]);
+    expect(send.slice(0, at).find((x) => x.entry.id === "meta.adset.lifetime_budget")!.value).toBe("6,000원");   // 바꾼 세트는 새 금액
+    // 다른 칸을 바꾸는 테스트면 '그대로' 세트도 같은 금액
+    expect(nextTestSteps(GUIDE, now, "meta.ad.media", before).send.at(-2)!.value).toBe("6,000원");
   });
 
   it("다음 테스트 세팅 중엔 '← 결과 화면으로 돌아가기'로 지난 세팅·결과 화면으로 돌아갈 수 있다", () => {
@@ -354,8 +366,9 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
   // 화면 순서대로 (캠페인 → 세트 → 광고): 세트 칸은 돈 확인 앞, 광고 칸은 돈 확인 뒤라 화면을 덜 오간다 (12/1 '뭉치가 헤매')
   it("a field only in the edit guide (노출 위치) is put before the publish check", () => {
     const steps = nextTestSteps(GUIDE, settings, "meta.adset.placements");
-    expect(steps.send.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.adset.placements", "meta.money_check", "next.keep_set", "meta.money_check", "meta.publish"]);
-    expect(steps.all.at(-4)!.entry.id).toBe("meta.adset.placements");
+    expect(steps.send.map((x) => x.entry.id)).toEqual(["next.duplicate", "meta.campaign.budget_strategy", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.adset.placements", "meta.money_check", "next.keep_set", "meta.adset.lifetime_budget", "meta.adset.start_date", "meta.adset.end_date", "meta.money_check", "meta.publish"]);
+    const ids = steps.all.map((x) => x.entry.id);
+    expect(ids.indexOf("meta.adset.placements")).toBeLessThan(ids.indexOf("next.keep_set"));   // 수정 안내의 칸도 '그대로' 세트·게시 앞에
   });
 });
 

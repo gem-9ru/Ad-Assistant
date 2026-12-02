@@ -251,6 +251,27 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     expect(g.view().index).toBe(2);
   });
 
+  it("뭉치를 다시 불러도(새 runner) 이미 확인한 세트를 '그대로' 세트로 통과시키지 않는다 (2026-12-02)", async () => {
+    lifetime({ amount: "30,000", end: "2026년 12월 26일" });
+    sessionStorage.clear();
+    history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=111");
+    const money = { entry: { id: "meta.money_check", mode: "create", page: { urlIncludes: "" }, find: [{ heading: "예산 및 일정" }], say: "돈 확인",
+      done: "manual", fallback: { image: "", text: "" }, auto: "moneyCheck", level: "adset" }, value: "3만 원" } as GuideStepItem;
+    const steps = [money, { ...money }, { ...money, entry: { ...money.entry, id: "end", find: [{ aria: "없음" }] } }];
+    const settle = () => new Promise((r) => setTimeout(r, 500));
+    const first = new Guide(document, steps, 0, () => {}, 0);
+    first.remember("k");
+    first.apply(); await settle(); await settle();
+    expect(first.view().index).toBe(1);   // 111 통과
+    first.kill();
+    const again = new Guide(document, steps, 1, () => {}, 0);   // '어시스턴트 다시 부르기'
+    again.remember("k");
+    again.apply(); await settle(); await settle();
+    expect(again.view().index).toBe(1);   // 같은 111 → 멈춤
+    expect(again.view().text).toMatch(/아까 확인했어요/);
+    sessionStorage.clear();
+  });
+
   it("사본을 1개만 만들어도: 열 세트를 왼쪽 목록 이름으로 짚고, 그 세트를 열면 [다 했어요] 없이 다시 확인한다 (2026-12-02 실제 화면)", async () => {
     lifetime({ amount: "30,000", end: "2026년 12월 26일" });
     // 실제 왼쪽 목록: 바꾼 세트(사본) + 지난 세트 (줄 글자에 '복제'·'작업 메뉴' 아이콘 글이 붙어 있다)

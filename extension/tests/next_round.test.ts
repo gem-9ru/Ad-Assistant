@@ -153,3 +153,28 @@ describe("게시 칸은 '동의하고 게시'가 있는 광고 화면으로 간�
     expect(seen).toEqual([]);   // 아직 '게시했어요'로 넘기지 않음
   });
 });
+
+describe("'그대로' 세트로 뭉치가 옮겨 가서 금액·날짜를 맞춘다 (2026-12-02 사용자)", () => {
+  it("clicks the other set's row, moves on when that set is open, and never picks the set already checked", () => {
+    tree();
+    go("adsets", "S1", "A1");   // 바꾼 세트(사본1)에서 돈 확인까지 끝남
+    const keep = GUIDE.find((e) => e.id === "next.keep_set")!;
+    const seen: number[] = [];
+    const g = new Guide(document, [{ entry: keep }, step("meta.adset.lifetime_budget", [{ heading: "예산 및 일정" }], { level: "adset" })], 0, (i) => seen.push(i), 0);
+    g.skipSurvey();
+    expect(g.view().card?.title).toBe("'그대로' 세트로 옮겨 갈게요");
+    expect(["S0", "S2"]).toContain(g.view().target?.dataset.id);   // 지금 열린 S1이 아닌 세트 줄
+    g.apply();   // 뭉치가 그 줄을 누른다
+    g.tick();
+    expect(new URLSearchParams(location.search).get("selected_adset_ids")).not.toBe("S1");
+    expect(seen).toEqual([1]);   // 다른 세트가 열려 다음 칸(그 세트의 총예산)으로
+  });
+
+  it("with no other set in the list, shows the instruction instead of '찾는 중'", () => {
+    document.body.innerHTML = `<div role="grid"><div role="row"><div role="rowheader" aria-label="광고 세트" data-id="S1">사본</div></div></div>`;
+    go("adsets", "S1", "A1");
+    const keep = GUIDE.find((e) => e.id === "next.keep_set")!;
+    const g = new Guide(document, [{ entry: keep }], 0, () => {}, 0);
+    expect(g.view().text).toBe("왼쪽 목록에서 바꾼 세트 말고 다른 세트를 눌러 주세요");
+  });
+});
