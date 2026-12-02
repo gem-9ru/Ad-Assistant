@@ -32,7 +32,6 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
   const at = (b: number) => (b <= mid ? ((b - lo) / (mid - lo || 1)) * 50 : 50 + ((b - mid) / (hi - mid || 1)) * 50);
   const row = rows.find((x) => x.budget === budget);
   const idx = Math.max(0, rows.findIndex((x) => x.budget === budget));
-  const lowEnd = Math.max(lo, ...rows.filter((x) => x.below_daily_min).map((x) => x.budget));   // 빗금: 하루 금액이 메타 최소보다 적은 금액까지
   const tested = Math.max(lo, ...rows.filter((x) => x.daily_tried).map((x) => x.budget));       // 써 본 범위 (하루 최대 × 기간)
   // 추천 = 서버 금액(per_set) 이상이면서 고른 기간에 하루 최소를 넘는 가장 작은 칸 (7일이면 더 커진다). 범위 밖이면 끝 칸
   const start = rows.find((x) => x.budget >= perSet && !x.below_daily_min)?.budget ?? rows[rows.length - 1]?.budget ?? perSet;
@@ -47,6 +46,13 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
   const [drag, setDrag] = useState<number | null>(null);
   const dragging = useRef(false);
   const shown = drag !== null ? drag / 10 : at(budget);
+  // 예산 위험 구간 (2026-12-02 수정안): 기준은 서버 결과표 그대로 — ■ 하루 최소 미만(below_daily_min), ▲ 두 세트 합쳐 클릭 30번이 모일 가능성 80% 미만(hard, rules.yaml judge_min),
+  // ● 써 본 적 없는 금액(daily_tried 아님), ▲ 반복 노출(rules.yaml many_from 위)
+  const minOk = rows.find((x) => !x.below_daily_min)?.budget ?? hi;        // 이 금액부터 하루 최소를 넘는다
+  const judgeOk = rows.find((x) => !x.hard)?.budget ?? hi;                // 이 금액부터 판정할 만큼 모인다
+  const zoneOf = (x?: GridRow): Zone => (!x ? "ok" : x.below_daily_min ? "min" : x.hard ? "few" : x.budget > manyFrom ? "repeat" : !x.daily_tried ? "guess" : "ok");
+  const zone = zoneOf(row);
+  const daily = won(Math.round(budget / days / 10) * 10);
   const pick = (i: number) => { const x = rows[Math.min(rows.length - 1, Math.max(0, i))]; if (x) { setBudget(x.budget); setTouched(true); } };
   const nearest = (pos: number) => rows.reduce((best, x, i) => (Math.abs(at(x.budget) - pos) < Math.abs(at(rows[best]!.budget) - pos) ? i : best), 0);
   const bt = r.backtest;
@@ -54,6 +60,10 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
   // 옆 광고 어시스턴트(확장 프로그램 패널)로 보낸다. 패널이 안 열려 있을 때를 위해 코드도 복사해 둔다.
   // 보낸 결과는 버튼 아래에 남긴다 (코드는 패널이 안 열려 있을 때 꼭 필요해서 잠깐 뜨는 알림에만 두지 않음)
   const [sent, setSent] = useState<{ budget: number; copied: boolean } | null>(null);
+  // ■·▲ 금액이면 '알고 보낼게요'를 체크해야 보낸다 (2026-12-02 수정안). 금액·기간을 바꾸면 다시 체크
+  const [ack, setAck] = useState("");
+  const risky = zone === "min" || zone === "few" || zone === "repeat";
+  const ackKey = `${budget}·${days}`;
   function send() {
     onSend?.(budget, days);
     navigator.clipboard.writeText(r.code).then(() => setSent({ budget, copied: true }), () => setSent({ budget, copied: false }));
@@ -91,17 +101,21 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
             <span aria-hidden="true" className="absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-l-badge bg-line" style={{ width: `${at(tested)}%` }} />
             <span aria-hidden="true" className="rail-guess absolute top-1/2 right-0 h-3 -translate-y-1/2 rounded-r-badge" style={{ left: `${at(tested)}%` }} />
             <span aria-hidden="true" className="absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-badge bg-linear-90 from-accent-line to-accent" style={{ width: `${shown}%` }} />
-            <span aria-hidden="true" className="hatch-warn absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-l-badge opacity-90" style={{ width: `${at(lowEnd)}%` }} />
-            {tested < hi && <>
-              <span aria-hidden="true" className="absolute top-0 h-full border-l-2 border-belly-strong" style={{ left: `${at(tested)}%` }} />
-              <span aria-hidden="true" className="absolute -top-6 ml-1.5 whitespace-nowrap text-small font-bold text-belly-ink max-sm:hidden" style={{ left: `${at(tested)}%` }}>
-                ← 써 본 범위 · 여기부터 <span className="rounded-badge border-[1.5px] border-dashed border-disabled-line bg-hold-bg px-1.5 text-hold">가설</span> →
-              </span>
+            {/* 기준선 (수정안): ■ 하루 최소(빨간 실선) · ▲ 판정(주황 점선) · 써 본 범위(배 색) · ▲ 반복 노출(주황 점점선). 뜻은 아래 구간 설명 */}
+            <span aria-hidden="true" className="hatch-block absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-l-badge" style={{ width: `${at(minOk)}%` }} />
+            {judgeOk > minOk && <span aria-hidden="true" className="hatch-warn absolute top-1/2 h-3 -translate-y-1/2" style={{ left: `${at(minOk)}%`, width: `${at(judgeOk) - at(minOk)}%` }} />}
+            {manyFrom < hi && <span aria-hidden="true" className="rail-repeat absolute top-1/2 right-0 h-3 -translate-y-1/2 rounded-r-badge" style={{ left: `${at(manyFrom)}%` }} />}
+            <span aria-hidden="true" className="absolute -top-1.5 -bottom-1.5 border-l-2 border-block" style={{ left: `${at(minOk)}%` }} />
+            {judgeOk > minOk && <span aria-hidden="true" className="absolute -top-1.5 -bottom-1.5 border-l-2 border-dashed border-warn-mark" style={{ left: `${at(judgeOk)}%` }} />}
+            {tested < hi && <span aria-hidden="true" className="absolute top-0 h-full border-l-2 border-belly-strong" style={{ left: `${at(tested)}%` }} />}
+            {manyFrom < hi && <>
+              <span aria-hidden="true" className="absolute -top-1.5 -bottom-1.5 border-l-2 border-dotted border-warn-mark" style={{ left: `${at(manyFrom)}%` }} />
+              <span aria-hidden="true" className="absolute -top-6 -translate-x-1/2 whitespace-nowrap rounded-badge bg-warn-bg px-1.5 text-small font-bold text-warn" style={{ left: `${at(manyFrom)}%` }}>▲ 반복 노출</span>
             </>}
             <span aria-hidden="true" className="absolute -bottom-6 -translate-x-1/2 rounded-badge bg-belly px-2 text-small font-bold text-belly-ink" style={{ left: `${at(start)}%` }}>추천</span>
-            <span aria-hidden="true" className={`absolute -top-11 whitespace-nowrap rounded-button bg-accent px-2.5 py-0.5 text-label font-extrabold text-on-accent ${edge(shown)}`} style={{ left: `${shown}%` }}>{plain(budget)}</span>
+            <span aria-hidden="true" className={`absolute -top-11 whitespace-nowrap rounded-button px-2.5 py-0.5 text-label font-extrabold text-on-accent ${ZONE[zone].bubble} ${edge(shown)}`} style={{ left: `${shown}%` }}>{ZONE[zone].mark}{plain(budget)}</span>
             {/* 길이 두 구간이라 위치(0~1000)로 움직이고 가장 가까운 금액에 붙는다. 화살표 키는 한 칸씩 */}
-            <input type="range" className="budget-range relative" min={0} max={1000} step={1} value={drag ?? Math.round(at(budget) * 10)}
+            <input type="range" className="budget-range relative" min={0} max={1000} step={1} value={drag ?? Math.round(at(budget) * 10)} style={{ ["--knob-color" as string]: ZONE[zone].knob }}
               onPointerDown={() => { dragging.current = true; }}
               onPointerUp={() => { dragging.current = false; setDrag(null); }}
               onPointerCancel={() => { dragging.current = false; setDrag(null); }}
@@ -127,6 +141,16 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
           ))}
         </p>}
         {grid && <p className="text-caption text-soft">{(mid / 10000).toLocaleString()}만 원까지는 1,000원씩, 그 위는 5,000원씩 움직여요</p>}
+        {grid && (
+          // 구간 설명 (수정안): 금액은 고른 기간(4일·7일)에 맞춰 서버 결과표에서
+          <ul aria-label="구간 설명" className="flex flex-col gap-1 rounded-soft bg-sunk px-3 py-2.5 text-caption text-soft">
+            <li><span aria-hidden="true" className="hatch-block mr-1.5 inline-block h-2 w-5 rounded-badge align-middle" /><b className="text-block-ink">■</b> {plain(minOk)} 미만 · 안 나갈 수 있음</li>
+            {judgeOk > minOk && <li><span aria-hidden="true" className="hatch-warn mr-1.5 inline-block h-2 w-5 rounded-badge align-middle" /><b className="text-warn">▲</b> {plain(judgeOk)} 미만 · 판정하기엔 적음</li>}
+            <li><span aria-hidden="true" className="mr-1.5 inline-block h-2 w-5 rounded-badge bg-linear-90 from-accent-line to-accent align-middle" />✓ {plain(tested)}까지 · 써 본 범위</li>
+            {tested < hi && <li><span aria-hidden="true" className="rail-guess mr-1.5 inline-block h-2 w-5 rounded-badge align-middle" />● 그 위 · 가설</li>}
+            {manyFrom < hi && <li><span aria-hidden="true" className="rail-repeat mr-1.5 inline-block h-2 w-5 rounded-badge align-middle" /><b className="text-warn">▲</b> {plain(manyFrom)} 넘으면 · 반복 노출</li>}
+          </ul>
+        )}
         <div className="flex flex-wrap items-center gap-2 pt-2">
           <div role="radiogroup" aria-label="기간" className="flex gap-1.5">
             {[4, 7].map((d) => (
@@ -144,17 +168,26 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
               <span className="text-soft">(적게 {Math.round(row.visits.lo)}명 ~ 많이 {Math.round(row.visits.hi)}명)</span>
               {!row.daily_tried && <span className="rounded-badge border-[1.5px] border-dashed border-disabled-line bg-hold-bg px-2 text-caption font-bold text-hold">가설</span>}</p>
             <p className="text-caption text-soft">지금 세팅({who})으로 계산 · 10번 중 8번은 이 안에 들어요{c.what ? ` · ${c.what} 효과는 아직 재 본 적 없어요` : ""}</p>
-            {row.below_daily_min && (
-              <p role="status" className="flex items-start gap-2 rounded-soft border-[1.5px] border-warn-line bg-warn-bg px-4 py-2.5 text-label text-warn">
-                <AlertMark level="warn" />
-                <span>하루 {won(Math.round(budget / days / 10) * 10)}은 메타 하루 최소(약 {won(row.daily_min)})보다 적어요 → 광고가 안 나갈 수 있어요. 기간을 줄이거나 총예산을 늘려 주세요.</span>
-              </p>
-            )}
-            {budget > manyFrom && (
-              <p className="flex items-start gap-2 text-label font-bold">
-                <AlertMark level="info" /><span>금액이 커지면 같은 사람에게 여러 번 보여서, 방문자가 금액만큼 늘지 않을 수 있어요</span>
-              </p>
-            )}
+            {/* 지금 구간 한 줄 (수정안: ■ 빨강 · ▲ 주황 · ● 참고 · ✓ 괜찮아요) */}
+            <p role="status" className={`flex items-start gap-2 rounded-soft border-[1.5px] px-4 py-2.5 text-label ${ZONE[zone].box}`}>
+              <span aria-hidden="true" className="font-bold">{ZONE[zone].sign}</span>
+              <span><b>{ZONE[zone].title}</b> {zoneLine(zone, { daily, dailyMin: won(row.daily_min ?? 0), minOk: plain(minOk), judgeOk: plain(judgeOk), judge: Math.round(row.judge * 100), days })}</span>
+            </p>
+            {/* 금액 점검 4줄 (수정안): 걸리는 줄만 강조 */}
+            <ul aria-label="금액 점검" className="flex flex-col gap-1.5 border-t border-dashed border-line pt-3 text-label">
+              <li className="text-caption font-bold text-soft">금액 점검</li>
+              {([
+                [!row.below_daily_min, "■", "text-block-ink bg-block-bg", `하루 최소 넘김 (하루 ${daily} / 최소 ${won(row.daily_min ?? 0)})`, `하루 최소보다 적음 (하루 ${daily} / 최소 ${won(row.daily_min ?? 0)})`],
+                [!row.hard, "▲", "text-warn bg-warn-bg", `판정할 만큼 모일 듯 (두 세트 클릭 30번 가능성 ${Math.round(row.judge * 100)}%)`, `판정하기엔 적음 (두 세트 클릭 30번 가능성 ${Math.round(row.judge * 100)}%)`],
+                [row.daily_tried, "●", "text-accent-ink bg-accent-faint", "써 본 금액 범위 안", "써 본 적 없는 금액 → 가설"],
+                [budget <= manyFrom, "▲", "text-warn bg-warn-bg", "반복 노출 걱정 없는 금액", `${plain(manyFrom)} 넘음 → 반복 노출 주의`],
+              ] as const).map(([pass, sign, on, ok, bad], i) => (
+                <li key={i} className={`flex items-center gap-2 rounded-soft px-2.5 py-1.5 ${pass ? "bg-sunk" : `${on} font-bold`}`}>
+                  <span aria-hidden="true" className={`w-5 text-center font-bold ${pass ? "text-ok" : ""}`}>{pass ? "✓" : sign}</span>
+                  <span className="sr-only">{pass ? "괜찮음" : "주의"}</span>{pass ? ok : bad}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
         <Folds label="이 숫자는 어떻게 나왔나요?">
@@ -207,13 +240,32 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
         </Fold>
       </Folds>
 
+      {row && (
+        // 보내기 전 확인 (수정안): 지금 고른 금액을 다시 보여 주고, 위험 구간이면 이유 한 줄 + 체크
+        <section aria-label="보내기 전 확인" className={`flex flex-col gap-2 rounded-card border-2 px-5 py-4 print:hidden ${zone === "min" ? "border-block-line bg-block-bg" : risky ? "border-warn-line bg-warn-bg" : "border-accent-line bg-accent-faint"}`}>
+          <p className="text-body font-extrabold">이 금액으로 보낼까요?</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-label">
+            <dt className="text-soft">세트당</dt><dd className="font-extrabold">{plain(budget)} · {days}일 (하루 약 {daily})</dd>
+            <dt className="text-soft">두 세트 합계</dt><dd className="font-extrabold">{plain(budget * 2)}</dd>
+            <dt className="text-soft">예상 방문자</dt><dd className="font-extrabold">세트당 보통 {Math.round(row.visits.median)}명 ({Math.round(row.visits.lo)}~{Math.round(row.visits.hi)}명)</dd>
+          </dl>
+          {zone !== "ok" && <p className={`text-label ${ZONE[zone].box.split(" ").pop()}`}>{ZONE[zone].sign} {ZONE[zone].title} · {zoneLine(zone, { daily, dailyMin: won(row.daily_min ?? 0), minOk: plain(minOk), judgeOk: plain(judgeOk), judge: Math.round(row.judge * 100), days })}</p>}
+          {risky && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-label font-bold">
+              <input type="checkbox" className="size-5 accent-(--tone-accent)" checked={ack === ackKey} onChange={(e) => setAck(e.target.checked ? ackKey : "")} />
+              위 내용을 알고 이 금액으로 보낼게요
+            </label>
+          )}
+        </section>
+      )}
+
       <div className="flex flex-wrap items-center gap-3.5 print:hidden">
         {onBack && <Ghost onClick={onBack}>◀ 왜 그런지</Ghost>}
         <span className="text-label text-soft">
           <button type="button" onClick={download} className="min-h-11 underline hover:text-ink">계획 파일</button> · <button type="button" onClick={() => window.print()} className="min-h-11 underline hover:text-ink">PDF 받기</button>
         </span>
         <span className="ml-auto flex items-center gap-3.5">
-          <BigButton onClick={send}>확장 프로그램으로 보내기 →</BigButton>
+          <BigButton onClick={send} disabled={!row || (risky && ack !== ackKey)}>{risky ? "그래도 이 금액으로 보내기 →" : `${plain(budget)} · ${days}일로 보내기 →`}</BigButton>
           <Mungchi pose="run" className="w-20 max-sm:hidden" />
         </span>
       </div>
@@ -264,4 +316,23 @@ function useGrid(r: Result, days: number) {
   if (got[days]) last.current = got[days];
   const g = got[days] ?? last.current;
   return { grid: g?.rows ?? null, error, mid: g?.mid ?? 30000, manyFrom: g?.many_from ?? 50000 };
+}
+
+type Zone = "min" | "few" | "repeat" | "guess" | "ok";
+/** 구간별 모양 (토큰만): 손잡이 고리·금액 말풍선·안내 상자. 주황 말풍선 글자는 어두운 warn 바탕(대비 8.4:1) — 밝은 주황(warn-mark) 위 흰 글자는 3.1:1이라 고리·선에만 */
+const ZONE: Record<Zone, { mark: string; sign: string; title: string; bubble: string; knob: string; box: string }> = {
+  min: { mark: "■ ", sign: "■", title: "광고가 안 나갈 수 있어요", bubble: "bg-block", knob: "var(--tone-block)", box: "border-block-line bg-block-bg text-block-ink" },
+  few: { mark: "▲ ", sign: "▲", title: "결론이 '아직 몰라요'로 끝날 수 있어요", bubble: "bg-warn", knob: "var(--tone-warn-mark)", box: "border-warn-line bg-warn-bg text-warn" },
+  repeat: { mark: "▲ ", sign: "▲", title: "반복 노출 주의 · 가설", bubble: "bg-warn", knob: "var(--tone-warn-mark)", box: "border-warn-line bg-warn-bg text-warn" },
+  guess: { mark: "", sign: "●", title: "가설", bubble: "bg-accent", knob: "var(--tone-accent)", box: "border-info-line bg-info-bg text-info-ink" },
+  ok: { mark: "", sign: "✓", title: "괜찮아요", bubble: "bg-accent", knob: "var(--tone-accent)", box: "border-ok-line bg-ok-bg text-ok-ink" },
+};
+
+/** 구간 한 줄의 설명 (이유 → 할 일) */
+function zoneLine(z: Zone, v: { daily: string; dailyMin: string; minOk: string; judgeOk: string; judge: number; days: number }): string {
+  if (z === "min") return `하루 ${v.daily}은 메타 하루 최소(약 ${v.dailyMin})보다 적어요. ${v.days === 7 ? "기간을 4일로 줄이거나 " : ""}세트당 ${v.minOk} 이상으로 올려 주세요.`;
+  if (z === "few") return `두 세트 합쳐 클릭 30번이 모일 가능성이 ${v.judge}%예요. 세트당 ${v.judgeOk} 이상이면 판단할 만큼 모일 가능성이 커요.`;
+  if (z === "repeat") return "같은 사람에게 여러 번 보여서, 방문자가 금액만큼 늘지 않을 수 있어요.";
+  if (z === "guess") return `하루 ${v.daily}은 아직 써 본 적 없어요. 숫자는 참고만 해 주세요.`;
+  return "하루 최소를 넘고, 써 본 범위 안이에요.";
 }

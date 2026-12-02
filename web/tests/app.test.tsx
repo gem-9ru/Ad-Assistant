@@ -368,7 +368,7 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getAllByText("가설").length).toBeGreaterThan(0);   // 하루 3,000원 > 써 본 최대 2,643원
     key(s, "End");
     expect(s.getAttribute("aria-valuetext")).toBe("100,000원");
-    expect(screen.getByText("금액이 커지면 같은 사람에게 여러 번 보여서, 방문자가 금액만큼 늘지 않을 수 있어요")).toBeTruthy();
+    expect(screen.getByText("반복 노출 주의 · 가설").closest("p")!.textContent).toContain("같은 사람에게 여러 번 보여서, 방문자가 금액만큼 늘지 않을 수 있어요");   // ▲ 반복 노출 구간 (rules.yaml many_from)
     key(s, "ArrowLeft");
     expect(s.getAttribute("aria-valuetext")).toBe("95,000원");   // 3만 원 위는 5,000원씩
     expect(f.mock.calls.filter(([u]) => String(u).includes("/simulate/grid")).length).toBe(1);   // 결과표는 기간마다 한 번
@@ -396,11 +396,12 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     await prep();
     const s = await slider();
     key(s, "ArrowLeft");   // 5,000원
-    expect(screen.getByText(/하루 1,250원은 메타 하루 최소\(약 1,336원\)보다 적어요 → 광고가 안 나갈 수 있어요\. 기간을 줄이거나 총예산을 늘려 주세요/)).toBeTruthy();
+    expect(screen.getAllByText(/하루 1,250원은 메타 하루 최소\(약 1,336원\)보다 적어요\. 세트당 [\d,]+원 이상으로 올려 주세요/).length).toBe(2);   // 슬라이더 아래 + 보내기 전 확인   // ■ 구간 한 줄 (이유 → 할 일)
     key(s, "ArrowRight");   // 6,000원 → 4일이면 괜찮음
-    expect(screen.queryByText(/하루 최소/)).toBeNull();
+    expect(screen.queryByText(/메타 하루 최소.*보다 적어요/)).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "7일" }));
-    expect(await screen.findByText(/하루 860원은 메타 하루 최소/)).toBeTruthy();   // 사장님이 고른 금액은 그대로
+    expect((await screen.findAllByText(/하루 860원은 메타 하루 최소/)).length).toBeGreaterThan(0);   // 사장님이 고른 금액은 그대로
+    expect(screen.getAllByText(/기간을 4일로 줄이거나/).length).toBeGreaterThan(0);   // 7일이면 기간 줄이기도 할 일로
   });
 
   it("untouched slider follows the recommendation: 7일 moves it to the smallest amount over the daily minimum; checklist says 7일", async () => {
@@ -414,13 +415,52 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getByText("7일 동안 그대로 두기")).toBeTruthy();
   });
 
+  it("budget risk zones (2026-12-02 수정안): rail lines, legend, bubble colour/mark, one zone line and the 4 checks follow the server table", async () => {
+    await prep();
+    const s = await slider();
+    const legend = screen.getByRole("list", { name: "구간 설명" });
+    expect(legend.textContent).toMatch(/■ [\d,]+원 미만 · 안 나갈 수 있음/);
+    expect(legend.textContent).toMatch(/50,000원 넘으면 · 반복 노출/);   // rules.yaml many_from
+    const checks = () => within(screen.getByRole("list", { name: "금액 점검" })).getAllByRole("listitem").slice(1).map((li) => li.textContent);
+    expect(checks()).toHaveLength(4);
+    key(s, "Home");   // 3,000원: 하루 최소 미만
+    const bubble = screen.getByText(/3,000원$/, { selector: "span.absolute" });
+    expect(bubble.textContent).toBe("■ 3,000원");
+    expect(bubble.className).toContain("bg-block");
+    expect(s.style.getPropertyValue("--knob-color")).toBe("var(--tone-block)");
+    expect(screen.getByText("광고가 안 나갈 수 있어요").closest("p")!.className).toContain("bg-block-bg");
+    expect(checks()[0]).toMatch(/^■주의하루 최소보다 적음/);
+    key(s, "End");   // 100,000원: 반복 노출
+    expect(screen.getByText(/100,000원$/, { selector: "span.absolute" }).textContent).toBe("▲ 100,000원");
+    expect(checks()[0]).toMatch(/^✓괜찮음하루 최소 넘김/);
+    expect(checks()[3]).toMatch(/50,000원 넘음 → 반복 노출 주의/);
+  });
+
+  it("보내기 전 확인 (2026-12-02 수정안): amount on the button, summary box, and risky amounts need '알고 보낼게요' (reset when the amount changes)", async () => {
+    await prep();
+    const s = await slider();
+    const box = () => screen.getByRole("region", { name: "보내기 전 확인" });
+    expect(box().textContent).toContain("세트당6,000원 · 4일 (하루 약 1,500원)");
+    expect(box().textContent).toContain("두 세트 합계12,000원");
+    expect(box().textContent).toMatch(/예상 방문자세트당 보통 16명/);
+    expect((screen.getByRole("button", { name: "6,000원 · 4일로 보내기 →" }) as HTMLButtonElement).disabled).toBe(false);
+    key(s, "ArrowLeft");   // 5,000원: ■ 하루 최소 미만
+    const go = screen.getByRole("button", { name: "그래도 이 금액으로 보내기 →" }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    expect(box().className).toContain("bg-block-bg");
+    fireEvent.click(within(box()).getByRole("checkbox", { name: "위 내용을 알고 이 금액으로 보낼게요" }));
+    expect(go.disabled).toBe(false);
+    key(s, "ArrowLeft");   // 금액을 또 바꾸면 다시 체크
+    expect((screen.getByRole("button", { name: "그래도 이 금액으로 보내기 →" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("the price bubble stays inside the card at both ends", async () => {
     await prep();
     const s = await slider();
     key(s, "Home");
-    expect(screen.getByText("3,000원", { selector: "span.absolute" }).className).toMatch(/translate-x-\[0\.75rem\]/);
+    expect(screen.getByText(/3,000원$/, { selector: "span.absolute" }).className).toMatch(/translate-x-\[0\.75rem\]/);
     key(s, "End");
-    expect(screen.getByText("100,000원", { selector: "span.absolute" }).className).toMatch(/calc\(100%-0\.75rem\)/);
+    expect(screen.getByText(/100,000원$/, { selector: "span.absolute" }).className).toMatch(/calc\(100%-0\.75rem\)/);
   });
 
   it("🔎 inside the budget box compares 2x and 4x of the picked amount with solid/dotted lines, from the result table (no extra server calls)", async () => {
@@ -429,7 +469,7 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getByText("금액 2배·4배 비교 · 실선/점선 뜻 · 계산 방법")).toBeTruthy();
     open("이 숫자는 어떻게 나왔나요?");
     expect(await screen.findByRole("heading", { name: "금액을 2배·4배로 하면" })).toBeTruthy();
-    expect(await screen.findByText("12,000원")).toBeTruthy();
+    expect((await screen.findAllByText("12,000원")).length).toBeGreaterThan(0);   // 확인 상자 '두 세트 합계'에도 12,000원
     expect(screen.getByText(/실선 = 써 본 금액 · 점선 = 써 본 적 없는 금액/)).toBeTruthy();
     expect(screen.getAllByText("이 숫자는 어떻게 나왔나요?").length).toBe(1);
     expect(screen.getByText("보통 16명 (적게 11명 ~ 많이 22명)")).toBeTruthy();   // 6,000원 · 써 본 금액 (하루 1,500원)
@@ -456,7 +496,7 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(document.body.textContent).not.toMatch(/ALT-/);
     key(await slider(), "ArrowRight", 4);
     vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.resolve() } });
-    fireEvent.click(screen.getByRole("button", { name: "확장 프로그램으로 보내기 →" }));
+    fireEvent.click(screen.getByRole("button", { name: /일로 보내기 →$/ }));
     expect(await screen.findByText(/오른쪽 광고 어시스턴트 패널로 보냈어요/)).toBeTruthy();
     expect(new URLSearchParams(window.location.hash.slice(1)).get("budget")).toBe("10000");
     expect((await screen.findByText(/패널로 보냈어요 · 세트당 10,000원 · 코드/)).textContent).toContain(oven.code);

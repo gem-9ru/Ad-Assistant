@@ -122,7 +122,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     const { rerender } = render(<AnalysisAssistant tab={tab} dispatch={dispatch} />);
     // 받는 동안: 방금 누른 [보내기]를 또 누르라고 하지 않는다
     expect(screen.getByText(/받는 중이에요/)).toBeTruthy();
-    expect(screen.queryByText(/\[확장 프로그램으로 보내기 →\]를 눌러요/)).toBeNull();
+    expect(screen.queryByText(/일로 보내기 →\]를 눌러요/)).toBeNull();
     give();
     await waitFor(() => expect(dispatch).toHaveBeenCalledWith({ type: "planLoaded", plan, sent: "123" }));
     // 받은 뒤(App이 planSent·plan을 넘김): '받았어요' 카드 + 광고 관리자로 가는 버튼 하나
