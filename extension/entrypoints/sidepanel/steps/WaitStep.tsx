@@ -1,5 +1,7 @@
 import type { FlowEvent, FlowState } from "../../../lib/flow";
-import { Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
+import { stepsFor } from "../../../lib/guide";
+import { GUIDE } from "../../../lib/guideList";
+import { BACK_BUTTON, Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
 
 /** 종료일 다음 날 → '12월 7일' */
 function nextDay(iso: string): string {
@@ -21,6 +23,10 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
   const budget = state.settings.find((x) => x.fieldId === "meta.adset.lifetime_budget")?.value;
   return (
     <section className="flex flex-col gap-5">
+      {running && state.settings.length > 0 && (
+        // 게시를 안 했는데 넘어왔을 때 (뭉치 [다음 칸]을 게시 칸에서 누름 등): 게시 칸으로 돌아간다
+        <button type="button" onClick={() => dispatch({ type: "backToGuide", index: Math.max(0, stepsFor("create", GUIDE, state.settings, []).length - 1) })} className={BACK_BUTTON}>← 아직 게시 안 했어요 · 안내로 돌아가기</button>
+      )}
       <Coach>
         {!running && end ? "광고가 끝났어요. 결과 파일을 받아 분석해 볼 차례예요 → 아래 [결과 분석하기]를 눌러 주세요." : <>
         {later && `광고는 ${m}월 ${d}일에 시작해요. `}
