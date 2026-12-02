@@ -455,6 +455,7 @@ export class Guide {
     }
     const ownerDone = this.waiting === "owner";   // [다 했어요]: 사장님이 직접 맞췄다 → 다시 하지 않고 다음 칸
     this.waiting = undefined;
+    if (this.languageOk && item?.entry.publish && !el && this.ensureLevel()) return;   // 아직 게시 버튼이 없는 화면 → 광고 화면으로 (게시로 치지 않음)
     if (this.languageOk && item?.entry.publish) return this.advance();   // [게시했어요]: 사장님이 직접 게시했다 → 다음 (게시 버튼은 누르지 않음)
     if (this.languageOk && item?.entry.stages) {
       if (!el && this.ensureLevel()) return;
@@ -638,6 +639,9 @@ export class Guide {
     if (this.dead) return;
     this.moveTo(this.index + 1);
     this.seek();
+    // 게시 칸: '동의하고 게시'는 광고 화면에만 있다 (앞 칸 돈 확인은 광고 세트 화면) → 왼쪽 목록 '광고' 줄로 옮겨 그 버튼을 짚는다.
+    // 메타의 [다음]은 누르지 않는다: 광고 화면에선 같은 자리에 [동의하고 게시]가 온다 (2026-12-02 실제 화면)
+    if (this.steps[this.index]?.entry.publish && !this.target) this.ensureLevel();
   }
 
   /** 다른 칸으로: 칸마다 새로 세는 값(스크롤·기다림·누른 횟수·하위 단계)을 모두 비운다 */
