@@ -108,7 +108,7 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
 
   if (!code && tab.miss) {
     // 올린 파일에 열이 빠짐 (분석 페이지 오류 카드와 같은 이름): 아래 차단 화면과 같은 모양
-    return <FixFirst text={`이 파일엔 열 ${tab.miss.length}개가 없어요 · ${tab.miss.join(" · ")}`} todo={`광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크하고, 빠진 열이 보이게 해서 다시 내보내 주세요.`}
+    return <FixFirst text={`이 파일엔 열 ${tab.miss.length}개가 없어요 · ${tab.miss.join(" · ")}`} todo={`광고 관리자 › 광고 세트 탭 › 표 위 '열'은 '성과 및 클릭'으로, '분석 데이터'에서 '일 · 노출 위치'에 체크해 다시 내보내 주세요.`}
       onGuide={canExport ? exportGuide : undefined} />;
   }
   if (!code) {
@@ -119,7 +119,7 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
         <Todo>왼쪽에 결과 파일(CSV)을 올리고 [분석 시작 ▶]을 눌러요.</Todo>
         <Coach>받을 때 <b>일</b>과 <b>노출 위치</b>를 꼭 체크해 주세요.</Coach>
         {canExport && <button type="button" onClick={exportGuide} className={SECONDARY_BUTTON}>파일이 없어요 · 받는 곳 짚어 주기</button>}
-        <Fold summary="CSV는 어디서 받아요?">광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크한 뒤 내보내기로 CSV를 받아요. 광고가 끝난 뒤 받아야 기간 합계가 맞아요.</Fold>
+        <Fold summary="CSV는 어디서 받아요?">광고 관리자 › 광고 세트 탭 › 표 위 '열'은 '성과 및 클릭'으로, '분석 데이터'에서 '일 · 노출 위치'에 체크한 뒤 내보내기로 CSV를 받아요. 광고가 끝난 뒤 받아야 기간 합계가 맞아요.</Fold>
         <Fold summary="광고 설정은 왜 필요해요?">내 광고 설정이 있어야 '내 세팅 카드'에서 칸마다 바꿀지·둘지를 알려 드려요. 확장 프로그램 ② 세팅에서 만든 값은 자동으로 넘어가요.</Fold>
       </section>
     );

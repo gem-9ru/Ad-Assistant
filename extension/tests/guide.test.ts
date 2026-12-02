@@ -46,8 +46,8 @@ describe("stepsFor", () => {
     expect(steps[0]!.value).toBe("Audience Network 제외");
   });
 
-  it("export returns the three export entries", () => {
-    expect(stepsFor("export", entries, [], []).map((s) => s.entry.mode)).toEqual(["export", "export", "export"]);
+  it("export returns the export entries in order (열 '성과 및 클릭' before 분석 데이터, 2026-12-02 실제 화면)", () => {
+    expect(stepsFor("export", entries, [], []).map((s) => s.entry.id)).toEqual(["export.open", "export.columns", "export.breakdown", "export.download"]);
   });
 });
 

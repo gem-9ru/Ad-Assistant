@@ -44,10 +44,14 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
           <p className="text-label font-semibold">{day ? `${day}부터` : "광고가 끝난 뒤"} 결과 파일을 이렇게 받아요</p>
           {/* 언제 받을지가 먼저: 일찍 받으면 기간 합계가 모자라 비교가 틀린다 (2026-12-02 사용자) */}
           <p className="text-caption text-soft">광고가 기간 끝까지 돈 뒤에 받아야 합계가 맞아요. 일찍 받으면 숫자가 모자라 비교가 틀릴 수 있어요.</p>
-          <ol className="flex list-decimal flex-col gap-1 pl-5 text-body">
-            <li>광고 관리자에서 <b>광고 세트</b> 탭을 눌러요</li>
-            <li>표 위 <b>분석 데이터</b>에서 <b>일</b>과 <b>노출 위치</b>에 체크해요</li>
-            <li><b>내보내기</b>를 누르면 파일이 받아져요</li>
+          {/* 뭉치 내보내기 안내 목록과 같은 모양·같은 문장 (안내 목록 guide/meta_traffic.json에서, 2026-12-02 사용자) */}
+          <ol className="flex flex-col gap-1">
+            {stepsFor("export", GUIDE, [], []).map((s, n) => (
+              <li key={s.entry.id} className="flex items-center gap-2.5 px-0.5 py-1 text-caption">
+                <span aria-hidden="true" className="inline-grid size-5.5 shrink-0 place-items-center rounded-badge border-2 border-line bg-paper text-small font-bold text-soft">{n + 1}</span>
+                <span>{s.entry.fallback.text}</span>
+              </li>
+            ))}
           </ol>
         </section>
       )}

@@ -77,6 +77,7 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, missin
             <ol className="list-decimal pl-5">
               <li>광고 관리자 → <b>광고 세트</b> 탭에서 비교할 세트 체크</li>
               <li>날짜를 광고를 돌린 기간으로</li>
+              <li>표 위 <b>열</b>은 <b>성과 및 클릭</b>으로 (아래 꼭 있어야 하는 열 4개가 이 안에 있어요)</li>
               <li>표 위 <b>분석 데이터</b>에서 <b>일</b>과 <b>노출 위치</b>에 체크한 뒤 <b>내보내기</b>(.csv)</li>
             </ol>
           </section>
@@ -126,7 +127,7 @@ function MissingColumns({ name, columns }: { name: string; columns: string[] }) 
       <ol className="list-decimal pl-5 text-body">
         <li>광고 관리자 › 광고 세트 탭</li>
         {pick.length > 0 && <li>표 위 '분석 데이터'에서 <b>{pick.join(", ")}</b> 체크</li>}
-        {add.length > 0 && <li>표 위 '열'에서 <b>{add.join(", ")}</b> 넣기</li>}
+        {add.length > 0 && <li>표 위 '열'에서 <b>성과 및 클릭</b> 고르기 (빠진 {add.join(", ")} 열이 이 안에 있어요)</li>}
         <li>내보내기로 다시 받기</li>
       </ol>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
