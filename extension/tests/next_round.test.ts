@@ -103,3 +103,53 @@ describe("복제 칸 (실제 목록 화면)", () => {
     expect(dup.card!.rows).toContainEqual({ name: "사본 수", value: "2" });
   });
 });
+
+describe("게시 칸은 '동의하고 게시'가 있는 광고 화면으로 간다 (2026-12-02 사용자: 광고 세트 화면에 멈춰 있음)", () => {
+  function screens() {
+    document.body.innerHTML = `<div role="grid">
+      <div role="row"><div role="rowheader" aria-label="캠페인" data-id="C">c</div></div>
+      <div role="row"><div role="rowheader" aria-label="광고 세트" data-id="S">s</div></div>
+      <div role="row"><div role="rowheader" aria-label="광고" data-id="A">a</div></div></div>`;
+    let published = 0;
+    const draw = (level: string) => {
+      document.getElementById("page")?.remove();
+      document.body.insertAdjacentHTML("beforeend", level === "ads"
+        ? `<div id="page"><div role="button" id="pub">동의하고 게시</div></div>`
+        : `<div id="page"><h3 role="heading">예산 및 일정</h3><div role="button">다음</div></div>`);
+      document.getElementById("pub")?.addEventListener("click", () => { published += 1; });
+    };
+    document.querySelectorAll<HTMLElement>("[role=rowheader]").forEach((r) => r.addEventListener("click", () => {
+      const level = { "캠페인": "campaigns", "광고 세트": "adsets", "광고": "ads" }[r.getAttribute("aria-label")!]!;
+      go(level, "S", "A");
+      draw(level);
+    }));
+    go("adsets", "S", "A");
+    draw("adsets");
+    return () => published;
+  }
+  const publish = (): GuideStepItem => step("meta.publish", [{ role: "button", text: "동의하고 게시" }, { role: "button", text: "게시" }], { publish: true, auto: "stop", level: "ad" });
+
+  it("after the last set step, moves to the ad screen and points at 동의하고 게시 without pressing it", () => {
+    const published = screens();
+    const g = new Guide(document, [step("meta.money_check", [{ heading: "예산 및 일정" }], { auto: "owner", level: "adset" }), publish()], 0, () => {}, 0);
+    g.skipSurvey();
+    g.apply();   // 돈 확인을 마침 → 게시 칸
+    g.tick();
+    expect(currentLevel(document)).toBe("ad");
+    expect(g.view().target?.id).toBe("pub");
+    g.setAuto(true);
+    for (let i = 1; i < 5; i++) g.autoStep(i * 5000);
+    expect(published()).toBe(0);   // 뭉치는 게시를 누르지 않는다
+    expect(g.view().waiting).toBe("publish");
+  });
+
+  it("[다음 칸] on the publish step from another screen moves there instead of counting as published", () => {
+    screens();
+    const seen: number[] = [];
+    const g = new Guide(document, [publish()], 0, (i) => seen.push(i), 0);
+    g.skipSurvey();
+    g.apply();
+    expect(currentLevel(document)).toBe("ad");
+    expect(seen).toEqual([]);   // 아직 '게시했어요'로 넘기지 않음
+  });
+});
