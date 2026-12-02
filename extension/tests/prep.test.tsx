@@ -53,6 +53,19 @@ describe("시작 전 준비물: 흐름", () => {
   });
 });
 
+describe("시작 전 준비물: 요약 표시 (2026-12-02)", () => {
+  it("스토어 대신 인스타그램 프로필로 보내기로 했으면 빠진 것('·')이 아니라 ✓", () => {
+    const store: Field = { ...pre("meta.pre.store_product", "스마트스토어 상품 페이지", ["올렸어요", "아직이에요", "스마트스토어에서 안 팔아요"]),
+      then_ask: { field: { 올렸어요: "meta.pre.store_url", "스마트스토어에서 안 팔아요": "meta.pre.insta_url" }, say: {} } };
+    const answers = { ...Object.fromEntries(PREP.map((f) => [f.id, f.options![0]!])), "meta.pre.store_product": "스마트스토어에서 안 팔아요" };
+    const { rerender } = render(<PrepStep state={{ ...initialState(), answers }} dispatch={() => {}} fields={[...PREP, store]} />);
+    const row = () => screen.getByText("스마트스토어 상품 페이지").closest("li")!.textContent!;
+    expect(row()).toContain("아직 안 됨");   // 주소를 아직 안 받음
+    rerender(<PrepStep state={{ ...initialState(), answers: { ...answers, "meta.pre.insta_url": "https://www.instagram.com/x" } }} dispatch={() => {}} fields={[...PREP, store]} />);
+    expect(row()).toContain("✓");
+  });
+});
+
 describe("시작 전 준비물: 광고 관리자 열기", () => {
   const settings = SETTING_ORDER.map((id) => ({ fieldId: id, label: `칸 ${id}`, value: "v" }));
 

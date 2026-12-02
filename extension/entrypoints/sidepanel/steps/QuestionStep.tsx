@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { Field, OptionHelp, PresetField } from "../../../lib/api";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { SETTING_ORDER, askedFields, buildSettings, routeFromPrep, isoDate, minBudget, parseWon, scheduleDays, scheduleFrom } from "../../../lib/settings";
-import { Coach, PrimaryButton } from "../ui/Coach";
+import { Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
 
 const PREP = "사전 점검";   // 준비물 화면에서 묻는 칸 (settings.ts PREP_STAGE)
 const REQUIRED_TEXT = new Set(["meta.ad.website_url"]);
 /** 글자 버튼(이전·다시 고르기·나중에)도 손가락으로 누를 수 있게 높이 44px */
-export const TEXT_BUTTON = "inline-flex min-h-11 items-center self-start text-caption text-soft underline";
+/** 돌아가기·다시 답하기: 밑줄 글자 대신 다른 화면과 같은 회색 테두리 단추 (2026-12-02 사용자) */
+export const TEXT_BUTTON = QUIET_BUTTON;
 /** 돈과 바로 이어지는 질문: 설명을 본문 크기·진한 글자로 (작은 회색 글씨에 숨기지 않음) */
 /** 보기 버튼 (키보드로 옮길 때 초점이 보이게) */
 const OPTION = "rounded-button border border-line px-4 py-3 text-left text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -212,13 +213,13 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
           {bad && <p id="then-url-error" role="alert" className="text-caption text-block-ink">https:// 로 시작하는 주소로 넣어 주세요. 예: https://smartstore.naver.com/가게이름</p>}
           <PrimaryButton onClick={submitThen} disabled={!url.trim()}>다음</PrimaryButton>
           {then.none?.[picked] && (
-            <button type="button" onClick={() => finish(then.none![picked]!)} className="inline-flex min-h-11 items-center self-start text-caption text-accent-ink underline">
+            <button type="button" onClick={() => finish(then.none![picked]!)} className={SECONDARY_BUTTON}>
               상품 페이지 주소가 없어요 → 인스타그램 프로필로 보낼게요
             </button>
           )}
           {field.stage === PREP && (
             // 준비물에선 주소가 없어도 막지 않는다 (클릭 주소는 ② 세팅에서 다시 묻는다, QA P-05)
-            <button type="button" onClick={() => onAnswer(picked)} className="inline-flex min-h-11 items-center self-start text-caption text-accent-ink underline">
+            <button type="button" onClick={() => onAnswer(picked)} className={QUIET_BUTTON}>
               주소 없이 넘어가기 (② 세팅에서 다시 물어봐요)
             </button>
           )}

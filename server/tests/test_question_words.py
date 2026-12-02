@@ -22,9 +22,9 @@ def test_language_asks_about_facebook_not_ads_manager():
 
 def test_payment_says_vat_may_be_added():
     pay = _field("meta.pre.payment")
-    for text in (pay["why"], pay["help"]["아직이에요"]["say"]):
-        assert "부가세 10%" in text and "사업자등록번호" in text
-        assert "납세자 번호" in text   # 결제 설정 화면의 실제 칸 이름 (2026-11-26 크롬에서 확인)
+    assert "부가세 10%" in pay["why"] and "사업자등록번호" in pay["why"]
+    assert "납세자 번호" in pay["why"]   # 결제 설정 화면의 실제 칸 이름 (2026-11-26 크롬에서 확인)
+    assert "부가세" not in pay["help"]["아직이에요"]["say"]   # 할 일 칸은 할 일만 (같은 말 두 번 안 하기, 2026-12-02)
 
 
 def test_budget_says_vat_is_extra():

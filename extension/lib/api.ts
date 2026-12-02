@@ -139,7 +139,7 @@ export interface Change {
 }
 
 
-/** 서버 주소: 빌드할 때 WXT_API_BASE로 정한다 (배포: https://boaz-ad-assistant.gem-9ru.com). 없으면 내 컴퓨터 서버. */
+/** 서버 주소: 빌드할 때 WXT_API_BASE로 정한다 (npm run build는 https://ad-assistant.gem-9ru.com). 없으면 내 컴퓨터 서버 (wxt dev). */
 export function apiBase(fromBuild: string | undefined): string {
   return (fromBuild || "http://localhost:8000").replace(/\/+$/, "");
 }

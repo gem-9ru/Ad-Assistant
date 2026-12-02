@@ -3,7 +3,7 @@ import { bannedIn, isHealth } from "../../../lib/copyRules";
 import { copies as fetchCopies, type Copy } from "../../../lib/api";
 import { compact } from "../../../lib/format";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
-import { Coach, ErrorLine, PrimaryButton } from "../ui/Coach";
+import { Coach, ErrorLine, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
 import FeedPreview, { HEAD_REC, PREVIEW_LABEL, TEXT_REC_MIN, type PreviewKind } from "./copy/FeedPreview";
 import { targetLine } from "./find/TargetPick";
 
@@ -280,7 +280,7 @@ export default function CopyStep({ state, dispatch }: Props) {
           )}
           <PrimaryButton onClick={write} busy={busy} disabled={blocked}>문구 써 주세요</PrimaryButton>
           <button type="button" onClick={() => choose("own")}
-            className="inline-flex min-h-11 items-center self-start text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            className={QUIET_BUTTON}>
             문구를 직접 쓸게요
           </button>
         </div>
@@ -339,12 +339,12 @@ export default function CopyStep({ state, dispatch }: Props) {
           <Preview name={shop} draft={draft} photo={photo} setPhoto={setPhoto} view={view} setView={setView} />
           <Editor draft={draft} setDraft={setDraft} banned={banned} product={state.product ?? ""} />
           {confirmBlock}
-          <button type="button" onClick={() => setChoice(null)} className="inline-flex min-h-11 items-center self-start text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← 문구를 써 달라고 할게요</button>
+          <button type="button" onClick={() => setChoice(null)} className={QUIET_BUTTON}>← 문구를 써 달라고 할게요</button>
         </div>
       )}
       {list && healthNote}
       {list && (
-        <button type="button" onClick={write} disabled={busy || blocked} className="inline-flex min-h-11 items-center self-start text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-(--state-disabled-opacity)">
+        <button type="button" onClick={write} disabled={busy || blocked} className={`${QUIET_BUTTON} disabled:opacity-(--state-disabled-opacity)`}>
           {busy ? "다시 쓰는 중…" : "다른 문구로 다시 써 주세요"}
         </button>
       )}
@@ -416,7 +416,7 @@ function Editor({ draft, setDraft, banned, original, product }: {
           복사
         </button>
         {edited && (
-          <button type="button" onClick={() => setDraft(original!)} className="inline-flex min-h-11 items-center text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">원래 문구로</button>
+          <button type="button" onClick={() => setDraft(original!)} className={QUIET_BUTTON}>원래 문구로</button>
         )}
         {copied && <span role="status" className="text-small text-soft">{copied === "ok" ? "제목과 본문을 복사했어요." : "복사하지 못했어요. 직접 골라 복사해 주세요."}</span>}
       </div>
@@ -465,7 +465,7 @@ function Preview({ name, draft, photo, setPhoto, view, setView }: {
       {view !== "fb" && <p className="text-caption text-soft">{view === "ig" ? "인스타 피드는 제목 40자, 본문 125자가 권장돼요 (메타 광고 가이드). 본문 칸의 150자는 페이스북 피드 권장 길이예요. 제목이 실제로 보이는 자리는 광고 관리자 '광고 미리 보기'에서 확인하세요." : "스토리는 9:16 세로 사진이 권장돼요. 위 14%·아래 35%는 버튼에 가려질 수 있어 글자를 넣지 마세요 (메타 광고 가이드). 본문 줄 수는 휴대폰마다 달라요 (메타 도움말)."}</p>}
       <FeedPreview name={name} headline={draft.headline} text={draft.text} photo={photo} kind={view} />
       <div className="flex items-center justify-between gap-2">
-        <label className="inline-flex min-h-11 cursor-pointer items-center text-caption font-semibold text-accent-ink underline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+        <label className={`${SECONDARY_BUTTON} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}>
           {photo ? "사진 바꾸기" : "내 상품 사진 넣어 보기"}
           <input type="file" accept="image/*" className="sr-only"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); }} />

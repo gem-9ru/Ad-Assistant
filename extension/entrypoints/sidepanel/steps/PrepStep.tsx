@@ -45,7 +45,9 @@ export default function PrepStep({ state, dispatch, fields }: { state: FlowState
             : `${missing.join(" · ")}${josa(missing[missing.length - 1]!, "은", "는")} 광고 관리자에 들어가기 전에 꼭 있어야 해요. ${back ? "준비한 뒤 세팅 목록에서 광고 관리자를 열어 주세요." : "상품 찾기와 문구는 먼저 해 두실 수 있어요."}`}</Coach>
           <ul className="flex flex-col gap-2">
             {items.map((f) => {
-              const ok = state.answers[f.id] === f.options?.[0] || (f.options == null && Boolean(state.answers[f.id]));
+              const to = f.then_ask && typeof f.then_ask.field !== "string" ? f.then_ask.field[state.answers[f.id] ?? ""] : undefined;
+              // 스토어 대신 인스타그램 프로필로 보내기로 했으면 준비된 것 (빠진 것처럼 '·'로 두지 않음, 2026-12-02)
+              const ok = state.answers[f.id] === f.options?.[0] || (f.options == null && Boolean(state.answers[f.id])) || Boolean(to && state.answers[to]);
               return (
                 <li key={f.id} className="flex items-start justify-between gap-3 rounded-button bg-paper px-3 py-2 text-body">
                   <span>
