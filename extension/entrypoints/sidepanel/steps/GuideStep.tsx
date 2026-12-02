@@ -71,7 +71,7 @@ export default function GuideStep({ state, dispatch }: Props) {
   // 바꿀 칸: 분석 페이지에서 코드로 받은 것 하나
   const changes = state.plan ? [state.plan.change] : [];
   // EX-03 [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
-  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, state.settings, state.guide.next, state.beforeNext?.settings) : null;
+  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, state.settings, state.guide.next, state.beforeNext?.settings, state.product) : null;
   const shown = next ? next.all : stepsFor(mode, GUIDE, state.settings, changes);
   const steps = next ? next.send : shown;
   const index = state.guide?.index ?? 0;

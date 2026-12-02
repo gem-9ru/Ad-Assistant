@@ -49,8 +49,10 @@ export const GENDER_LABEL: Record<Target["gender"], string> = { female: "여성"
 /** 광고 관리자 화면 순서 (캠페인 → 광고 세트 → 광고). 캐릭터 안내도 이 순서. */
 export const SETTING_ORDER = [
   "meta.campaign.objective",
+  "meta.campaign.name",   // 편집 화면 맨 위 (2026-12-02 사용자: 이름을 안 바꿔 '새 트래픽 광고 세트 - 사본'끼리 헷갈림)
   "meta.campaign.special_category",
   "meta.campaign.budget_strategy",   // 돈: 캠페인 예산이면 메타가 하루 예산으로 계속 쓴다 → 광고 세트 예산으로
+  "meta.adset.name",
   "meta.adset.conversion_location",
   "meta.adset.lifetime_budget",   // 광고 관리자 '예산 및 일정': 예산이 날짜보다 위
   "meta.adset.start_date",
@@ -148,7 +150,12 @@ export function scheduleFrom(choice: string, today: Date = new Date()): Schedule
   return { start: isoDate(start), end: endDateFrom(choice, start) };
 }
 
-export function buildSettings(fields: Field[], answers: Record<string, string>, target: Target, copy: Copy, schedule: Schedule): Setting[] {
+/** 이름에 쓰는 상품 이름: 띄어쓰기·밑줄 빼고 (밑줄은 이름 칸 사이 구분) */
+export const nameWord = (product?: string) => (product ?? "").replace(/[\s_]+/g, "") || "광고";
+/** '2026-12-03' → '1203' (이름 끝 날짜) */
+export const mmdd = (iso?: string) => (/^\d{4}-(\d{2})-(\d{2})/.exec(iso ?? "") ?? []).slice(1).join("");
+
+export function buildSettings(fields: Field[], answers: Record<string, string>, target: Target, copy: Copy, schedule: Schedule, product?: string): Setting[] {
   const label = (id: string) => fields.find((f) => f.id === id)?.label ?? id;
   const value: Record<string, string> = {
     "meta.ad.media": fields.find((f) => f.id === "meta.ad.media")?.default ?? "",
@@ -162,8 +169,11 @@ export function buildSettings(fields: Field[], answers: Record<string, string>, 
     "meta.creative.copy.headline": copy.headline,
     "meta.campaign.budget_strategy": "광고 세트 예산",
     "meta.money_check": answers["meta.adset.lifetime_budget"] ?? "",   // 확인할 총예산 금액
+    // 이름 규칙 (meta_fields.yaml): 캠페인 '상품_목표_월', 광고 세트 '상품_타깃_시작일' — 나중에 결과 파일에서 어느 광고인지 바로 알게
+    "meta.campaign.name": `${nameWord(product)}_${OBJECTIVE}_${schedule.start.slice(2, 4)}${schedule.start.slice(5, 7)}`,
+    "meta.adset.name": `${nameWord(product)}_${target.ageMin}-${target.ageMax}세${GENDER_LABEL[target.gender]}_${mmdd(schedule.start)}`,
   };
   const extra: Record<string, string> = { "meta.creative.copy.text": "기본 문구", "meta.creative.copy.headline": "제목", "meta.adset.start_date": "시작 날짜",
-    "meta.campaign.budget_strategy": "예산 전략", "meta.money_check": "게시 전 돈 확인" };
+    "meta.campaign.budget_strategy": "예산 전략", "meta.money_check": "게시 전 돈 확인", "meta.campaign.name": "캠페인 이름", "meta.adset.name": "광고 세트 이름" };
   return SETTING_ORDER.map((id) => ({ fieldId: id, label: extra[id] ?? label(id), value: value[id] ?? "" }));
 }

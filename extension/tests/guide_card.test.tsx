@@ -68,7 +68,7 @@ describe("안내 목록의 카드", () => {
     expect(validateGuide([{ ...GUIDE[0]!, card: { title: "t", section: "s", rows: [1, 2, 3, 4].map((n) => ({ name: `${n}`, value: "v" })) } }], [GUIDE[0]!.id]))
       .toContain(`${GUIDE[0]!.id}: 말풍선 값 줄은 3줄까지`);
   });
-  it("Guide: {value.1}·{value.2}를 채우고, 묶음 안 순서를 센다 (광고 세트 6/7)", () => {
+  it("Guide: {value.1}·{value.2}를 채우고, 묶음 안 순서를 센다 (광고 세트 7/8)", () => {
     document.documentElement.lang = "ko";
     document.body.innerHTML = "";
     const settings = GUIDE.filter((e) => e.mode === "create").map((e) => ({ fieldId: e.id, label: e.id, value: e.id === "meta.adset.age_gender" ? "30–49세 · 여성" : "v" }));
@@ -77,9 +77,9 @@ describe("안내 목록의 카드", () => {
     const v = new Guide(document, steps, at, noop, 0).view();
     expect(v.card!.title).toBe("연령·성별을 맞출게요");
     expect(v.card!.rows).toEqual([{ name: "연령", value: "30–49세" }, { name: "성별", value: "여성" }]);
-    expect(v.group).toEqual({ name: "광고 세트", at: 6, of: 7 });
+    expect(v.group).toEqual({ name: "광고 세트", at: 7, of: 8 });   // 맨 앞에 광고 세트 이름
     const budget = steps.findIndex((s) => s.entry.id === "meta.campaign.budget_strategy");
-    expect(new Guide(document, steps, budget, noop, 0).view().group).toEqual({ name: "캠페인", at: 3, of: 3 });
+    expect(new Guide(document, steps, budget, noop, 0).view().group).toEqual({ name: "캠페인", at: 4, of: 4 });   // 목표·이름·특별 카테고리·예산 전략
   });
   it("Guide: 뭉치가 넣는 칸도 사장님 차례가 되면 '…하세요' 제목 + 빨간 한 줄", async () => {
     document.documentElement.lang = "ko";

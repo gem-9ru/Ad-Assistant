@@ -42,7 +42,7 @@ export default function QuestionStep({ state, dispatch, fields, defaults: all }:
     const answers = { ...fromPrep, ...state.answers, [id]: value, ...extra };
     if (asked.every((f) => f.id in answers) && state.target && state.copy) {
       const when = scheduleFrom(answers["meta.adset.end_date"] ?? "14일");
-      dispatch({ type: "questionsDone", settings: buildSettings(fields, answers, state.target, state.copy, when),
+      dispatch({ type: "questionsDone", settings: buildSettings(fields, answers, state.target, state.copy, when, state.product),
         startDate: when.start, endDate: when.end });
     }
   }

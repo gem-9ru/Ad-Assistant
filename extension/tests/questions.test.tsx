@@ -12,9 +12,12 @@ describe("buildSettings", () => {
   const answers = Object.fromEntries(FIELDS.map((x) => [x.id, x.default ?? ""]));
   const s = buildSettings(FIELDS, { ...answers, "meta.ad.website_url": "https://smartstore.naver.com/ovenlog" }, target, copy, { start: "2026-11-29", end: "2026-12-06" });
 
-  it("returns 17 settings in screen order, campaign objective 트래픽 first, start date right before end date", () => {
+  it("returns 19 settings in screen order, campaign objective 트래픽 first, start date right before end date", () => {
     expect(s.map((x) => x.fieldId)).toEqual(SETTING_ORDER);
-    expect(s).toHaveLength(17);
+    expect(s).toHaveLength(19);
+    // 이름 규칙 (2026-12-02 사용자: 이름을 안 바꿔 헷갈림): 캠페인 '상품_목표_월', 광고 세트 '상품_타깃_시작일'
+    expect(s.find((x) => x.fieldId === "meta.campaign.name")!.value).toBe("광고_트래픽_2611");
+    expect(s.find((x) => x.fieldId === "meta.adset.name")!.value).toBe("광고_30-39세여성_1129");
     const at = s.findIndex((x) => x.fieldId === "meta.adset.start_date");
     expect(s[at]).toEqual({ fieldId: "meta.adset.start_date", label: "시작 날짜", value: "2026-11-29" });
     expect(s[at + 1]!.fieldId).toBe("meta.adset.end_date");
@@ -84,7 +87,7 @@ describe("questions", () => {
     fireEvent.click(screen.getByRole("button", { name: /^1장/ }));
     const dones = dispatch.mock.calls.map((c) => c[0]).filter((e) => e.type === "questionsDone");
     expect(dones).toHaveLength(1);   // 한 번만 넘어간다 (QA Q-08)
-    expect(dones[0].settings).toHaveLength(17);
+    expect(dones[0].settings).toHaveLength(19);
   });
 
   it("photos are not asked again in ② (준비물 already did); the settings keep the media default", () => {

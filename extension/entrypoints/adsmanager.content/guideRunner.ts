@@ -304,11 +304,13 @@ export class Guide {
     const AT = { campaign: "캠페인", adset: "'- 사본' 세트 하나", ad: "바꿀 세트 아래 광고 하나" } as const;
     // 복제하면 메타가 사본 2개를 한꺼번에 고치는 화면을 연다 → 여기서 넣으면 두 세트가 같이 바뀐다 (칸이 보여도 넣지 않는다)
     const many = selectedIds(this.doc, want).length;
-    if (many > 1) return `지금은 ${LEVEL_NAME[want]} ${many}개를 한꺼번에 고치는 화면이에요 → 왼쪽 목록에서 ${AT[want]}를 눌러 주세요. 열리면 이어서 짚을게요.`;
-    if (this.target) return null;
     const now = currentLevel(this.doc);
+    // 그 화면을 여럿 한꺼번에 고치는 중일 때만 '한꺼번에'. 세트 화면에서도 메타는 세트 안 광고 id를 모두 주소에 둔다 (2026-12-02 실제 화면: 광고 2개인 세트)
+    if (many > 1 && now === want) return `지금은 ${LEVEL_NAME[want]} ${many}개를 한꺼번에 고치는 화면이에요 → 왼쪽 목록에서 ${AT[want]}를 눌러 주세요. 열리면 이어서 짚을게요.`;
+    if (this.target) return null;
     if (now === want) return null;
     if (now === "list" && /\/manage\/(campaigns|adsets|ads)\/?$/.test(this.doc.location?.pathname ?? "")) return "이 칸은 수정 화면에 있어요 → 목록에서 광고 세트 이름을 눌러 수정 화면을 열어 주세요. 열리면 이어서 짚을게요.";
+    if (now !== "list" && many > 1) return `이 세트에 ${LEVEL_NAME[want]}가 ${many}개예요 → 왼쪽 목록에서 바꿀 ${LEVEL_NAME[want]}를 눌러 주세요. 열리면 이어서 짚을게요.`;
     return now !== "list" && levelAmbiguous(this.doc, want)
       ? `왼쪽 목록에서 ${AT[want]}를 눌러 주세요. 열리면 이어서 짚을게요.`
       : null;
