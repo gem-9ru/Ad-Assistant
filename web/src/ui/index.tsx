@@ -218,10 +218,10 @@ export function Ghost({ children, onClick, disabled }: { children: ReactNode; on
 }
 
 /** 큰 주 버튼 (꾸미기안_뭉치 .big): 화면마다 하나. 아래 진한 보라 그림자로 눌리는 느낌. */
-export function BigButton({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
+export function BigButton({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick}
-      className="inline-flex h-13 items-center gap-2 rounded-button bg-button px-6 text-lead font-bold text-button-fg shadow-cta hover:bg-button-hover active:translate-y-0.5 active:shadow-none">{children}</button>
+    <button type="button" onClick={onClick} disabled={disabled}
+      className="inline-flex h-13 items-center gap-2 rounded-button bg-button px-6 text-lead font-bold text-button-fg shadow-cta hover:bg-button-hover active:translate-y-0.5 active:shadow-none disabled:cursor-default disabled:border-[1.5px] disabled:border-disabled-line disabled:bg-disabled-bg disabled:text-disabled-fg disabled:shadow-none">{children}</button>
   );
 }
 

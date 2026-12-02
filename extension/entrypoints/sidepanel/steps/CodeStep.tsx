@@ -23,7 +23,7 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
   async function load() {
     const c = tidyCode(code);
     if (c.length !== 6) {
-      setError("코드는 6자리예요. 분석 페이지 ③ 준비하기에서 [확장 프로그램으로 보내기]를 누르면 나오는 글자 6개예요.");
+      setError("코드는 6자리예요. 분석 페이지 ③ 준비하기에서 [○원 · ○일로 보내기]를 누르면 나오는 글자 6개예요.");
       return;
     }
     setBusy(true);
@@ -73,7 +73,7 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
           </span></li>
         <li className="flex gap-2"><Num i={1} />
           <span>분석 페이지에 파일 올리기
-            <span className="block text-label text-soft">끝까지 보고 [확장 프로그램으로 보내기]를 누르면 바꿀 칸이 이 패널로 와요.</span>
+            <span className="block text-label text-soft">끝까지 보고 [○원 · ○일로 보내기]를 누르면 바꿀 칸이 이 패널로 와요.</span>
           </span></li>
       </ol>
       {(summary || media) && (
