@@ -50,7 +50,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     const f = vi.fn((_u: string, init?: RequestInit) => {
       const b = JSON.parse(init!.body as string);
       return ok({ message: b.step === "AN-06" ? "왼쪽 **할 일 3개**만 지키면 돼요.\n예상 방문자가 바뀌어요." : `${b.step} 요약`, suggestions: ["질문 하나"],
-        alerts: b.step === "AN-01" ? [{ level: "warn", text: "11/17은 비교에서 뺐어요", todo: "시작 시간을 하루 여유 있게" }] : [] });
+        alerts: b.step === "AN-01" ? [{ level: "warn", text: "11/17에는 두 세트 모두 광고가 안 나갔어요 → 그날은 빼고 비교했어요.", later: "11/17은 비교에서 뺐어요", todo: "시작 시간을 하루 여유 있게" }] : [] });
     });
     vi.stubGlobal("fetch", f);
     const { rerender } = render(<AnalysisAssistant tab={{ tabId: 1, code: "AB12CD", step: "AN-01", send: null }} dispatch={() => {}} />);
@@ -60,6 +60,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     expect(alert.tagName).toBe("DETAILS");   // 알림은 첫 줄만, 접힌 채로
     expect(alert.querySelector("summary")!.textContent).toContain("11/17은 비교에서 뺐어요");
     expect((alert as HTMLDetailsElement).open).toBe(false);
+    expect(alert.querySelector("summary")!.textContent).not.toContain("두 세트 모두");   // 접힌 줄은 짧은 말(later), 긴 말은 펼치면 (12/1 수정안)
     expect(screen.getByText(/분석 페이지 · ① 결론/)).toBeTruthy();
     expect(screen.getByText(/\[이 테스트 준비하기 →\]를 눌러요/)).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();   // 묻기 칸 · 예시 질문 없음
@@ -94,11 +95,21 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     vi.spyOn(fakeBrowser.tabs, "create").mockResolvedValue({} as never);
     const dispatch = vi.fn();
     render(<AnalysisAssistant tab={{ tabId: 1, code: null, step: null, send: null, miss: ["일", "노출 위치"] }} dispatch={dispatch} flowStep="upload" />);
-    expect(screen.getByText(/이 파일엔 열 2개가 없어요 · 일 · 노출 위치/).textContent).toContain("먼저 고칠 것");
+    // 12/1 수정안: 빨간 할 일 '파일에 … 열이 없어요' + 체크하는 곳 한 문장(굵게) + 왜 필요한지 접는 줄
+    expect(screen.getByText(/열이 없어요\. 체크해서 다시 받아 주세요/).textContent).toBe("먼저 고칠 것파일에 일 · 노출 위치 열이 없어요. 체크해서 다시 받아 주세요.");
+    expect(screen.getByText("분석 데이터 › 일 · 노출 위치").tagName).toBe("B");
+    expect(screen.getByText("왜 이 열이 꼭 있어야 해요?")).toBeTruthy();
     expect(screen.queryByText(/\[분석 시작 ▶\]/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "체크하는 곳 짚어 주기 ▶" }));
     expect(dispatch).toHaveBeenCalledWith({ type: "startExport", go: true });
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it("missing only number columns (#miss): says to set 열 to '성과 및 클릭'", () => {
+    render(<AnalysisAssistant tab={{ tabId: 1, code: null, step: null, send: null, miss: ["랜딩 페이지 조회"] }} dispatch={() => {}} flowStep="upload" />);
+    expect(screen.getByText(/열이 없어요\. 체크해서/).textContent).toContain("랜딩 페이지 조회");
+    expect(screen.getByText("성과 및 클릭").tagName).toBe("B");
+    expect(screen.getByText(/으로 두면 돼요/)).toBeTruthy();
   });
 
   it("AN-06 [확장 프로그램으로 보내기] (send in the address) loads the test plan for EX-03", async () => {

@@ -18,6 +18,9 @@ const TERMS: Record<string, [string, string][]> = {
   "AN-02": [["CPM이 뭐예요?", "광고를 1,000번 보여 주는 데 드는 돈이에요. 낮을수록 같은 돈으로 더 많이 보여 줘요."]],
 };
 
+/** '분석 데이터'에서 체크하는 열 (나머지 필수 열은 표 위 '열: 성과 및 클릭'에 있다, 2026-12-02 실제 화면) */
+const BREAKDOWN = ["일", "노출 위치"];
+
 const ADS = /^https:\/\/(adsmanager|business)\.facebook\.com\//;
 
 /** 광고 관리자 탭을 앞으로 (없으면 지금 창에 새로 연다). 그 탭에서는 패널이 ③ 결과 화면·뭉치 안내로 바뀐다.
@@ -108,7 +111,11 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
 
   if (!code && tab.miss) {
     // 올린 파일에 열이 빠짐 (분석 페이지 오류 카드와 같은 이름): 아래 차단 화면과 같은 모양
-    return <FixFirst text={`이 파일엔 열 ${tab.miss.length}개가 없어요 · ${tab.miss.join(" · ")}`} todo={`광고 관리자 › 광고 세트 탭 › 표 위 '열'은 '성과 및 클릭'으로, '분석 데이터'에서 '일 · 노출 위치'에 체크해 다시 내보내 주세요.`}
+    // 12/1 수정안: 빨간 할 일 '파일에 노출 위치 열이 없어요' + 체크하는 곳 한 문장 + 왜 필요한지는 접는 줄
+    const pick = tab.miss.filter((m) => BREAKDOWN.includes(m)), cols = tab.miss.filter((m) => !BREAKDOWN.includes(m));
+    const where = [pick.length ? `표 위 **분석 데이터 › ${pick.join(" · ")}**에 체크` : "", cols.length ? `표 위 **열**을 **성과 및 클릭**으로` : ""].filter(Boolean).join("하고 ");
+    return <FixFirst text={<>파일에 <b>{tab.miss.join(" · ")}</b> 열이 없어요. 체크해서 다시 받아 주세요.</>} todo={<Bold text={`${where}${cols.length ? " 두면" : "하면"} 돼요.`} />}
+      why="일은 날짜별로, 노출 위치는 인스타·페이스북 자리별로 나눠 봐야 어디서 돈이 새는지 알 수 있어요. 지출 금액·노출·링크 클릭·랜딩 페이지 조회는 보여지고 → 눌리고 → 들어오기까지 계산에 써요."
       onGuide={canExport ? exportGuide : undefined} />;
   }
   if (!code) {
@@ -158,7 +165,7 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
       ) : <Todo>{receiving ? "보낸 바꿀 칸을 받는 중이에요…" : todoFor(step, offline)}</Todo>}
       <div className="flex flex-col gap-2" aria-live="polite">
         {!got && view?.alerts.map((a, i) => (
-          <Fold key={i} tone={SHAPE[a.level].box} summary={<><span aria-hidden="true" className="mr-2 font-bold">{SHAPE[a.level].mark}</span><span className="sr-only">{SHAPE[a.level].name} </span>{a.text}</>}>{a.todo}</Fold>
+          <Fold key={i} tone={SHAPE[a.level].box} summary={<><span aria-hidden="true" className="mr-2 font-bold">{SHAPE[a.level].mark}</span><span className="sr-only">{SHAPE[a.level].name} </span>{a.later ?? a.text}</>}>{a.later ? `${a.text} ${a.todo}` : a.todo}</Fold>
         ))}
         {lines.map((l, i) => <p key={i} className="rounded-button bg-paper px-3 py-2 text-body"><Bold text={l} /></p>)}
         {!got && step && TERMS[step]?.map(([q, a]) => <Fold key={q} summary={q}>{a}</Fold>)}
@@ -169,13 +176,14 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
 }
 
 /** 먼저 고칠 것 (빨간 할 일 + 고치는 법 + 내보내기 안내 버튼): 차단 알림 · 빠진 열 */
-function FixFirst({ text, todo, onGuide }: { text: string; todo: string; onGuide?: () => void }) {
+function FixFirst({ text, todo, why, onGuide }: { text: ReactNode; todo: ReactNode; why?: string; onGuide?: () => void }) {
   return (
     <section aria-label="분석 페이지 어시스턴트" className="flex flex-col gap-3">
       <p className="text-caption font-semibold text-accent-ink">분석 페이지 · 업로드</p>
       <Todo block>{text}</Todo>
       <Coach>{todo}</Coach>
       {onGuide && <button type="button" onClick={onGuide} className={SECONDARY_BUTTON}>체크하는 곳 짚어 주기 ▶</button>}
+      {why && <Fold summary="왜 이 열이 꼭 있어야 해요?">{why}</Fold>}
     </section>
   );
 }

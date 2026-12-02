@@ -15,6 +15,8 @@ from .words import arm_short
 KEYS = {"EX-03": ("next", "matrix")}   # 묻기는 확장 프로그램 챗봇(EX-03)에만 남았다: 그 변경안 JSON만 넘긴다
 # 분석 페이지 3단계가 예전 단계 알림을 함께 보여 준다 (예전 AN-03·04는 ②, AN-05는 ③에 합쳐짐 · ①은 업로드 차단도)
 SCREENS = {"AN-01": ("AN-00", "AN-01"), "AN-02": ("AN-02", "AN-03", "AN-04"), "AN-06": ("AN-05", "AN-06")}
+# 패널에 띄울 알림 수준 (12/1 수정안: ① 11/17 알림 · ② 알림 신청 알림 · ③ 알림 빼기 — 차단은 늘 먼저)
+PANEL_LEVELS = {"AN-01": ("block", "warn"), "AN-02": ("block", "warn"), "AN-06": ("block",)}
 # 말 규칙 (설계서 v4.2 AN-TXT): 분석 페이지 어시스턴트와 확장 프로그램 챗봇(EX-03)이 같은 규칙을 쓴다.
 SPEECH_RULES = (
     "말 규칙 5가지:\n"
@@ -64,6 +66,8 @@ def opening(result: Dict, step: str, budget: Optional[int] = None) -> Dict:
     m = result.get("matrix") or {}
     c = m.get("change") or (result.get("next") or {}).get("change") or {}
     alerts = [a for a in result.get("alerts", []) if a["screen"] in SCREENS.get(step, (step,))]
+    if step in PANEL_LEVELS:   # 12/1 팀 수정안: 패널은 할 일 + 꼭 볼 알림 하나만, 참고(ⓘ)는 분석 페이지에 (설명 문장과 같은 말이 겹쳤음)
+        alerts = [a for a in alerts if a["level"] in PANEL_LEVELS[step]]
     label = c.get("label", "")
     what = c.get("what") or f"{label} 칸"
     sug: List[str] = []   # 추천 질문은 EX-03 챗봇만 (분석 패널은 묻기 칸을 뺐다, 2026-12-01)

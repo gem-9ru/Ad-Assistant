@@ -40,9 +40,11 @@ def test_an05_forecast_uses_the_budget_the_panel_received():
 
 
 def test_alerts_of_merged_old_screens_show_on_the_step_that_took_them():
-    """예전 AN-03·04 알림은 ②, AN-05 알림은 ③에서 (분석 페이지가 3단계로 줄며 그 단계들이 없어졌다)."""
-    r = {**oven(), "alerts": [{"level": "info", "mark": "ⓘ", "kind": k, "text": k, "todo": "", "screen": s}
-                              for k, s in (("a", "AN-03"), ("b", "AN-04"), ("c", "AN-05"))]}
+    """예전 AN-03·04 알림은 ②, AN-05 알림은 ③에서 (분석 페이지가 3단계로 줄며 그 단계들이 없어졌다).
+    12/1 팀 수정안: 패널은 ①② 주의·차단만, ③은 차단만 — 참고(ⓘ)는 분석 페이지에만 (설명 문장과 겹쳤음)."""
+    r = {**oven(), "alerts": [{"level": lv, "mark": "", "kind": k, "text": k, "todo": "", "screen": s}
+                              for k, s, lv in (("a", "AN-03", "warn"), ("b", "AN-04", "warn"), ("i", "AN-03", "info"),
+                                               ("c", "AN-05", "block"), ("d", "AN-05", "info"), ("e", "AN-06", "warn"))]}
     assert [a["kind"] for a in assistant.opening(r, "AN-02")["alerts"]] == ["a", "b"]
     assert [a["kind"] for a in assistant.opening(r, "AN-06")["alerts"]] == ["c"]
 

@@ -275,7 +275,7 @@ export function currentAdsetId(doc: Document): string | null {
 const SHARE = "예산 일부를 다른 광고 세트와 공유하기";
 
 /** 돈 확인 문구 끝: 칸을 화면에서 못 찾아 '다르다'고 말할 수 없는 경우. 이것만 남으면 [다 했어요]를 두 번째 눌렀을 때 넘어간다 (화면 검토 13) */
-export const UNSEEN = " (화면에서 칸을 못 찾았어요 → 직접 확인하셨으면 '다 했어요'를 한 번 더 눌러 주세요)";
+export const UNSEEN = " · 직접 확인했으면 '다 했어요'를 한 번 더";
 
 /** 광고 세트 예산을 '총예산' + 금액으로. 목록을 열어 '총예산'을 고르고 금액을 넣은 뒤, 화면에서 다시 읽어 둘 다 맞을 때만 true. */
 export async function setLifetimeBudget(doc: Document, value: string, pace: Pace = real): Promise<boolean> {

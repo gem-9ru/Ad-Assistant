@@ -200,7 +200,7 @@ describe("① 결론", () => {
   it("alert bar: only the most important line (no counts, no [모두 보기]); none on ③", async () => {
     show();
     const bar = await screen.findByRole("region", { name: "알림" });
-    expect(within(bar).getByText(/11\/17은 광고가 안 나가서 그날은 빼고 봤어요/)).toBeTruthy();
+    expect(within(bar).getByText(/11\/17은 비교에서 뺐어요/)).toBeTruthy();
     expect(within(bar).queryByRole("button")).toBeNull();
     expect(bar.textContent).not.toMatch(/주의 2|참고 1/);
     await click("이 테스트 준비하기 →");

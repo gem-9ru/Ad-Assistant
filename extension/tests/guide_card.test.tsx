@@ -91,6 +91,6 @@ describe("안내 목록의 카드", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(g.view().waiting).toBe("owner");
     expect(g.view().card!.title).toBe("예산을 광고 세트별로 바꾸세요");
-    expect(g.view().failed).toBe("예산 칸을 대신 바꾸지 못했어요 → 위 두 칸을 직접 맞춰 주세요");
+    expect(g.view().failed).toBe("예산 칸이 아직 위 값과 달라요");   // 12/1 수정안: 사정 말고 지금 상태만
   });
 });
