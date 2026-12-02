@@ -464,7 +464,7 @@ export class Guide {
       return;
     }
     if (this.languageOk && item?.entry.auto === "otherSet") {   // 다른 세트 줄을 눌러 옮긴다 (옮긴 건 tick이 주소로 알아채 다음 칸으로)
-      if (el && !isPublishLike(el)) el.click();
+      if (el && !isPublishLike(el) && !openDialog(this.doc)) el.click();
       this.waiting = undefined;
       return;
     }
@@ -731,7 +731,10 @@ export class Guide {
     }
     if (item?.entry.auto === "otherSet" && this.languageOk) {
       this.leaveFrom ??= currentAdsetId(this.doc);
-      this.target = this.otherSetRow();
+      // 창(사진 고르기 등)이 열려 있으면 그 창을 먼저 마쳐야 한다: 창 뒤의 세트 줄로 가면 고른 사진이 안 들어간다 (2026-12-02 실제 화면)
+      this.behindDialog = Boolean(openDialog(this.doc));
+      this.target = this.behindDialog ? null : this.otherSetRow();
+      if (this.behindDialog) { this.matched = 0; return; }
       this.matched = 0;
       if (!this.target) this.tries = MAX_TRIES;   // 다른 세트가 없다 → '찾는 중' 대신 바로 안내 문장 ('바꾼 세트 말고 다른 세트를 눌러 주세요')
       return;

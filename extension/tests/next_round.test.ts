@@ -213,3 +213,20 @@ describe("다음 테스트 사진 칸: 복제한 광고엔 '크리에이티브 �
     expect(g.view().card?.title).toBe("새 사진을 더하세요");
   });
 });
+
+describe("'그대로' 세트로 옮기기는 열린 창(사진 고르기)을 마친 뒤에 (2026-12-02 실제 화면)", () => {
+  it("waits while a dialog is open, then moves once it closes", () => {
+    const opened = tree();
+    go("ads", "S1", "A1");
+    document.body.insertAdjacentHTML("beforeend", `<div role="dialog" id="dlg"><div role="button">다음</div></div>`);
+    const keep = GUIDE.find((e) => e.id === "next.keep_set")!;
+    const g = new Guide(document, [{ entry: keep }, step("x", [{ aria: "없음" }])], 0, () => {}, 0);
+    g.skipSurvey();
+    expect(g.view().text).toMatch(/열린 창 오른쪽 아래 '다음'으로 끝까지 넘긴 뒤 '완료'/);
+    g.apply();
+    expect(opened).toEqual([]);   // 창이 열린 동안엔 세트 줄을 누르지 않는다
+    document.getElementById("dlg")!.remove();   // 사장님이 창을 마침
+    g.tick();
+    expect(g.view().target?.getAttribute("aria-label")).toBe("광고 세트");
+  });
+});
