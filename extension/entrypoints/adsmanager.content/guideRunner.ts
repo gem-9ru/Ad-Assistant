@@ -8,11 +8,11 @@ export const MAX_TRIES = 3;
 const MONEY = new Set<string>(["campaignBudget", "lifetimeBudget", "moneyCheck"]);
 /** 돈 칸을 대신 못 했을 때 말풍선 (moneyCheck는 무엇이 다른지 하나씩) */
 const MONEY_FAIL: Record<MoneyKind, string> = {   // 말풍선 위 칸 이름 → 값 줄에 무엇을 넣을지 있으니 빨간 한 줄은 짧게
-  campaignBudget: "예산 칸을 대신 바꾸지 못했어요 → 위 두 칸을 직접 맞춰 주세요",
-  lifetimeBudget: "총예산을 대신 넣지 못했어요 → 위 값대로 직접 넣어 주세요",
-  moneyCheck: "돈 설정을 확인하지 못했어요",
+  campaignBudget: "예산 칸이 아직 위 값과 달라요",
+  lifetimeBudget: "총예산이 아직 위 값과 달라요",
+  moneyCheck: "돈 설정이 아직 위 값과 달라요",
 };
-const SHARE_UNSEEN = `'예산 일부를 다른 광고 세트와 공유하기'가 꺼져 있는지 확인해 주세요 (켜져 있으면 한 세트가 정한 돈보다 더 쓸 수 있어요)${UNSEEN}`;
+const SHARE_UNSEEN = `'공유하기'가 꺼져 있는지 못 읽었어요${UNSEEN}`;   // 왜 꺼야 하는지는 위 메모 줄에 있다
 /** 말풍선 칩·진행 막대의 세 묶음 (메타 화면 순서). 캠페인 목표처럼 id로 못 가리면 칸이 있는 화면(level)으로 */
 export const GROUPS = ["캠페인", "광고 세트", "광고"] as const;
 const LEVEL_GROUP: Partial<Record<Level, string>> = { campaign: "캠페인", adset: "광고 세트", ad: "광고" };

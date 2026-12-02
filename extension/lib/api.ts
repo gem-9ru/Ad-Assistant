@@ -222,7 +222,7 @@ export function plan(code: string): Promise<import("./flow").Plan> {
   return call(`/plan/${encodeURIComponent(code)}`);
 }
 
-export interface AssistantAlert { level: "block" | "warn" | "info"; text: string; todo: string }
+export interface AssistantAlert { level: "block" | "warn" | "info"; text: string; todo: string; /** 접힌 줄에 쓰는 짧은 말 ('11/17은 비교에서 뺐어요') */ later?: string }
 
 /** 광고 어시스턴트: 질문이 없으면 첫 말 + 추천 질문(분석 페이지 단계면 그 단계 알림도), 있으면 분석 결과로 설명 (EX-03). */
 export function askAssistant(code: string, step: string, question?: string, budget?: number): Promise<{ message: string; suggestions?: string[]; alerts?: AssistantAlert[] }> {

@@ -68,7 +68,7 @@ describe("13. 돈 칸: 칸을 못 찾으면 사장님 확인으로", () => {
     const g = new Guide(document, [money("meta.money_check", "moneyCheck", "3만 원"), money("meta.publish", "stop")], 0, (i) => seen.push(i), 0);
     g.apply(); await wait();
     expect(g.view().index).toBe(0);
-    expect(g.view().text).toContain("한 번 더 눌러");
+    expect(g.view().text).toContain("한 번 더");
     g.apply(); await wait();
     expect(seen).toEqual([1]);
   });

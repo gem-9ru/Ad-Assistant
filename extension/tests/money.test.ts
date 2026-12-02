@@ -223,7 +223,7 @@ describe("Guide runner: 돈 칸은 맞을 때만 넘어간다", () => {
     g.apply();
     await flush();
     expect(g.view().index).toBe(0);
-    expect(g.view().failed).toBe("예산 칸을 대신 바꾸지 못했어요 → 위 두 칸을 직접 맞춰 주세요");
+    expect(g.view().failed).toBe("예산 칸이 아직 위 값과 달라요");   // 12/1 수정안: 사정 말고 지금 상태만
   });
 });
 
