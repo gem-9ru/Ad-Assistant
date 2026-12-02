@@ -14,14 +14,14 @@ const JUDGE: Record<number, number> = { 5000: 0.69, 6000: 0.89, 10000: 0.9995 };
 
 afterEach(() => { vi.unstubAllGlobals(); window.history.replaceState(null, "", "/"); });
 
-function show(result: unknown = oven) {
+function show(result: unknown = oven, hardBelow = 6000) {   // hardBelow: 이 금액 미만은 두 세트 클릭 30번이 모일 가능성 80% 미만
   const f = vi.fn((url: string, init?: RequestInit) => {
     if (String(url).includes("/simulate/grid")) {
       const days = JSON.parse(init!.body as string).days as number;
       const budgets = [...Array.from({ length: 28 }, (_, i) => 3000 + i * 1000), ...Array.from({ length: 14 }, (_, i) => 35000 + i * 5000)];
       const rows = budgets.map((b) => ({ budget: b,
         visits: { median: (b * 16) / 6000, lo: (b * 11) / 6000, hi: (b * 22) / 6000 }, judge: b >= 10000 ? 0.999 : b >= 6000 ? 0.89 : 0.69,
-        hard: b < 6000, tried: b <= 5308, daily_tried: b / days <= 2643, below_daily_min: b / days < 1336, daily_min: 1336, daily_max: 2643 }));
+        hard: b < hardBelow, tried: b <= 5308, daily_tried: b / days <= 2643, below_daily_min: b / days < 1336, daily_min: 1336, daily_max: 2643 }));
       return ok({ arm: "B", days, rows, mid: 30000, many_from: 50000 });
     }
     if (String(url).includes("/simulate")) {
@@ -332,8 +332,8 @@ describe("② 왜 그런지", () => {
 });
 
 describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
-  async function prep(result: unknown = oven) {
-    const f = show(result);
+  async function prep(result: unknown = oven, hardBelow?: number) {
+    const f = show(result, hardBelow);
     await click("이 테스트 준비하기 →");
     await h1("이 테스트를 준비해요");
     return f;
@@ -434,6 +434,20 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getByText(/100,000원$/, { selector: "span.absolute" }).textContent).toBe("▲ 100,000원");
     expect(checks()[0]).toMatch(/^✓괜찮음하루 최소 넘김/);
     expect(checks()[3]).toMatch(/50,000원 넘음 → 반복 노출 주의/);
+  });
+
+  it("▲ 판정하기엔 적음: counts only amounts over the daily minimum (2026-12-02: '3,000원 이상이면'이라고 했던 버그)", async () => {
+    await prep(oven, 9000);   // 4일: 6,000원부터 하루 최소를 넘지만 9,000원부터 판정할 만큼 모임
+    const s = await slider();
+    await waitFor(() => expect(s.getAttribute("aria-valuetext")).toBe("9,000원 (추천)"));   // 추천은 ▲ 구간을 건너뛴다
+    key(s, "ArrowLeft", 3);   // 6,000원: ▲
+    expect(screen.getByRole("list", { name: "구간 설명" }).textContent).toContain("▲ 9,000원 미만 · 판정하기엔 적음");
+    const line = screen.getByText("결론이 '아직 몰라요'로 끝날 수 있어요").closest("p")!;
+    expect(line.textContent).toContain("세트당 9,000원 이상이면 판단할 만큼 모일 가능성이 커요");
+    expect(screen.getByText(/6,000원$/, { selector: "span.absolute" }).textContent).toBe("▲ 6,000원");
+    expect(screen.getByRole("region", { name: "보내기 전 확인" }).textContent).toContain("▲ 두 세트 합쳐 클릭 30번이 모일 가능성이 89%라 결론이 '아직 몰라요'로 끝날 수 있어요.");
+    key(s, "ArrowRight", 3);   // 9,000원 → 괜찮음
+    expect(screen.queryByText("결론이 '아직 몰라요'로 끝날 수 있어요")).toBeNull();
   });
 
   it("보내기 전 확인 (2026-12-02 수정안): amount on the button, summary box, and risky amounts need '알고 보낼게요' (reset when the amount changes)", async () => {

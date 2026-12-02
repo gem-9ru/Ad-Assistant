@@ -34,7 +34,9 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
   const idx = Math.max(0, rows.findIndex((x) => x.budget === budget));
   const tested = Math.max(lo, ...rows.filter((x) => x.daily_tried).map((x) => x.budget));       // 써 본 범위 (하루 최대 × 기간)
   // 추천 = 서버 금액(per_set) 이상이면서 고른 기간에 하루 최소를 넘는 가장 작은 칸 (7일이면 더 커진다). 범위 밖이면 끝 칸
-  const start = rows.find((x) => x.budget >= perSet && !x.below_daily_min)?.budget ?? rows[rows.length - 1]?.budget ?? perSet;
+  // + 판정할 만큼 모이는 금액(hard 아님)부터: 추천이 ▲ '아직 몰라요' 구간에 들어가지 않게 (예산 위험 수정안의 '걸리는 점')
+  const start = rows.find((x) => x.budget >= perSet && !x.below_daily_min && !x.hard)?.budget
+    ?? rows.find((x) => x.budget >= perSet && !x.below_daily_min)?.budget ?? rows[rows.length - 1]?.budget ?? perSet;
   // 결과표가 오거나 기간이 바뀌면: 안 움직였으면 추천으로, 움직였는데 표에 없는 금액이면 가장 가까운 칸으로
   useEffect(() => {
     if (!rows.length) return;
@@ -49,7 +51,7 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
   // 예산 위험 구간 (2026-12-02 수정안): 기준은 서버 결과표 그대로 — ■ 하루 최소 미만(below_daily_min), ▲ 두 세트 합쳐 클릭 30번이 모일 가능성 80% 미만(hard, rules.yaml judge_min),
   // ● 써 본 적 없는 금액(daily_tried 아님), ▲ 반복 노출(rules.yaml many_from 위)
   const minOk = rows.find((x) => !x.below_daily_min)?.budget ?? hi;        // 이 금액부터 하루 최소를 넘는다
-  const judgeOk = rows.find((x) => !x.hard)?.budget ?? hi;                // 이 금액부터 판정할 만큼 모인다
+  const judgeOk = rows.find((x) => !x.hard && x.budget >= minOk)?.budget ?? hi;   // 하루 최소를 넘는 금액 중 판정할 만큼 모이는 첫 금액 (최소 아래 금액은 세지 않음)
   const zoneOf = (x?: GridRow): Zone => (!x ? "ok" : x.below_daily_min ? "min" : x.hard ? "few" : x.budget > manyFrom ? "repeat" : !x.daily_tried ? "guess" : "ok");
   const zone = zoneOf(row);
   const daily = won(Math.round(budget / days / 10) * 10);
