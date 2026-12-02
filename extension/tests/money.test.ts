@@ -245,9 +245,28 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     expect(g.view().index).toBe(1);   // 첫 세트 통과
     g.apply(); await settle(); await settle();
     expect(g.view().index).toBe(1);   // 같은 세트를 또 읽음 → 멈춤
-    expect(g.view().text).toMatch(/아까 확인한 세트/);
+    expect(g.view().text).toMatch(/지금 세트는 아까 확인했어요 → 왼쪽 목록에서 바꾼 세트 말고 다른 세트를/);
     history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=222");   // '그대로' 세트를 엶
     g.apply(); await settle(); await settle();
     expect(g.view().index).toBe(2);
+  });
+
+  it("사본을 1개만 만들어도: 열 세트를 왼쪽 목록 이름으로 짚고, 그 세트를 열면 [다 했어요] 없이 다시 확인한다 (2026-12-02 실제 화면)", async () => {
+    lifetime({ amount: "30,000", end: "2026년 12월 26일" });
+    // 실제 왼쪽 목록: 바꾼 세트(사본) + 지난 세트 (줄 글자에 '복제'·'작업 메뉴' 아이콘 글이 붙어 있다)
+    document.body.insertAdjacentHTML("afterbegin", `<div role="grid">
+      <div role="rowheader" aria-label="광고 세트" data-id="111">새 트래픽 광고 세트 - 사본복제\u200b작업 메뉴\u200b</div>
+      <div role="rowheader" aria-label="광고 세트" data-id="222">새 트래픽 광고 세트복제\u200b작업 메뉴\u200b</div></div>`);
+    history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=111");
+    const money = { entry: { id: "meta.money_check", mode: "create", page: { urlIncludes: "" }, find: [{ heading: "예산 및 일정" }], say: "돈 확인",
+      done: "manual", fallback: { image: "", text: "" }, auto: "moneyCheck", level: "adset" }, value: "3만 원" } as GuideStepItem;
+    const g = new Guide(document, [money, { ...money }, { ...money, entry: { ...money.entry, id: "end", find: [{ aria: "없음" }] } }], 0, () => {}, 0);
+    const settle = () => new Promise((r) => setTimeout(r, 500));
+    g.apply(); await settle(); await settle();
+    g.apply(); await settle(); await settle();
+    expect(g.view().text).toBe("지금 세트는 아까 확인했어요 → 왼쪽 목록에서 '새 트래픽 광고 세트'를 눌러 주세요 (지난번 그대로 둘 세트)");
+    history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=222");   // 사장님이 그 줄을 누름
+    g.tick(); await settle(); await settle();
+    expect(g.view().index).toBe(2);   // [다 했어요]를 또 누르지 않아도 그 세트를 읽어 통과
   });
 });

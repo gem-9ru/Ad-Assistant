@@ -2,6 +2,7 @@
 import type { GuideStepItem } from "../../lib/guide";
 import { checkLocation, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
 import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from "../../lib/guide";
+import { josa } from "../../lib/josa";
 import { currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
 
 export const MAX_TRIES = 3;
@@ -125,6 +126,8 @@ export class Guide {
   private earlyPress = "";
   /** 칸이 다른 화면에 있는데 뭉치가 갈 수 없어(목록 화면·세트가 여럿) 사장님이 그 화면을 열기를 기다리는 중 */
   private placeWait = false;
+  /** 두 번째 돈 확인이 이미 확인한 세트를 읽어 멈춤: 그때 열린 세트 id (사장님이 다른 세트를 열면 저절로 다시 확인) */
+  private sameSet: string | null = null;
   /** [이전 칸]으로 돌아온 칸: 끝 신호(doneWhen)가 이미 보여도 바로 지나가지 않는다 (사진을 바꾸러 돌아옴, 화면 검토 16) */
   private cameBack = false;
 
@@ -564,8 +567,9 @@ export class Guide {
     this.waiting = undefined;
     const set = kind === "moneyCheck" ? currentAdsetId(this.doc) : null;
     const other = set !== null && [...this.checkedSets].some(([i, x]) => x === set && i !== at);
+    this.sameSet = other ? set : null;
     const run: Promise<string[]> = other
-      ? Promise.resolve(["아까 확인한 세트예요 → 복제한 다른 세트('그대로' 세트)를 열고 '다 했어요'를 눌러 주세요"])
+      ? Promise.resolve([this.otherSetLine(set)])
       : kind === "moneyCheck" ? moneyProblems(this.doc, value)
       : kind === "campaignBudget" ? useAdsetBudget(this.doc).then((ok) => (ok === true ? [] : ok === "unseen" ? [SHARE_UNSEEN] : [MONEY_FAIL[kind]]))
       : setLifetimeBudget(this.doc, value).then((ok) => (ok ? [] : [MONEY_FAIL[kind]]));
@@ -578,6 +582,16 @@ export class Guide {
       this.money = problems.join(" · ");
       this.waiting = "owner";
     }, () => { this.busy = false; if (this.index === at) { this.money = MONEY_FAIL[kind]; this.waiting = "owner"; } });
+  }
+
+  /** 이미 확인한 세트가 열려 있을 때: 왼쪽 목록에서 열 세트를 이름으로 (사본을 1개만 만들면 '그대로' 세트는 지난 세트다 — '다른 사본'이라 하면 못 찾았음, 2026-12-02 실제 화면) */
+  private otherSetLine(open: string): string {
+    const done = new Set([open, ...this.checkedSets.values()]);
+    const row = Array.from(this.doc.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고 세트"]')).find((r) => r.dataset.id && !done.has(r.dataset.id));
+    const name = row ? (row.textContent ?? "").replace(/복제|작업 메뉴|[\u200b\u200c\u200d\ufeff]/g, "").trim() : "";
+    return name
+      ? `지금 세트는 아까 확인했어요 → 왼쪽 목록에서 '${name}'${josa(name, "을", "를")} 눌러 주세요 (지난번 그대로 둘 세트)`
+      : "지금 세트는 아까 확인했어요 → 왼쪽 목록에서 바꾼 세트 말고 다른 세트를 눌러 주세요";
   }
 
   /** 준비 안내대로 눌렀으니 진짜 칸을 바로 다시 찾는다 (단계는 넘기지 않음). */
@@ -598,6 +612,9 @@ export class Guide {
   tick(): void {
     if (!this.steps[this.index] || !this.languageOk) return;
     const item = this.steps[this.index]!;
+    // 같은 세트라 멈춘 돈 확인: 사장님이 다른 세트를 열었으면 [다 했어요] 없이 그 세트를 다시 읽는다
+    const nowSet = this.sameSet && !this.busy ? currentAdsetId(this.doc) : null;
+    if (nowSet && nowSet !== this.sameSet && item.entry.auto === "moneyCheck") { this.sameSet = null; return this.checkMoney("moneyCheck", item.value ?? ""); }
     if (item.entry.stages) return this.seekStage();
     const better = this.matched > 0 && locateWith(openDialog(this.doc) ?? this.doc, item.entry.find.slice(0, this.matched)) !== null;
     if (!this.target || !this.target.isConnected || better || this.behindDialog || (openDialog(this.doc) && !openDialog(this.doc)!.contains(this.target))) {
@@ -660,6 +677,7 @@ export class Guide {
     this.earlyPress = "";
     this.cameBack = false;
     this.placeWait = false;
+    this.sameSet = null;
     this.resetStage();
     this.index = index;
     this.tries = 0;
