@@ -1,4 +1,5 @@
 // 돈 안전 (2026-11-26 사장님: "돈이 설정한 대로 잘 나가는지, 추가 지출은 없는지가 제일 중요"):
+import { GUIDE } from "../lib/guideList";
 // 캠페인 예산 → 광고 세트 예산, 총예산 종류·금액 넣고 다시 읽기, 게시 앞 돈 확인. 맞을 때만 다음 칸 ([다 했어요]로도 못 건너뜀).
 // 화면 구조는 2026-11-26 실제 광고 관리자(광고 세트 편집)에서 읽은 것을 그대로 본떴다.
 import { beforeEach, describe, expect, it } from "vitest";
@@ -313,5 +314,21 @@ describe("두 세트 광고 수 (2026-12-04 실제 화면: 세트 B에만 '- 사
     expect(extraAds(document)).toBeNull();
     tree([]);
     expect(extraAds(document)).toBeNull();
+  });
+});
+
+describe("돈 확인에서 멈추면 무엇을 할지 말한다 (2026-12-04 사용자: '직접'인데 안내가 없음)", () => {
+  it("when 뭉치 can't find the budget section, the bubble says what to set", () => {
+    document.documentElement.lang = "ko";
+    document.body.innerHTML = `<div>다른 화면</div>`;
+    const entry = GUIDE.find((e) => e.id === "meta.money_check")!;
+    const g = new Guide(document, [{ entry, value: "50,000원" }], 0, () => {}, 0);
+    g.skipSurvey();
+    g.setAuto(true);
+    for (let i = 1; i < 30; i++) { g.tick(); g.autoStep(i * 5000); }
+    const v = g.view();
+    expect(v.waiting).toBe("owner");
+    expect(v.text).toContain("금액은 50,000원");
+    expect(v.text).toContain("'다 했어요'");
   });
 });
