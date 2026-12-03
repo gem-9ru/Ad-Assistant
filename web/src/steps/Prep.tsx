@@ -95,7 +95,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
 
       <section aria-labelledby="budget-title" className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
         <h2 id="budget-title" className="text-body font-extrabold"><span aria-hidden="true">💰 </span>세트당 얼마로 돌릴까요?</h2>
-        {error && !grid && <p role="alert" className="text-body text-block-ink">{error} {onReload && <button type="button" onClick={onReload} className="underline">파일 다시 올리기</button>}</p>}
+        {error && !grid && <p role="alert" className="flex flex-wrap items-center gap-2 text-body text-block-ink">{error} {onReload && <button type="button" onClick={onReload} className="inline-flex min-h-11 items-center rounded-button border-[1.5px] border-accent bg-surface px-4 text-label font-semibold text-accent-ink hover:bg-accent-soft">파일 다시 올리기</button>}</p>}
         {grid && (
           <div className="relative mt-11 mb-6">
             {/* 길: 써 본 범위(실선) · 그 위는 가설(점선) · 빗금 = 하루 금액이 메타 최소보다 적은 금액 · 보라 = 지금 금액까지 · 추천 눈금 */}
