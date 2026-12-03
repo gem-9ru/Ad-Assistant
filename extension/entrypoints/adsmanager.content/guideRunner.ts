@@ -1,6 +1,6 @@
 // 안내 진행 (DOM만 다루고 그리기는 Character.tsx). 테스트할 수 있게 화면 그리기와 나눴다.
 import type { GuideStepItem } from "../../lib/guide";
-import { checkLocation, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
+import { checkLocation, extraAds, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
 import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from "../../lib/guide";
 import { josa } from "../../lib/josa";
 import { currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
@@ -608,7 +608,7 @@ export class Guide {
     this.sameSet = other ? set : null;
     const run: Promise<string[]> = other
       ? Promise.resolve([this.otherSetLine(set)])
-      : kind === "moneyCheck" ? moneyProblems(this.doc, value)
+      : kind === "moneyCheck" ? moneyProblems(this.doc, value).then((p) => { const x = extraAds(this.doc); return x ? [...p, x] : p; })
       : kind === "campaignBudget" ? useAdsetBudget(this.doc).then((ok) => (ok === true ? [] : ok === "unseen" ? [SHARE_UNSEEN] : [MONEY_FAIL[kind]]))
       : setLifetimeBudget(this.doc, value).then((ok) => (ok ? [] : [MONEY_FAIL[kind]]));
     void run.then((problems) => {

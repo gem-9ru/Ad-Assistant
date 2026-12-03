@@ -320,6 +320,25 @@ export async function setLifetimeBudget(doc: Document, value: string, pace: Pace
 
 /** 게시 앞 돈 확인: 광고 세트 화면에서 다시 읽어 다른 것을 사장님 말로 돌려준다 (빈 목록 = 다 맞음).
  *  - 예산 칸이 없음(캠페인 예산) · 종류가 총예산이 아님 · 금액이 세팅값과 다름 · 종료 날짜가 꺼졌거나 비어 있음 */
+/** 두 세트(다음 테스트)인데 세트마다 광고 수가 다르면 그 문장. 왼쪽 목록은 세트 줄 뒤에 그 세트의 광고 줄이 온다 (2026-12-04 실제 화면).
+ *  세트 B에만 사진 없는 '- 사본' 광고가 하나 더 생겨 게시됐다 → 비교가 총예산 하나만 다른 게 아니게 됨 */
+export function extraAds(doc: Document): string | null {
+  const sets: { name: string; ads: string[] }[] = [];
+  for (const row of doc.querySelectorAll<HTMLElement>("[role=rowheader]")) {
+    const name = textOf(row).replace(/복제|작업 메뉴/g, "").trim();
+    const kind = row.getAttribute("aria-label");
+    if (kind === "광고 세트") sets.push({ name, ads: [] });
+    else if (kind === "광고") sets.at(-1)?.ads.push(name);
+  }
+  const seen = sets.filter((x) => x.ads.length > 0);   // 광고 줄이 안 보이는 세트(접힘)는 셀 수 없으니 빼고 센다
+  if (seen.length < 2) return null;
+  const fewest = Math.min(...seen.map((x) => x.ads.length));
+  const more = seen.find((x) => x.ads.length > fewest);
+  if (!more) return null;
+  const extra = more.ads.find((a) => /사본$/.test(a)) ?? more.ads.at(-1)!;
+  return `'${more.name}'에 광고가 하나 더 있어요('${extra}') → 왼쪽 목록에서 그 광고를 지우고 다시 확인해 주세요 (두 세트의 광고가 같아야 비교돼요)`;
+}
+
 export async function moneyProblems(doc: Document, value: string, pace: Pace = real): Promise<string[]> {
   const want = parseWon(value);
   const out: string[] = [];
