@@ -3,7 +3,7 @@ import { AlertMark, BigButton, Fold, Folds, josa, spaced, TestTag, VerdictBadge 
 import { Mungchi } from "../ui/Mungchi";
 import { SIGNAL_WORD } from "./shared";
 
-/** ① 결론 (최종안 · 기존 AN-01): 결론 카드 1장(주 버튼 + '왜 이 칸인지 보기' 글자 링크) + 요약 2장. 접기 없음.
+/** ① 결론 (최종안 · 기존 AN-01): 결론 카드 1장(주 버튼 + '왜 이 칸인지 보기' 테두리 단추) + 요약 2장. 접기 없음.
  *  결론은 돌려 본 적 없는 선택지라 판정 배지 대신 '테스트 제안' 태그. 숫자는 이유 한 줄 속 하나만.
  *  '그대로 두세요' 근거는 아직 확정이 아닌 79%(방문자) 대신 확실한 광고비 범위 (다정 절충안). */
 export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void; onWhy: () => void }) {
@@ -27,7 +27,7 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           : c.unknown && <p className="text-label text-soft">{c.unknown}</p>}
         <div className="flex flex-wrap items-center gap-4 pt-3">
           <BigButton onClick={onPrep}>이 테스트 준비하기 →</BigButton>
-          <button type="button" onClick={onWhy} className="min-h-11 text-label font-semibold text-accent-ink underline">왜 이 칸인지 보기</button>
+          <button type="button" onClick={onWhy} className="inline-flex min-h-11 items-center rounded-button border-[1.5px] border-accent bg-surface px-4 text-label font-semibold text-accent-ink hover:bg-accent-soft">왜 이 칸인지 보기</button>
         </div>
       </section>
       {one && base.length > 0 && <>
