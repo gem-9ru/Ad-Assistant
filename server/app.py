@@ -8,12 +8,15 @@ import json
 import logging
 import os
 import secrets
+import sqlite3
+import threading
 import time
 from collections import OrderedDict
 from typing import Annotated, Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -284,17 +287,61 @@ EXAMPLES = {"ovenlog": DEMO_CSV,
 
 MAX_PLANS = 200          # 서버 메모리에 남기는 분석 결과 수 (넘으면 가장 오래된 것부터 지움)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024   # 메타 결과 CSV는 보통 수십 KB
-_PLANS: "OrderedDict[str, dict]" = OrderedDict()   # 코드 → 분석 결과 (시연용, 서버 메모리에만)
 _CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # 헷갈리는 O·0·I·1 제외
+
+# 결과·세팅값은 메모리에 두고 파일(sqlite)에도 적어 둔다: 배포로 서버를 다시 켜도 패널 코드·새로고침이 이어지게.
+# server/data/cache/는 배포(rsync)가 덮거나 지우지 않는 곳
+_DB_PATH = os.environ.get("COACH_DB") or os.path.join(os.path.dirname(__file__), "data", "cache", "kept.sqlite")
+_DB_LOCK = threading.Lock()   # 분석은 여러 스레드에서 돈다
+
+
+def _open_db() -> Optional[sqlite3.Connection]:
+    try:
+        os.makedirs(os.path.dirname(_DB_PATH), exist_ok=True)
+        con = sqlite3.connect(_DB_PATH, check_same_thread=False)
+        con.execute("CREATE TABLE IF NOT EXISTS kept (kind TEXT, key TEXT, value TEXT, at REAL, PRIMARY KEY (kind, key))")
+        return con
+    except sqlite3.Error as e:
+        log.warning("kept db off: %s", e)   # 파일을 못 열어도 서버는 메모리만으로 돈다
+        return None
+
+
+_DB = _open_db()
+
+
+def _load(kind: str) -> "OrderedDict[str, dict]":
+    if _DB is None:
+        return OrderedDict()
+    with _DB_LOCK:
+        rows = _DB.execute("SELECT key, value FROM kept WHERE kind = ? ORDER BY at", (kind,)).fetchall()
+    return OrderedDict((k, json.loads(v)) for k, v in rows[-MAX_PLANS:])
+
+
+def _keep(kind: str, store: "OrderedDict[str, dict]", key: str, value: dict) -> None:
+    """보관함에 넣고, MAX_PLANS를 넘으면 가장 오래 안 쓴 것부터 지운다 (파일에서도)."""
+    store[key] = value
+    store.move_to_end(key)
+    gone = []
+    while len(store) > MAX_PLANS:
+        gone.append(store.popitem(last=False)[0])
+    if _DB is None:
+        return
+    try:
+        with _DB_LOCK, _DB:
+            _DB.execute("INSERT OR REPLACE INTO kept VALUES (?, ?, ?, ?)", (kind, key, json.dumps(jsonable_encoder(value)), time.time()))
+            _DB.executemany("DELETE FROM kept WHERE kind = ? AND key = ?", [(kind, k) for k in gone])
+    except sqlite3.Error as e:
+        log.warning("kept db write failed: %s", e)   # 적지 못해도 지금 요청은 메모리로 이어 간다
+
+
+_PLANS = _load("plan")   # 코드 → 분석 결과
 
 
 def _store(result: dict) -> dict:
     code = "".join(secrets.choice(_CODE_CHARS) for _ in range(6))
     while code in _PLANS:
         code = "".join(secrets.choice(_CODE_CHARS) for _ in range(6))
-    _PLANS[code] = result
-    while len(_PLANS) > MAX_PLANS:
-        _PLANS.popitem(last=False)
+    _keep("plan", _PLANS, code, result)
     return {**result, "code": code}
 
 
@@ -317,8 +364,11 @@ def _example_plan(name: str) -> dict:
 
 def _plan(code: str) -> Optional[dict]:
     code = code.upper()
+    if code in _PLANS:
+        _PLANS.move_to_end(code)   # 쓰고 있는 결과는 밀려 지워지지 않게 (메모리 안 순서만, 파일은 넣은 순서)
+        return _PLANS[code]
     name = next((n for n in EXAMPLES if _example_code(n) == code), None)
-    return _PLANS.get(code) or (_example_plan(name) if name else None)
+    return _example_plan(name) if name else None
 
 
 def _loop(bundle, settings=None):
@@ -365,7 +415,7 @@ def analysis_example(settings_key: Optional[str] = None, name: str = "ovenlog"):
 
 
 # ── 세팅값 넘기기 (v4 8장): 확장 프로그램 → 분석 페이지. 값은 URL에 넣지 않고, 서버가 보관하고 키만 넘긴다 ──
-_SETTINGS: "OrderedDict[str, dict]" = OrderedDict()
+_SETTINGS = _load("settings")
 
 
 class SettingsIn(BaseModel):
@@ -377,9 +427,7 @@ def keep_settings(body: SettingsIn):
     if len(body.settings) > 60 or any(len(str(k)) > 80 or len(str(v)) > 300 for k, v in body.settings.items()):
         return JSONResponse(status_code=400, content={"error": "세팅값이 너무 많거나 길어요."})
     key = secrets.token_urlsafe(12)
-    _SETTINGS[key] = {str(k): str(v) for k, v in body.settings.items() if v not in (None, "")}
-    while len(_SETTINGS) > MAX_PLANS:
-        _SETTINGS.popitem(last=False)
+    _keep("settings", _SETTINGS, key, {str(k): str(v) for k, v in body.settings.items() if v not in (None, "")})
     return {"key": key, "count": len(_SETTINGS[key])}
 
 

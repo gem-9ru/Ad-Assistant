@@ -1,4 +1,10 @@
+import os
+import tempfile
+
 import pytest
+
+# 테스트 결과를 내 컴퓨터의 진짜 보관 파일(server/data/cache/kept.sqlite)에 쓰지 않게
+os.environ.setdefault("COACH_DB", os.path.join(tempfile.mkdtemp(), "kept.sqlite"))
 
 
 @pytest.fixture(autouse=True)
