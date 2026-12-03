@@ -3,7 +3,7 @@ import { GUIDE } from "../lib/guideList";
 // 캠페인 예산 → 광고 세트 예산, 총예산 종류·금액 넣고 다시 읽기, 게시 앞 돈 확인. 맞을 때만 다음 칸 ([다 했어요]로도 못 건너뜀).
 // 화면 구조는 2026-11-26 실제 광고 관리자(광고 세트 편집)에서 읽은 것을 그대로 본떴다.
 import { beforeEach, describe, expect, it } from "vitest";
-import { extraAds, moneyProblems, readBudget, setEndDate, setLifetimeBudget, useAdsetBudget } from "../entrypoints/adsmanager.content/actions";
+import { extraAds, moneyProblems, moneySpot, readBudget, setEndDate, setLifetimeBudget, useAdsetBudget } from "../entrypoints/adsmanager.content/actions";
 import { Guide } from "../entrypoints/adsmanager.content/guideRunner";
 import type { GuideStepItem } from "../lib/guide";
 
@@ -330,5 +330,16 @@ describe("돈 확인에서 멈추면 무엇을 할지 말한다 (2026-12-04 사�
     expect(v.waiting).toBe("owner");
     expect(v.text).toContain("금액은 50,000원");
     expect(v.text).toContain("'다 했어요'");
+  });
+});
+
+describe("돈 확인이 멈추면 뭉치가 고칠 칸을 가리킨다 (2026-12-04 사용자: 무엇을 조작할지 모름)", () => {
+  it("wrong amount → the amount box", () => {
+    lifetime({ amount: "30,000" });
+    expect(moneySpot(document, "금액이 30,000원이에요 → 50,000원으로 넣어 주세요")?.getAttribute("placeholder")).toBe("금액을 입력하세요");
+  });
+  it("extra ad → that ad's row in the left list", () => {
+    document.body.innerHTML = `<div role="rowheader" aria-label="광고 세트">B</div><div role="rowheader" aria-label="광고" id="x">새 트래픽 광고 - 사본<span>복제</span></div>`;
+    expect(moneySpot(document, "'B'에 광고가 하나 더 있어요('새 트래픽 광고 - 사본') → …")?.id).toBe("x");
   });
 });

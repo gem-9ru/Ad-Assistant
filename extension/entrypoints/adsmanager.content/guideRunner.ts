@@ -1,6 +1,6 @@
 // 안내 진행 (DOM만 다루고 그리기는 Character.tsx). 테스트할 수 있게 화면 그리기와 나눴다.
 import type { GuideStepItem } from "../../lib/guide";
-import { checkLocation, extraAds, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
+import { checkLocation, extraAds, moneyProblems, moneySpot, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
 import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from "../../lib/guide";
 import { josa } from "../../lib/josa";
 import { copySetRow, recommendBox, currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
@@ -123,6 +123,8 @@ export class Guide {
   private pasteAsk = false;
   /** 돈 칸: 화면에서 다시 읽었더니 다른 것 (있으면 다음 칸으로 가지 않는다) */
   private money: string | null = null;
+  /** 돈 확인이 멈췄을 때 고칠 칸 (뭉치가 여기를 가리킨다) */
+  private moneyAt: HTMLElement | null = null;
   /** 하위 단계가 있는 칸: 지금 하위 단계(-1 = 아직), 안 보인 횟수, 가리켜 보여 준 단계, 사장님이 되돌아갔는지 */
   private stage = -1;
   private stageMiss = 0;
@@ -642,9 +644,13 @@ export class Guide {
       this.busy = false;
       if (this.index !== at) return;
       const onlyUnseen = problems.length > 0 && problems.every((p) => p.endsWith(UNSEEN));
-      if (!problems.length || (onlyUnseen && pressedAgain)) { if (set) { this.checkedSets.set(at, set); this.saveChecked(); } this.money = null; return this.advance(); }
+      if (!problems.length || (onlyUnseen && pressedAgain)) { if (set) { this.checkedSets.set(at, set); this.saveChecked(); } this.money = null; this.moneyAt = null; return this.advance(); }
       this.unseenAt = onlyUnseen ? at : -1;
-      this.money = problems.join(" · ");
+      // 할 일을 번호로, 뭉치는 첫 번째 고칠 칸을 가리킨다 (2026-12-04 사용자: 멈췄을 때 무엇을 조작할지 모름)
+      this.money = (problems.length > 1 ? problems.map((p, i) => `${i + 1}. ${p}`) : problems).join(" ")
+        + (kind === "moneyCheck" && !other ? " 고친 뒤 '다 했어요'를 누르면 다시 확인해요." : "");
+      this.moneyAt = problems.map((p) => moneySpot(this.doc, p)).find(Boolean) ?? null;
+      if (this.moneyAt) { this.target = this.moneyAt; this.moneyAt.scrollIntoView?.({ block: "center" }); }
       this.waiting = "owner";
     }, () => { this.busy = false; if (this.index === at) { this.money = MONEY_FAIL[kind]; this.waiting = "owner"; } });
   }
@@ -721,7 +727,9 @@ export class Guide {
   goTo(index: number): void {
     if (this.dead || index < 0 || index >= this.index) return;
     this.moveTo(index);
-    this.cameBack = Boolean(this.steps[this.index]?.entry.stages);   // 사진처럼 하위 단계가 있는 칸만 (목표 칸 준비 버튼을 다시 누르지 않게, 재검토 A5)
+    // 사장님이 일부러 그 칸으로 돌아갔다: 끝 신호(doneWhen)가 보여도 바로 지나가지 않는다
+    // (2026-12-04 사용자: '1번 칸부터 다시 안내'를 눌러도 캠페인이 이미 있어 1번 칸을 바로 넘어감)
+    this.cameBack = true;
     if (!this.ensureLevel()) this.seek();
   }
 
@@ -756,6 +764,7 @@ export class Guide {
     this.hintWait = false;
     this.hintDone = 0;
     this.money = null;
+    this.moneyAt = null;
     this.unseenAt = -1;
     this.earlyPress = "";
     this.cameBack = false;
@@ -811,7 +820,7 @@ export class Guide {
       this.nextAt = 0;
     }
     this.finishBtn = this.behindDialog && item?.entry.outsideDialog && dialog ? (locateWith(dialog, FINISH_DIALOG)?.el ?? null) : null;
-    this.target = this.finishBtn ?? hit?.el ?? null;   // 창을 마무리할 땐 뭉치가 그 단추를 가리킨다
+    this.target = this.finishBtn ?? (this.money && this.moneyAt?.isConnected ? this.moneyAt : null) ?? hit?.el ?? null;   // 창을 마무리할 땐 뭉치가 그 단추를 가리킨다
     this.matched = this.finishBtn ? 0 : (hit?.index ?? 0);
     const isHint = hit ? Boolean(item!.entry.find[hit.index]?.say) : false;
     if (this.target && !this.finishBtn && item && item.entry.done === "value" && !isHint) {

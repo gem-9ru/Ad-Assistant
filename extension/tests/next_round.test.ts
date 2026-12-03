@@ -309,3 +309,16 @@ describe("사본 세트가 여럿이면 뭉치가 첫 '- 사본' 세트를 직�
     expect(g.view().owner).toBeFalsy();
   });
 });
+
+describe("'1번 칸부터 다시 안내' (2026-12-04 사용자: 1번 칸으로 가도 바로 넘어감)", () => {
+  it("goTo(0) stays on step 1 even though its done-signal is already on screen", () => {
+    document.body.innerHTML = `<span id="cat">특별 광고 카테고리</span><input id="nm" aria-label="캠페인 이름">`;
+    const steps = [step("first", [{ aria: "없음" }], { doneWhen: [{ aria: "캠페인 이름" }] }), step("second", [{ aria: "캠페인 이름" }]), step("third", [{ aria: "없음" }])];
+    const seen: number[] = [];
+    const g = new Guide(document, steps, 2, (i) => seen.push(i), 0);
+    g.goTo(0);
+    expect(seen.at(-1)).toBe(0);
+    g.tick();
+    expect(seen.at(-1)).toBe(0);
+  });
+});
