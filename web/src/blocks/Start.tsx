@@ -9,7 +9,7 @@ const PREP = [
   "광고 세트 2개, 하나만 다르게 (예: 노출 위치만)",
   "세트마다 하루 약 1,350원 × 4일 (세트당 총 약 5,400원)",
   "총예산·연령·지역은 두 세트가 같게, 같은 날 같이 시작",
-  "끝나면 표 위 '분석 데이터'에서 '일'과 '노출 위치'를 골라 내보내기(.csv)",
+  "끝나면 '열: 성과 및 클릭'으로 바꾸고, 표 위 '분석 데이터'에서 '일'과 '노출 위치'를 골라 내보내기(.csv)",
 ];
 
 /** ⓪ 업로드 (축소안 v5 · 기존 AN-00): 할 일은 하나, 파일 올리기. 내 광고 설정은 확장 프로그램에서 오면 자동이라 상태 한 줄만,
@@ -54,7 +54,7 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, missin
             onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} />
           {received !== null
             ? <span className="mt-4 rounded-badge bg-ok-bg px-3 py-1.5 text-caption text-ink"><span aria-hidden="true" className="font-bold text-ok">✓ </span>내 광고 설정은 확장 프로그램에서 자동으로 받았어요</span>
-            : <button type="button" onClick={(e) => { e.preventDefault(); setMine((n) => n + 1); }} className="mt-4 text-caption text-accent-ink underline">내 광고 설정 5개만 직접 입력하기 ▸</button>}
+            : <button type="button" onClick={(e) => { e.preventDefault(); setMine((n) => n + 1); }} className="mt-4 inline-flex min-h-11 items-center rounded-button border-[1.5px] border-accent bg-surface px-4 text-label font-semibold text-accent-ink hover:bg-accent-soft">내 광고 설정 5개만 직접 입력하기 ▸</button>}
         </label>
         {busy && <p role="status" className="text-body text-soft">파일을 읽고 계산하는 중이에요…</p>}
         {missing?.columns.length ? <MissingColumns {...missing} /> : error && <p id="csv-error" role="alert" className="rounded-soft border-[1.5px] border-block-line bg-block-bg px-4 py-3 text-body text-block-ink">{error}</p>}

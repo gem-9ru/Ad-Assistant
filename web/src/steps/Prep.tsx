@@ -13,7 +13,7 @@ import { oneLine } from "./Conclusion";
  *  예산은 칩 대신 슬라이더 1개 (최종안 A: '왜 하필 이 금액?'이 안 나오게). 3,000~30,000원 1,000원 단위 결과표를 서버가 한 번에 계산해 두고,
  *  움직일 때마다 '방문자 보통 ○명 (적게 ~ 많이)' 한 줄만 바뀐다. 처음 위치는 추천 금액(서버 per_set, 하루 최소를 넘는 가장 작은 금액).
  *  이 페이지는 결제·게시를 하지 않는다. */
-export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onCopied: (msg: string) => void; onSend?: (budget: number, days: number) => void; onReload?: () => void; onBack?: () => void }) {
+export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (budget: number, days: number) => void; onReload?: () => void; onBack?: () => void }) {
   const c = r.matrix.change ?? r.next.change;
   const keep = r.matrix.keep[0];
   const checklist = c.checklist ?? r.alerts.filter((a) => a.level === "warn").map((a) => a.todo);
@@ -69,7 +69,6 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
   function send() {
     onSend?.(budget, days);
     navigator.clipboard.writeText(r.code).then(() => setSent({ budget, copied: true }), () => setSent({ budget, copied: false }));
-    onCopied("오른쪽 광고 어시스턴트 패널로 보냈어요 (패널이 열려 있을 때 받아요)");
   }
   function download() {
     const blob = new Blob([JSON.stringify({ code: r.code, change: c, budget_per_set: budget, keep: r.matrix.keep, dont: r.matrix.dont, checklist }, null, 2)], { type: "application/json" });
@@ -255,9 +254,8 @@ export function Prep({ r, onCopied, onSend, onReload, onBack }: { r: Result; onC
 
       <div className="flex flex-wrap items-center gap-3.5 print:hidden">
         {onBack && <Ghost onClick={onBack}>◀ 왜 그런지</Ghost>}
-        <span className="text-label text-soft">
-          <button type="button" onClick={download} className="min-h-11 underline hover:text-ink">계획 파일</button> · <button type="button" onClick={() => window.print()} className="min-h-11 underline hover:text-ink">PDF 받기</button>
-        </span>
+        <button type="button" onClick={download} className="inline-flex min-h-11 items-center rounded-button border-[1.5px] border-accent bg-surface px-4 text-label font-semibold text-accent-ink hover:bg-accent-soft">계획 파일</button>
+        <button type="button" onClick={() => window.print()} className="inline-flex min-h-11 items-center rounded-button border-[1.5px] border-accent bg-surface px-4 text-label font-semibold text-accent-ink hover:bg-accent-soft">PDF 받기</button>
         <span className="ml-auto flex items-center gap-3.5">
           <BigButton onClick={send} disabled={!row || (risky && ack !== ackKey)}>{risky ? "그래도 이 금액으로 보내기 →" : `${plain(budget)} · ${days}일로 보내기 →`}</BigButton>
           <Mungchi pose="run" className="w-20 max-sm:hidden" />

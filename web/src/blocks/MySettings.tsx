@@ -3,7 +3,7 @@ export type Settings = Record<string, string>;
 
 const QUESTIONS: { id: string; label: string; options?: string[]; number?: true }[] = [
   { id: "meta.campaign.objective", label: "캠페인 목표", options: ["트래픽", "판매", "인지도"] },
-  { id: "meta.adset.daily_budget", label: "세트당 하루 예산", number: true },   // 하루 예산임을 분명히 (v4.2)
+  { id: "meta.adset.lifetime_budget", label: "세트당 총예산", number: true },   // 도구 전체가 총예산으로 말한다
   { id: "meta.adset.age_gender", label: "연령", options: ["20대", "30대", "40대", "50대", "전체"] },
   { id: "meta.adset.placements", label: "노출 위치", options: ["자동 (어드밴티지+)", "수동"] },
   { id: "meta.ad.format", label: "소재 형식", options: ["이미지 1장", "동영상", "여러 장 (슬라이드)"] },
@@ -29,9 +29,9 @@ export function MySettings({ received, value, onChange }: { received: number | n
               <legend className="mb-1 text-body font-semibold">{q.label}</legend>
               {q.number ? (
                 <label className="flex items-center gap-2 text-body">
-                  <span className="sr-only">세트당 하루 예산 (원)</span>
+                  <span className="sr-only">세트당 총예산 (원)</span>
                   <input type="number" min={0} step={100} inputMode="numeric" value={value[q.id] ?? ""} onChange={(e) => set(q.id, e.target.value)}
-                    aria-label="세트당 하루 예산 (원)" className="w-36 rounded-button border border-field-line bg-surface px-3 py-2 tabular-nums" />원
+                    aria-label="세트당 총예산 (원)" className="w-36 rounded-button border border-field-line bg-surface px-3 py-2 tabular-nums" />원
                 </label>
               ) : (
                 <div className="flex flex-wrap gap-2">

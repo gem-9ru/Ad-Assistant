@@ -141,15 +141,6 @@ export function Tabs<T extends string>({ label, items, value, onChange, big = fa
   );
 }
 
-/** 토스트: 복사처럼 이미 끝난 일을 슬쩍 알린다 (버튼 없음). */
-export function Toast({ text }: { text: string | null }) {
-  return (
-    <div aria-live="polite" className="fixed bottom-6 left-1/2 -translate-x-1/2">
-      {text && <p className="rounded-button bg-action text-on-action px-4 py-2 text-body shadow-float">{text}</p>}
-    </div>
-  );
-}
-
 /** 금액은 '원' (v4.2): 6,342원 · 만 원 단위로 딱 떨어지면 10만 원. '₩'는 쓰지 않는다. */
 export function won(x: number | null | undefined): string {
   if (x == null) return "–";

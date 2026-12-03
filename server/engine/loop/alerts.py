@@ -57,10 +57,12 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
     # ▲ 주의
     for w in check.get("warnings", []):
         if w["kind"] == "no_delivery":
-            extra = {"date": w.get("date")}
+            extra = {"date": w.get("date"), "first": w.get("date") == (check.get("period") or {}).get("first")}
             if w.get("later"):
                 extra["later"] = w["later"]   # 다음 화면 알림 바: '11/17은 광고가 안 나가서 비교에서 뺐어요'
-            out.append(_a("warn", "no_delivery", w["text"], "첫날은 심사로 늦게 나갈 수 있어요. 다음엔 시작 시간을 하루 여유 있게 잡아 주세요. 이 날은 비교에서 뺐어요.", "AN-01", **extra))
+            todo = ("첫날은 심사로 늦게 나갈 수 있어요. 다음엔 시작 시간을 하루 여유 있게 잡아 주세요. 이 날은 비교에서 뺐어요."
+                    if extra["first"] else "이 날은 한 세트가 안 나가서 비교에서 뺐어요. 다음엔 끝날 때까지 두 세트를 다 켜 두세요.")
+            out.append(_a("warn", "no_delivery", w["text"], todo, "AN-01", **extra))
         elif w["kind"] == "placement_skew":
             out.append(_a("warn", "an_skew", w["text"], "노출 위치를 직접 고르기(수동)로 바꿔 Audience Network를 빼 보세요.", "AN-04"))
 

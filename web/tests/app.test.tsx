@@ -63,7 +63,7 @@ describe("⓪ 업로드", () => {
     vi.stubGlobal("fetch", f);
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "내 광고 설정 5개만 직접 입력하기 ▸" }));
-    for (const g of ["캠페인 목표", "세트당 하루 예산", "연령", "노출 위치", "소재 형식"]) expect(screen.getByRole("group", { name: g })).toBeTruthy();
+    for (const g of ["캠페인 목표", "세트당 총예산", "연령", "노출 위치", "소재 형식"]) expect(screen.getByRole("group", { name: g })).toBeTruthy();
     fireEvent.click(screen.getByLabelText("트래픽"));
     upload();
     await waitFor(() => expect(f.mock.calls.some(([u, o]) => String(u).endsWith("/analysis") && JSON.parse(String((o?.body as FormData).get("settings"))).hasOwnProperty("meta.campaign.objective"))).toBe(true));
@@ -175,7 +175,7 @@ describe("① 결론", () => {
     const rest = screen.getByRole("list", { name: "나머지 칸" });
     expect(within(rest).getByText("✓ 그대로 두세요")).toBeTruthy();
     expect(within(rest).getByText("노출 위치 = 직접 고르기(수동)")).toBeTruthy();
-    expect(within(rest).getByText("광고비가 확실히 쌌어요")).toBeTruthy();   // 79%(방문자) 대신 확실한 근거
+    expect(within(rest).getByText("광고비가 쌌어요")).toBeTruthy();   // 79%(방문자) 대신 확실한 근거
     expect(within(rest).getByText("확실해요")).toBeTruthy();
     expect(within(rest).getByText("다음엔 이렇게")).toBeTruthy();
     expect(within(rest).getByText("시작은 하루 여유 있게")).toBeTruthy();
@@ -286,12 +286,12 @@ describe("② 왜 그런지", () => {
     expect(screen.getByText("이유 3가지와 그 근거 숫자예요. 위에서부터 읽으면 돼요")).toBeTruthy();
     const reasons = [...document.querySelectorAll("main section")].filter((x) => x.querySelector("figure"));
     expect(reasons.map((x) => x.querySelector("p")!.firstChild!.textContent)).toEqual([
-      "돈이 인스타 릴스로 갔는데, 세로 소재가 없었어요", "같은 돈으로 방문자를 B(수동)가 더 데려왔어요", "광고비 자체는 확실히 B가 쌌어요"]);
+      "돈이 인스타 릴스로 갔는데, 세로 소재가 없었어요", "같은 돈으로 방문자를 B(수동)가 더 데려왔어요", "광고비 자체는 B가 쌌어요"]);
     expect(screen.getByText("세트당 5,308원으로 방문자 A 10명 · B 14명")).toBeTruthy();
-    expect(screen.getByText(/B가 나을 확률/).textContent).toMatch(/B가 나을 확률 79% · 날짜가 쌓일수록 26% → 65% → 79%로 B 쪽으로 굳어지는 중/);
+    expect(screen.getByText(/B가 나을 확률/).textContent).toMatch(/B가 나을 확률 79% · 날짜별 26% → 65% → 79% \(B 쪽으로 굳어지는 중\)/);
     expect(screen.getByText("광고 1,000번 보여 주는 데 드는 돈 · 두 범위가 안 겹쳐요")).toBeTruthy();
     expect(screen.getByText(/^A 적게 [\d,]+원 ~ 많이 [\d,]+원 · B 적게/)).toBeTruthy();
-    expect(screen.getByText(/메타는 '자동'을 권했지만, 우리가 돌려 본 2번 모두 수동이 쌌어요 \(베이커리 실험 1은 36%\) → 노출 위치는 지금처럼 그대로/)).toBeTruthy();
+    expect(screen.getByText(/메타는 '자동'을 권했지만, 우리가 돌려 본 2번 모두 수동이 쌌어요 → 노출 위치는 지금처럼 그대로/)).toBeTruthy();
     expect(screen.getByText("확실해요")).toBeTruthy();
     expect(screen.getByText("B 쪽이에요")).toBeTruthy();
     expect(screen.getByText("들어온 뒤 행동(알림 신청 1건)은 아직 몰라요")).toBeTruthy();
@@ -512,7 +512,6 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     key(await slider(), "ArrowRight", 4);
     vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.resolve() } });
     fireEvent.click(screen.getByRole("button", { name: /일로 보내기 →$/ }));
-    expect(await screen.findByText(/오른쪽 광고 어시스턴트 패널로 보냈어요/)).toBeTruthy();
     expect(new URLSearchParams(window.location.hash.slice(1)).get("budget")).toBe("10000");
     expect((await screen.findByText(/패널로 보냈어요 · 세트당 10,000원 · 코드/)).textContent).toContain(oven.code);
     expect(screen.getByText("✓ 보내기")).toBeTruthy();

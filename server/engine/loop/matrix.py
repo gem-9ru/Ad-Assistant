@@ -106,7 +106,8 @@ def _checklist(alerts: List[Dict], label: str, days: int = 4) -> List[str]:
     last: List[str] = []   # 최종안 ③ 순서: 같은 날·여유 → 칸 1개 → N일 그대로 → 연장 규칙
     kinds = {a["kind"] for a in alerts if a["level"] == "warn"}
     for a in alerts:
-        t = words.get(a["kind"]) if a["level"] == "warn" else None
+        kind = "no_delivery_mid" if a["kind"] == "no_delivery" and not a.get("first", True) else a["kind"]   # 첫날이 아닌 날이 빔
+        t = words.get(kind) if a["level"] == "warn" else None
         for line in ([t] if isinstance(t, str) else t or []):
             line = line.format(min_clicks=cfg["alerts"]["min_clicks"], label=label, days=days)
             into = last if a["kind"] == "small_sample" else out
@@ -116,6 +117,12 @@ def _checklist(alerts: List[Dict], label: str, days: int = 4) -> List[str]:
         out.insert(0, words.get("same_day", "두 세트를 같은 날 같이 시작"))
     out.append(words.get("one_field", "바꾸는 칸은 {label} 1개만").format(label=label))
     return out + last
+
+
+def _md(date) -> str:
+    """'2025-11-18' → '11/18'"""
+    d = str(date or "")[:10]
+    return f"{int(d[5:7])}/{int(d[8:10])}" if len(d) == 10 else d
 
 
 def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict], settings: Optional[Dict] = None) -> Dict:
@@ -140,8 +147,13 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
                           "reason": "광고가 충분히 나가지 않아서 다른 숫자를 판단할 수 없어요.", "level": "유력", "grade": "A"}
     elif no_delivery:
         rows.append(_row("0", "게재", f"광고가 안 나간 날 {len(no_delivery)}일", "watch", "meta.adset.end_date"))
+        if all(a.get("first", True) for a in no_delivery):
+            text, short = "첫날 안 보여졌어요 → 다음엔 시작 시간을 하루 여유 있게", "첫날이 비었고"
+        else:
+            md = "·".join(_md(a.get("date")) for a in no_delivery)
+            text, short = f"{md}에 안 보여졌어요 → 다음엔 끝날 때까지 둘 다 켜 두기", f"{md}이 비었고"
         watch.append({"field_id": "meta.adset.end_date", "path": PATH["meta.adset.end_date"], "title": "시작 날짜",
-                      "text": "첫날 안 보여졌어요 → 다음엔 시작 시간을 하루 여유 있게", "short": "첫날이 비었고"})   # short: ① '다음엔 이렇게' 이유 (최종안)
+                      "text": text, "short": short})   # short: ① '다음엔 이렇게' 이유 (최종안)
     else:
         rows.append(_row("0", "게재", "매일 광고가 나갔어요", "ok"))
 
