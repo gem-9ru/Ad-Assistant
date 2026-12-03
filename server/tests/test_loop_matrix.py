@@ -86,3 +86,16 @@ def test_empty_day_that_is_not_the_first_says_its_date():
     assert "첫날" not in next(a["todo"] for a in r["alerts"] if a["kind"] == "no_delivery")
     o = oven()
     assert "첫날이 비었고" in [w["short"] for w in o["matrix"]["watch"]]
+
+
+def test_budget_blocked_change_also_sends_next_field_to_compare():
+    """'총예산 넉넉하게'는 두 세트 모두 하는 조치 → 비교할 다음 추천 칸(alt)도 보낸다 (2026-12-04 사용자: 두 세트가 같으면 비교할 게 없음)."""
+    b = read_export(OVEN)
+    df = b.tables["meta_daily"].df
+    days = sorted(df["date"].unique())
+    for col in ("spend", "impressions", "link_clicks", "landing_page_views"):
+        df.loc[df["date"].isin(days[:3]), col] = 0
+    c = loop_run.run(b)["matrix"]["change"]
+    assert c["row"] == "0" and c["field_id"] == "meta.adset.daily_budget"
+    assert c["alt"]["field_id"] != "meta.adset.daily_budget" and c["alt"]["label"] and c["alt"]["what"]
+    assert "alt" not in oven()["matrix"]["change"]

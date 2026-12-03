@@ -136,6 +136,8 @@ export interface Change {
   now?: string | null;
   certainty?: { level: "채택" | "유력" | "보류"; label: string; why: string };
   checklist?: string[];
+  /** '총예산 넉넉하게'(두 세트 모두 하는 조치)일 때 대신 비교할 다음 추천 칸 */
+  alt?: { field_id: string; label: string; what: string };
 }
 
 

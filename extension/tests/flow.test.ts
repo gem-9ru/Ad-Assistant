@@ -145,7 +145,15 @@ describe("예산이 모자라 판단 못 함 → 지난 비교 다시 (2026-12-0
     expect(rerun.settings.find((x) => x.fieldId === "meta.adset.lifetime_budget")?.value).toBe("50,000원");
   });
 
-  it("without a last comparison, the budget proposal stays as before", () => {
+  it("without a last comparison, compares the next recommended field instead, both sets at the new budget", () => {
+    const s = reduce(base, { type: "startNextTest", fieldId: "meta.adset.daily_budget", label: "예산", value: "총예산 넉넉하게",
+      startDate: "2026-12-10", endDate: "2026-12-13", budget: "50,000원", alt: { field_id: "meta.adset.placements", label: "노출 위치", what: "피드·릴스만" } });
+    expect(s.guide?.next).toBe("meta.adset.placements");
+    expect(s.settings.find((x) => x.fieldId === "meta.adset.placements")).toMatchObject({ label: "노출 위치", value: "피드·릴스만" });
+    expect(s.settings.find((x) => x.fieldId === "meta.adset.lifetime_budget")?.value).toBe("50,000원");
+  });
+
+  it("with neither, the budget proposal stays as before", () => {
     expect(go(base, "meta.adset.daily_budget", "총예산 넉넉하게").guide?.next).toBe("meta.adset.lifetime_budget");
   });
 });
