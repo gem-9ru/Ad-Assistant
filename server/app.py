@@ -347,7 +347,7 @@ def analysis_example(settings_key: Optional[str] = None, name: str = "ovenlog"):
     given = _SETTINGS.get(settings_key or "")
     if given:   # 사장님 세팅값을 넣은 예시는 결과가 사람마다 달라 따로 보관
         return _loop(read_export(EXAMPLES[name]), given)
-    code = "EX" + str(sorted(EXAMPLES).index(name) + 1).zfill(2)   # EX01, EX02 (보통 코드에 없는 모양: 숫자 0·1은 안 씀)
+    code = "EXAM" + str(sorted(EXAMPLES).index(name) + 1).zfill(2)   # EXAM01·EXAM02: 확장 칸과 같은 6자리, 보통 코드엔 0·1이 없어 안 겹침
     if code not in _EXAMPLE_PLANS:
         _EXAMPLE_PLANS[code] = loop_run.run(read_export(EXAMPLES[name]), settings=EXAMPLE_SETTINGS.get(name))
     return {**_EXAMPLE_PLANS[code], "code": code}

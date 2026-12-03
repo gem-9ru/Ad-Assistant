@@ -6,7 +6,7 @@ import { Conclusion } from "./steps/Conclusion";
 import { Prep, prepLine } from "./steps/Prep";
 import { answer, Why } from "./steps/Why";
 import { AlertLine, SCREEN_ORDER, STEPS } from "./steps/shared";
-import { AlertMark, BigButton, Card, Ghost, Title, Toast } from "./ui";
+import { AlertMark, BigButton, Card, Ghost, Title } from "./ui";
 import { Mungchi } from "./ui/Mungchi";
 
 /** 분석 페이지 (축소안 v5): 업로드 → ① 결론 → ② 왜 그런지 → ③ 준비하기. 한 열로 읽고, 화면마다 진한 버튼은 하나.
@@ -26,7 +26,6 @@ export default function App() {
   const [reached, setReached] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[] | null>(null);   // 올린 파일에 빠진 열 (서버 400 missing) → 업로드 오류 카드 + 주소 #miss
   const [sent, setSent] = useState(false);   // ③ [확장 프로그램으로 보내기]를 눌렀는지 → 머리줄 ④ 보내기 ✓
@@ -100,7 +99,6 @@ export default function App() {
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
   }, [result]);
-  function showToast(t: string) { setToast(t); setTimeout(() => setToast(null), 3500); }
   useEffect(() => {
     if (!restoring) return;
     resultByCode(restoring.code).then((r) => {
@@ -140,7 +138,6 @@ export default function App() {
             onExample={(name: ExampleName = "ovenlog") => { setFileName(EXAMPLE_FILE[name]); void load(() => example(received !== null ? settingsKey : null, name)); }}
             busy={busy} error={error} missing={missing && { name: fileName ?? "", columns: missing }} received={received} settings={settings} onSettings={setSettings} />
         </main>
-        <Toast text={toast} />
       </div>
     );
   }
@@ -168,7 +165,7 @@ export default function App() {
         )}
         {step === 0 && !result.blocked && <Conclusion r={result} onPrep={() => go(2)} onWhy={() => go(1)} />}
         {step === 1 && <Why r={result} />}
-        {step === 2 && <Prep r={result} onCopied={showToast} onSend={sendToExtension} onReload={() => { setResult(null); setChecked(null); }} onBack={() => go(1)} />}
+        {step === 2 && <Prep r={result} onSend={sendToExtension} onReload={() => { setResult(null); setChecked(null); }} onBack={() => go(1)} />}
         {/* 최종안: ①은 결론 카드 안 [이 테스트 준비하기] + '왜 이 칸인지 보기' 글자 링크, ③은 보내기 줄에 [◀ 왜 그런지] → 여기선 ②만 */}
         {step === 1 && (
           <nav aria-label="이전 다음" className="flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden">
@@ -177,7 +174,6 @@ export default function App() {
         )}
         {result.blocked && <p className="text-body text-block-ink">■ 차단 알림을 먼저 해결해야 다음 화면으로 갈 수 있어요.</p>}
       </main>
-      <Toast text={toast} />
     </div>
   );
 }
@@ -196,8 +192,8 @@ function AppHeader({ file, step, reached = -1, blocked = false, sent = false, on
           Ad Assistant
         </p>
         <span className="min-w-0 truncate rounded-badge bg-sunk px-3 py-1.5 text-caption text-soft">{file ?? "새 분석"}</span>
-        {/* 결과를 지우는 일이라 한 번 묻는다. 최종안: 오른쪽 위 작은 글자 링크 '다른 파일' */}
-        {onLeave && <button type="button" onClick={onLeave} className="print:hidden inline-flex min-h-9 items-center text-caption text-soft underline hover:text-ink">다른 파일</button>}
+        {/* 결과를 지우는 일이라 한 번 묻는다. '다른 파일'은 밑줄 링크 대신 테두리 단추 (패널과 같게) */}
+        {onLeave && <button type="button" onClick={onLeave} className="print:hidden inline-flex min-h-9 items-center rounded-button border-[1.5px] border-line bg-surface px-3 text-caption font-semibold text-soft hover:bg-sunk hover:text-ink">다른 파일</button>}
         {/* 업로드 화면에서는 단계 표시를 숨긴다: 눌러지지 않는 알약이 탭처럼 보였음 (처음 쓰는 사람 따라가기 5, 2026-11-27) */}
         {step >= 0 && <nav aria-label="단계" className="ml-auto print:hidden max-sm:w-full max-sm:overflow-x-auto">
           <ol className="flex items-center gap-1 rounded-badge bg-sunk p-1">
@@ -207,14 +203,14 @@ function AppHeader({ file, step, reached = -1, blocked = false, sent = false, on
               return (
                 <li key={x.id}>
                   <button type="button" disabled={!can} onClick={() => onGo?.(i)} aria-current={i === step ? "step" : undefined} aria-label={`${"①②③"[i]} ${x.short}`}
-                    className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-badge px-4 text-label font-semibold ${i === step ? "bg-accent text-on-accent shadow-press-sm" : past ? "text-accent" : "text-soft"} disabled:cursor-default`}>
+                    className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-badge px-4 text-label font-semibold max-sm:px-2 max-sm:text-caption ${i === step ? "bg-accent text-on-accent shadow-press-sm" : past ? "text-accent" : "text-soft"} disabled:cursor-default`}>
                     {past ? `✓ ${x.short}` : `${"①②③"[i]} ${x.short}`}
                   </button>
                 </li>
               );
             })}
             <li>
-              <span className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-badge border-[1.5px] border-dashed px-4 text-label font-semibold ${sent ? "border-accent text-accent" : "border-disabled-line text-soft"}`}>
+              <span className={`inline-flex min-h-9 items-center whitespace-nowrap rounded-badge border-[1.5px] border-dashed px-4 text-label font-semibold max-sm:px-2 max-sm:text-caption ${sent ? "border-accent text-accent" : "border-disabled-line text-soft"}`}>
                 {sent ? "✓ 보내기" : "④ 보내기"}{sent && <span className="sr-only"> (확장 프로그램으로 보냈어요)</span>}
               </span>
             </li>
@@ -230,7 +226,6 @@ const ORDER = SCREEN_ORDER;
 // 최종안의 한 줄 답 (①·②는 고정 문장, ③은 바꿀 칸에 따라)
 const LEAD_1 = "나머지 칸은 그대로 둬야 무엇 덕분인지 알 수 있어요";
 const LEAD_2 = "이유 3가지와 그 근거 숫자예요. 위에서부터 읽으면 돼요";
-const NAME = { block: "차단", warn: "주의", info: "참고" } as const;
 
 /** 맨 위 알림 바 (v4.2 규칙 그대로, 축소안 v5): 경고는 결론보다 먼저. 가장 심각한 알림 1개 한 줄 + 등급별 개수 + [모두 보기 ▾].
  *  ③ 준비하기(AN-06)에선 남은 주의를 체크리스트로 옮겼다고 알려 준다. 고정 안내(Breakdown)는 여기 넣지 않는다. */
@@ -246,7 +241,7 @@ function AlertBar({ r, step }: { r: Result; step: string }) {
   return (
     <section aria-label="알림" className={`flex items-center gap-3 rounded-soft border-[1.5px] px-4 py-2.5 text-label ${box}`}>
       <AlertMark level={top.level} />
-      <b className="flex-1"><span className="sr-only">{NAME[top.level]} · </span>{text}</b>
+      <b className="flex-1">{text}</b>
     </section>
   );
 }

@@ -51,7 +51,7 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           <Tag tone="keep">✓ 그대로 두세요</Tag>
           {keep ? <>
             <b className="mt-1.5 text-body">{keep.title ?? `${keep.path.split(" › ").pop()} = ${keep.value.split(",")[0]!.trim()}`}</b>
-            <span className="flex flex-wrap items-center gap-1.5">{keepBadge === "확실해요" ? "광고비가 확실히 쌌어요" : (keepWord ?? "").replace("광고비 ", "광고비가 ").replace("싸요", "쌌어요")}{keepBadge && <VerdictBadge word={keepBadge} small />}</span>
+            <span className="flex flex-wrap items-center gap-1.5">{keepBadge === "확실해요" ? "광고비가 쌌어요" : (keepWord ?? "").replace("광고비 ", "광고비가 ").replace("싸요", "쌌어요")}{keepBadge && <VerdictBadge word={keepBadge} small />}</span>
           </> : <span className="text-soft">이번 결과로는 없어요</span>}
         </li>
         <li className="flex flex-col items-start gap-1 rounded-card border border-line bg-surface px-5 py-4 text-label shadow-card">
