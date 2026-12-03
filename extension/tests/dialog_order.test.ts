@@ -64,7 +64,7 @@ describe("광고 만들기 창: 단계 건너뛰지 않기", () => {
 });
 
 describe("창 마무리: [다 했어요] 뒤 다시 시도", () => {
-  it("창 마무리 단추를 다 눌러 보고 멈춘 뒤 사장님이 [다 했어요]를 누르면, 다시 [다음]·[완료]를 눌러 본다", () => {
+  it("창 마무리 단추가 꺼져 있으면 멈추고, 사장님이 창을 마친 뒤 [다 했어요]를 누르면 [다음]·[완료]를 눌러 본다", () => {
     document.documentElement.lang = "ko";
     document.body.innerHTML = `<div role="dialog" id="dlg"><div role="button" id="n" aria-disabled="true">다음</div></div>`;
     let presses = 0;
@@ -78,6 +78,8 @@ describe("창 마무리: [다 했어요] 뒤 다시 시도", () => {
     for (let i = 1; i <= 20; i++) { g.autoStep(i * 5000); g.tick(); }
     const before = presses;
     expect(g.view().waiting).toBe("owner");
+    expect(presses).toBe(0);   // 꺼진 '다음'은 누르지 않는다
+    document.getElementById("n")!.removeAttribute("aria-disabled");   // 사장님이 창 안을 마쳐 '다음'이 켜짐
     g.apply();   // [다 했어요]
     for (let i = 21; i <= 24; i++) { g.autoStep(i * 5000); g.tick(); }
     expect(presses).toBeGreaterThan(before);
