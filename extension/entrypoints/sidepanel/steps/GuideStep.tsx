@@ -131,10 +131,12 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
   useEffect(() => { if (state.guide?.go && !away) void open(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // 목록에서 지난 칸을 누르면 뭉치를 그 칸으로 (설계서 EX-01 ②)
-  async function goTo(i: number) {
+  /** quiet: 뭉치가 나가 있지 않을 때도 광고 관리자 탭에 뭉치가 있으면 옮긴다 (없으면 조용히 넘김) */
+  async function goTo(i: number, quiet = false) {
     const tab = await findAdsTab();
-    if (!tab?.id) { setError("광고 관리자 탭이 닫혔어요 → '뭉치 다시 부르기'를 눌러 주세요."); return; }
-    await browser.tabs.sendMessage(tab.id, { type: "guide:goto", index: i } satisfies GuideMsg).catch(() => setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요."));
+    if (!tab?.id) { if (!quiet) setError("광고 관리자 탭이 닫혔어요 → '뭉치 다시 부르기'를 눌러 주세요."); return; }
+    await browser.tabs.sendMessage(tab.id, { type: "guide:goto", index: i } satisfies GuideMsg)
+      .catch(() => { if (!quiet) setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요."); });
   }
 
   // [이전 칸] [다음 칸]: 광고 관리자 탭의 캐릭터를 움직인다 (진행은 배경 스크립트가 저장소에 쓴다).
@@ -272,7 +274,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
             // 초안을 지웠거나 다시 만들 때: 1번 칸으로 (뭉치는 [광고 관리자 열기]로 다시 부른다)
             // 뭉치가 나가 있으면 뭉치에게도 1번 칸으로 가라고 알린다 (패널 번호만 바꾸면 다음 움직임에 되돌아감, 재검토 A7)
             <MoreRow id="more-restart" icon="⟲" title="1번 칸부터 다시 안내" desc="넣은 답은 그대로예요"
-              onClick={() => { dispatch({ type: "guideProgress", index: 0 }); if (away) void goTo(0); }} />
+              onClick={() => { dispatch({ type: "guideProgress", index: 0 }); void goTo(0, !away); }} />
           )}
           {mode === "create" && !next && (
             // 기간·금액·지역·클릭 주소를 바꾸려면 ② 질문으로 (① 찾기·문구·준비물 답은 그대로, 날짜는 오늘 기준으로 다시, 화면 검토 9)

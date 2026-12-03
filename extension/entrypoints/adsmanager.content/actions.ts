@@ -320,6 +320,21 @@ export async function setLifetimeBudget(doc: Document, value: string, pace: Pace
 
 /** 게시 앞 돈 확인: 광고 세트 화면에서 다시 읽어 다른 것을 사장님 말로 돌려준다 (빈 목록 = 다 맞음).
  *  - 예산 칸이 없음(캠페인 예산) · 종류가 총예산이 아님 · 금액이 세팅값과 다름 · 종료 날짜가 꺼졌거나 비어 있음 */
+/** 돈 확인이 멈춘 문장 → 사장님이 고칠 칸 (뭉치가 그 칸을 가리킨다, 2026-12-04 사용자: 멈췄을 때 무엇을 조작할지 모름). 못 정하면 null */
+export function moneySpot(doc: Document, problem: string): HTMLElement | null {
+  const extra = problem.match(/광고가 하나 더 있어요\('(.+?)'\)/);
+  if (extra) return Array.from(doc.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고"]'))
+    .find((r) => textOf(r).replace(/복제|작업 메뉴/g, "").trim() === extra[1]) ?? null;
+  const set = problem.match(/왼쪽 목록에서 '(.+?)'/);
+  if (set) return Array.from(doc.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고 세트"]'))
+    .find((r) => textOf(r).replace(/복제|작업 메뉴/g, "").trim() === set[1]) ?? null;
+  const b = readBudget(doc);
+  if (problem.startsWith("예산 종류")) return b.combo;
+  if (problem.startsWith("금액") || problem.startsWith("메타가")) return b.input ?? b.combo;
+  if (problem.startsWith("종료 날짜")) { const end = endAnchor(doc); return end ? (end.on ? endBox(doc, end.anchor) ?? end.anchor : end.anchor) : null; }
+  return null;
+}
+
 /** 두 세트(다음 테스트)인데 세트마다 광고 수가 다르면 그 문장. 왼쪽 목록은 세트 줄 뒤에 그 세트의 광고 줄이 온다 (2026-12-04 실제 화면).
  *  세트 B에만 사진 없는 '- 사본' 광고가 하나 더 생겨 게시됐다 → 비교가 총예산 하나만 다른 게 아니게 됨 */
 export function extraAds(doc: Document): string | null {
