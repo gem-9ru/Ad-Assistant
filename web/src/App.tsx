@@ -166,7 +166,7 @@ export default function App() {
         {step === 0 && !result.blocked && <Conclusion r={result} onPrep={() => go(2)} onWhy={() => go(1)} />}
         {step === 1 && <Why r={result} />}
         {step === 2 && <Prep r={result} onSend={sendToExtension} onReload={() => { setResult(null); setChecked(null); }} onBack={() => go(1)} />}
-        {/* 최종안: ①은 결론 카드 안 [이 테스트 준비하기] + '왜 이 칸인지 보기' 글자 링크, ③은 보내기 줄에 [◀ 왜 그런지] → 여기선 ②만 */}
+        {/* 최종안: ①은 결론 카드 안 [이 테스트 준비하기] + '왜 이 칸인지 보기' 테두리 단추, ③은 보내기 줄에 [◀ 왜 그런지] → 여기선 ②만 */}
         {step === 1 && (
           <nav aria-label="이전 다음" className="flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden">
             <Ghost onClick={() => go(0)}>◀ 결론</Ghost><BigButton onClick={() => go(2)}>준비하기 ▶</BigButton>
