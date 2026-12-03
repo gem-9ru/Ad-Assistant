@@ -99,7 +99,8 @@ export type FlowEvent =
   /** sent: 분석 페이지 [확장 프로그램으로 보내기] 표시 (주소의 send=). 같은 보내기를 다시 받지 않게 기억한다 */
   | { type: "planLoaded"; plan: Plan; sent?: string }
   /** startDate·endDate·budget: 다음 테스트의 새 날짜(YYYY-MM-DD)와 세트당 총예산('5,400원'). 지난 날짜·금액을 그대로 쓰지 않게 */
-  | { type: "startNextTest"; fieldId: string; label: string; value: string; startDate?: string; endDate?: string; budget?: string }
+  | { type: "startNextTest"; fieldId: string; label: string; value: string; startDate?: string; endDate?: string; budget?: string;
+      /** 예산 조치일 때 지난 비교가 없으면 대신 비교할 칸 (서버 change.alt) */ alt?: { field_id: string; label: string; what: string } }
   | { type: "backToPlan" }
   | { type: "prepDone"; missing: string[] }
   | { type: "openPrep" }
@@ -182,13 +183,16 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
       // 예산이 모자라 판단을 못 함('총예산 넉넉하게'): 두 세트 모두 새 금액이라 금액은 비교 칸이 아니다 → 지난번에 비교한 칸을 그대로 다시 비교 (2026-12-04 사용자)
       const last = s.lastGuide?.next;
       const rerun = daily && last && last !== BUDGET_ID ? last : undefined;
-      const fieldId = rerun ?? (daily ? BUDGET_ID : ev.fieldId);
+      const alt = daily && !rerun && ev.alt && ev.alt.field_id !== "meta.adset.daily_budget" ? ev.alt : undefined;   // 지난 비교가 없으면 다음 추천 칸
+      const fieldId = rerun ?? alt?.field_id ?? (daily ? BUDGET_ID : ev.fieldId);
+      const label = alt?.label ?? ev.label;
       const value = rerun ? s.settings.find((x) => x.fieldId === rerun)?.value ?? ""
+        : alt ? alt.what
         : daily ? ev.budget ?? s.settings.find((x) => x.fieldId === BUDGET_ID)?.value ?? "" : ev.value;
       const has = s.settings.some((x) => x.fieldId === fieldId);
       const fresh: Record<string, string | undefined> = { "meta.adset.start_date": ev.startDate, "meta.adset.end_date": ev.endDate,
         "meta.adset.lifetime_budget": ev.budget, "meta.money_check": ev.budget };
-      const settings = (has ? s.settings : [...s.settings, { fieldId, label: ev.label, value }])
+      const settings = (has ? s.settings : [...s.settings, { fieldId, label, value }])
         .map((x) => (x.fieldId === fieldId ? { ...x, value } : fresh[x.fieldId] ? { ...x, value: fresh[x.fieldId]! } : x));
       return { ...s, settings, startDate: ev.startDate ?? s.startDate, endDate: ev.endDate ?? s.endDate,
         beforeNext: s.beforeNext ?? { settings: s.settings, startDate: s.startDate, endDate: s.endDate },

@@ -295,6 +295,14 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
                   "rule": {"row": pick, "level": p["level"], "why": "실측 + 진단 규칙" + (" + 메타 권장" if p.get("meta_says") else "")},
                   "grade": p["grade"], "meta_says": p.get("meta_says"), "checklist": _checklist(alerts, label, test_days)}
 
+    # '총예산 넉넉하게'는 두 세트 모두 하는 조치라 비교할 칸이 아니다 → 다음 추천 칸(없으면 새 문구)도 같이 보낸다.
+    # 패널은 지난 비교가 있으면 그 칸을, 없으면 이 칸을 다시 비교한다 (2026-12-04 사용자: 두 세트가 같으면 비교할 게 없음)
+    if change and pick == "0":
+        alt_key = next((r["row"] for r in rows if r["status"] == "blocked" and r["row"] != "0" and r["row"] in proposals), None) \
+            or ("5" if "5" in proposals else None)
+        alt = proposals[alt_key] if alt_key else {"field_id": "meta.creative.copy", "what": "새 문구"}
+        change["alt"] = {"field_id": alt["field_id"], "label": PATH[alt["field_id"]].split(" › ")[-1], "what": alt.get("what", "")}
+
     if verdict and verdict["badge"]["level"] != "채택":
         mb = (verdict.get("min_budget") or {}).get("per_group")
         ss = next((a for a in alerts if a["kind"] == "small_sample"), None)
