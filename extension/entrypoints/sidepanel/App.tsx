@@ -109,8 +109,9 @@ export default function App() {
       <div className="flex flex-col gap-6 px-4">
       {analysis && <AnalysisAssistant tab={analysis} dispatch={dispatch} handled={state.planSent} plan={state.plan} flowStep={state.step} />}
       {!analysis && <>
-      {state.guide && state.step !== "prep" && <GuideStep state={state} dispatch={dispatch} />}
-      {!state.guide && state.step === "wait" && <WaitStep state={state} dispatch={dispatch} />}
+      {/* 기다리기 중 결과 내보내기 안내는 기다리기 화면 안에서 (WaitStep이 GuideStep을 품는다) */}
+      {state.guide && state.step !== "prep" && !(state.step === "wait" && state.guide.mode === "export") && <GuideStep state={state} dispatch={dispatch} />}
+      {(!state.guide || state.guide.mode === "export") && state.step === "wait" && <WaitStep state={state} dispatch={dispatch} />}
       {state.step === "find" && <FindStep state={state} dispatch={dispatch} />}
       {!state.guide && state.step === "upload" && <CodeStep state={state} dispatch={dispatch} />}
       {state.step === "plan" && <PlanStep state={state} dispatch={dispatch} />}
