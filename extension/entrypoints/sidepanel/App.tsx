@@ -30,6 +30,8 @@ function appReduce(s: FlowState, a: Action): FlowState {
 
 export default function App() {
   const [state, dispatch] = useReducer(appReduce, undefined, initialState);
+  // 다른 화면으로 넘어가면 맨 위부터 보이게 (2026-12-04 사용자: 문구 화면이 앞 화면 스크롤 위치로 열림)
+  useEffect(() => { window.scrollTo?.(0, 0); }, [state.step]);
   const loaded = useRef(false);
 
   useEffect(() => {
