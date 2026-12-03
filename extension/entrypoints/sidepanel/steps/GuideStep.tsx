@@ -77,7 +77,8 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
   // EX-03 [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
   // 이름 칸이 생기기 전에 저장한 세팅도 캠페인·광고 세트 이름을 채워 뭉치가 넣게
   const settings = withNames(state.settings, state.product);
-  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, settings, state.guide.next, state.beforeNext?.settings, state.product) : null;
+  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, settings, state.guide.next,
+    state.guide.keep !== undefined ? [{ fieldId: state.guide.next, label: "", value: state.guide.keep }] : state.beforeNext?.settings, state.product) : null;
   const shown = next ? next.all : stepsFor(mode, GUIDE, settings, changes);
   const steps = next ? next.send : shown;
   const index = state.guide?.index ?? 0;
@@ -156,7 +157,9 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
   const keepMoney = shownDates(next?.send.find((s) => s.entry.id === "next.keep_set")?.value ?? "");
   const intro = {
     create: next
-      ? `다음 테스트예요. 지난 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, ${!keepMoney || keepMoney === money ? `두 세트 모두 ${money}` : `바꿀 세트는 ${money}, '그대로' 세트는 ${keepMoney}`}로 맞춰요. 나머지는 지난번 그대로, 게시는 직접 눌러 주세요.`   // 한 문단 6문장 → 2문장 (2026-12-03 패널 점검)
+      ? state.guide?.keep !== undefined
+        ? `지난번엔 광고가 덜 나가서 판단을 못 했어요. 같은 비교를 다시 해요: 지난 '그대로'(A) 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, 두 세트 모두 ${money}로 맞춰요. 게시는 직접 눌러 주세요.`
+        : `다음 테스트예요. 지난 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, ${!keepMoney || keepMoney === money ? `두 세트 모두 ${money}` : `바꿀 세트는 ${money}, '그대로' 세트는 ${keepMoney}`}로 맞춰요. 나머지는 지난번 그대로, 게시는 직접 눌러 주세요.`   // 한 문단 6문장 → 2문장 (2026-12-03 패널 점검)
       : "광고 관리자를 열면 뭉치가 칸마다 무엇을 넣을지 알려 드려요. '동의하고 게시' 버튼은 마지막에 직접 눌러 주세요.",
     edit: "바꿀 칸만 뭉치가 짚어 드려요. 광고 관리자에서 지난번 광고 세트나 광고를 열어 수정하세요.",
     export: "광고 관리자에서 결과를 내보내는 곳을 뭉치가 짚어 드려요.",
