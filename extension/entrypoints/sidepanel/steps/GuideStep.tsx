@@ -11,6 +11,8 @@ interface Props {
   dispatch: (ev: FlowEvent) => void;
   /** 기다리기 화면 안에 넣을 때: 소개 말풍선·'파일을 받았어요' 없이 목록과 단추만 (2026-12-03 사용자: 따로 뜨는 화면이 불필요) */
   embedded?: boolean;
+  /** 안내를 아직 시작하지 않았을 때 보여 줄 목록 (기다리기 화면: 처음부터 내보내기 목록) */
+  idle?: "export";
 }
 
 import { META_DAILY_MIN, minBudget, parseWon, withNames } from "../../../lib/settings";
@@ -68,8 +70,8 @@ async function adsTab() {
 }
 
 /** ② 안내 / ③ 바꾸기 / 결과 내보내기: 광고 관리자 탭에 캐릭터를 부른다. 진행은 배경 스크립트가 저장소에 쓰고 패널이 따라간다. */
-export default function GuideStep({ state, dispatch, embedded }: Props) {
-  const mode = state.guide?.mode ?? "create";
+export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
+  const mode = state.guide?.mode ?? idle ?? "create";
   // 바꿀 칸: 분석 페이지에서 코드로 받은 것 하나
   const changes = state.plan ? [state.plan.change] : [];
   // EX-03 [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
@@ -102,6 +104,7 @@ export default function GuideStep({ state, dispatch, embedded }: Props) {
     // 광고 관리자가 뜬 뒤에야 '나가 있음' (로그인 기다리는 동안엔 [광고 관리자 열기]가 '기다리는 중'으로 남게, 재검토 A3)
     // sig: 이번에 보내는 안내 표시 — 예전 뭉치의 진행은 배경이 버린다 (재검토 B9)
     const sig = `${guideSignature(steps)}@${Date.now()}`;
+    if (!state.guide && idle) dispatch({ type: "startExport" });   // 기다리기 화면에서 바로 누름 → 이때 안내를 연다
     dispatch({ type: "guideOpened", sig });   // 뭉치가 집을 나선다
     // fromNest: 집에 있던 뭉치가 지금 막 둥지를 나섰을 때만 (이미 나가 있었거나 새로고침 뒤 다시 부를 땐 기다리지 않음)
     let fromNest = !away;

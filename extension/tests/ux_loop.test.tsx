@@ -53,6 +53,14 @@ describe("2-0. [광고 관리자에서 짚어 주기]는 따로 화면을 띄우
       expect(screen.queryByRole("button", { name: /파일을 받았어요/ })).toBeNull();
     } finally { vi.unstubAllGlobals(); }
   });
+
+  it("starts with the live list right away (no plain-list step before the button)", () => {
+    render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2099-12-06", settings: budget }} dispatch={() => {}} />);
+    const box = screen.getByRole("region", { name: "결과 받는 법" });
+    expect(box.textContent).toContain("지금 짚는 곳");
+    expect(box.querySelector("[aria-current=step]")?.textContent).toMatch(/광고 세트/);
+    expect(screen.getByRole("button", { name: "광고 관리자에서 짚어 주기" })).toBeTruthy();
+  });
 });
 
 describe("2-1. 광고가 끝난 뒤 기다리기 화면은 할 일 하나", () => {
