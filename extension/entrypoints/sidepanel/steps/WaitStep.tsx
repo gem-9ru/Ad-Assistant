@@ -45,20 +45,8 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
           <p className="text-label font-semibold">{day ? `${day}부터` : "광고가 끝난 뒤"} 결과 파일을 이렇게 받아요</p>
           {/* 언제 받을지가 먼저: 일찍 받으면 기간 합계가 모자라 비교가 틀린다 (2026-12-02 사용자) */}
           <p className="text-caption text-soft">광고가 기간 끝까지 돈 뒤에 받아야 합계가 맞아요. 일찍 받으면 숫자가 모자라 비교가 틀릴 수 있어요.</p>
-          {/* [광고 관리자에서 짚어 주기]를 누르면 따로 화면을 띄우지 않고, 이 자리의 목록이 뭉치 안내 목록이 된다 (2026-12-03 사용자) */}
-          {state.guide?.mode === "export" ? <GuideStep state={state} dispatch={dispatch} embedded /> : <>
-          {/* 뭉치 내보내기 안내 목록과 같은 모양·같은 문장 (안내 목록 guide/meta_traffic.json에서, 2026-12-02 사용자) */}
-          <ol className="flex flex-col gap-1">
-            {stepsFor("export", GUIDE, [], []).map((s, n) => (
-              <li key={s.entry.id} className="flex items-center gap-2.5 px-0.5 py-1 text-caption">
-                <span aria-hidden="true" className="inline-grid size-5.5 shrink-0 place-items-center rounded-badge border-2 border-line bg-paper text-small font-bold text-soft">{n + 1}</span>
-                <span>{s.entry.fallback.text}</span>
-              </li>
-            ))}
-          </ol>
-          {/* 목록만으론 사장님이 칸을 직접 찾아야 한다 → 같은 목록으로 뭉치가 광고 관리자에서 짚는다 (2026-12-02 사용자) */}
-          <PrimaryButton onClick={() => dispatch({ type: "startExport", go: true })}>광고 관리자에서 짚어 주기</PrimaryButton>
-          </>}
+          {/* 처음부터 뭉치 안내 목록 ('지금 짚는 곳'): [광고 관리자에서 짚어 주기]를 누르면 이 자리에서 뭉치가 나간다 (2026-12-03 사용자: 고정 목록 단계 없이) */}
+          <GuideStep state={state} dispatch={dispatch} embedded idle="export" />
         </section>
       )}
       {running ? (
