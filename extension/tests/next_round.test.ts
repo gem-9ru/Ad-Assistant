@@ -100,7 +100,13 @@ describe("복제 칸 (실제 목록 화면)", () => {
   });
 
   it("the card says to make 2 copies (Meta's dialog starts at 사본 수 1)", () => {
-    expect(dup.card!.rows).toContainEqual({ name: "사본 수", value: "2" });
+    expect(dup.card!.rows).toContainEqual({ name: "사본 수", value: "2 (칸이 있으면)" });
+  });
+
+  // 2026-12-04 실제 화면: '광고 세트 복제' 창에 '권장 사항 적용'(릴스 음악·동영상 추가)이 기본 체크 → 세트 B에 사진 없는 '- 사본' 광고가 더 생김
+  it("the card says to untick 권장 사항 적용 in the duplicate dialog", () => {
+    expect(dup.card!.rows).toContainEqual({ name: "권장 사항 적용", value: "체크 풀기" });
+    expect(dup.say).toContain("'권장 사항 적용' 체크는 꼭 풀어");
   });
 });
 
