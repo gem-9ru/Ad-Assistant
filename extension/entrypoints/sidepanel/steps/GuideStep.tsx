@@ -156,7 +156,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
   const keepMoney = shownDates(next?.send.find((s) => s.entry.id === "next.keep_set")?.value ?? "");
   const intro = {
     create: next
-      ? `다음 테스트 세팅이에요. 지난 광고는 끝났으니 ① 지난 광고 세트를 복제해 새 세트 2개를 만들어요 (하나는 지난번 그대로, 하나는 바꿀 세트). ② 바꿀 세트에서 '${targetLabel}' 칸만 바꿔요. ③ ${!keepMoney || keepMoney === money ? `두 세트 모두 총예산 ${money} 로 맞춰요` : `바꿀 세트는 총예산 ${money}, '그대로' 세트는 ${keepMoney} 로 맞춰요`} (돈이 정한 만큼만 나가게). 그 밖의 칸은 지난번 값 그대로예요. 뭉치가 바꿀 세트를 짚은 뒤 '그대로' 세트로 옮겨 가 금액·날짜를 넣어요. '동의하고 게시'는 마지막에 직접 눌러 주세요.`
+      ? `다음 테스트예요. 지난 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, ${!keepMoney || keepMoney === money ? `두 세트 모두 ${money}` : `바꿀 세트는 ${money}, '그대로' 세트는 ${keepMoney}`}로 맞춰요. 나머지는 지난번 그대로, 게시는 직접 눌러 주세요.`   // 한 문단 6문장 → 2문장 (2026-12-03 패널 점검)
       : "광고 관리자를 열면 뭉치가 칸마다 무엇을 넣을지 알려 드려요. '동의하고 게시' 버튼은 마지막에 직접 눌러 주세요.",
     edit: "바꿀 칸만 뭉치가 짚어 드려요. 광고 관리자에서 지난번 광고 세트나 광고를 열어 수정하세요.",
     export: "광고 관리자에서 결과를 내보내는 곳을 뭉치가 짚어 드려요.",
@@ -190,18 +190,19 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
           const newGroup = group && group !== groupOf(shown[n - 1]?.entry.id);
           const label = settings.find((x) => x.fieldId === s.entry.id)?.label ?? s.entry.fallback.text;
           const publish = Boolean(s.entry.publish);
+          const no = next ? i + 1 : n + 1;   // 다음 테스트: 뭉치가 짚는 칸만 1~N (위 'n / N'과 같은 번호, 2026-12-03 패널 점검)
           return (
             <li key={`${s.entry.id}${s.entry.mode}${n}`} aria-current={now ? "step" : undefined} className="flex flex-col">   {/* 다음 테스트는 돈 확인 칸이 두 번 들어간다 (화면 검토 26) */}
               {newGroup && <p aria-hidden="true" className="mt-2 mb-1 flex items-center gap-1.5 px-0.5 text-small font-bold text-soft after:h-px after:flex-1 after:bg-line">{group}</p>}
               <div className={`flex items-center gap-2.5 rounded-button text-caption ${now ? "border-2 border-accent bg-paper p-2.5 shadow-raised" : publish ? "mt-1 border-2 border-dashed border-warn-mark/60 bg-warn-bg px-2.5 py-1.5" : "px-2.5 py-1"}`}>
                 {publish && !done
                   ? <span aria-hidden="true" className="inline-grid size-5.5 shrink-0 place-items-center pt-1 text-mark font-bold text-on-accent bg-warn-mark [clip-path:polygon(50%_0,100%_100%,0_100%)]">!</span>
-                  : <span aria-hidden="true" className={`inline-grid size-5.5 shrink-0 place-items-center rounded-badge border-2 text-small font-bold ${done ? "border-ok bg-ok text-on-accent" : now ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-soft"}`}>{done ? "✓" : n + 1}</span>}
+                  : <span aria-hidden="true" className={`inline-grid size-5.5 shrink-0 place-items-center rounded-badge border-2 text-small font-bold ${done ? "border-ok bg-ok text-on-accent" : now ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-soft"}`}>{done ? "✓" : no}</span>}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-center gap-1.5">
                     {away && i >= 0 && i < index
                       ? <button type="button" onClick={() => void goTo(i)} className="min-h-11 text-left text-soft underline decoration-dotted" aria-label={`${label}: 뭉치를 이 칸으로 보내기`}>{label}<span className="sr-only"> (끝남)</span></button>
-                      : <span className={publish ? "font-semibold text-warn" : now ? "font-bold text-ink" : done && i >= 0 ? "text-soft line-through" : "text-soft"}>{publish && !done ? `${n + 1} · ${label}` : label}{done && <span className="sr-only"> (끝남)</span>}</span>}
+                      : <span className={publish ? "font-semibold text-warn" : now ? "font-bold text-ink" : done && i >= 0 ? "text-soft line-through" : "text-soft"}>{publish && !done ? `${no} · ${label}` : label}{done && <span className="sr-only"> (끝남)</span>}</span>}
                     {now && !publish && <span className="rounded-badge bg-accent px-1.5 text-small font-bold text-on-accent">지금</span>}
                     {!done && isOwnerStep(steps.find((x) => x.entry.id === s.entry.id) ?? s) && <span className="rounded-badge border border-accent px-1.5 text-small text-accent-ink">직접</span>}
                     {s.value && <span className={`ml-auto max-w-48 truncate text-right font-semibold ${now ? "text-accent" : "text-ink"}`}>{s.entry.id === "meta.pre.fb_page" ? "가게 페이지" : shownDates(s.value)}</span>}   {/* 페이지 칸 값은 준비 답(있어요)이라 넣을 것으로 바꿔 보여 줌 (뭉치 카드와 같게) */}
@@ -307,6 +308,12 @@ function isOwnerStep(s: GuideStepItem): boolean {
  *  - 종료 날짜: 총예산이 '하루 최소 × 기간'보다 적으면 광고가 안 나갈 수 있어요 (오븐로그 11/17)
  *  - 게시 직전 확인: 꼭 채워야 할 칸이 비어 있으면 ▲ */
 function InlineNotice({ id, publish, state }: { id: string; publish: boolean; state: FlowState }) {
+  if (id === "meta.adset.age_gender" && state.answers["meta.campaign.special_category"] === "네") return (
+    <span role="status" className="flex gap-1.5 rounded-soft border-[1.5px] border-warn-line bg-warn-bg px-2 py-1 text-warn">
+      <span aria-hidden="true" className="font-bold">▲</span><span className="sr-only">주의</span>
+      <span>특별 광고 카테고리를 '네'로 했어요 → 나이·성별은 메타가 막을 수 있어요. 이 값 대신 광고 관리자가 허용하는 범위로 두세요.</span>
+    </span>
+  );
   if (id === "meta.adset.end_date" || id === BUDGET) {
     // 기간은 시작일부터 (예약 광고면 시작일, 아니면 오늘)
     const start = /^(\d{4})-(\d{2})-(\d{2})$/.exec(state.startDate ?? "");

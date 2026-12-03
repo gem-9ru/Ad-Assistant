@@ -311,10 +311,9 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     // 끝난 칸은 흐리게 하지 않고 ✓와 화면 읽기 '(끝남)'으로 (대비 2.25:1 → 재검토 C)
     expect(items.find((li) => li.textContent!.includes("세로 소재"))!.textContent).not.toContain("(끝남)");
     expect(items.filter((li) => li.textContent!.includes("(끝남)"))).toHaveLength(12);   // 나머지 12칸(캠페인 이름 포함)은 끝난 칸, 예산 공유 끄기·세트 이름·금액·날짜·돈 확인·게시 확인이 남음
-    const intro = screen.getByText(/다음 테스트 세팅이에요/).textContent!;
-    expect(intro).toMatch(/지난 광고 세트를 복제해 새 세트 2개/);
-    expect(intro).toContain("바꿀 세트에서 '칸 meta.ad.media' 칸만 바꿔요");
-    expect(intro).toContain("두 세트 모두 총예산 5,400원 · 11월 27일 ~ 11월 30일");   // 다른 화면처럼 '11월 27일' (보이는 글자만)
+    const intro = screen.getByText(/다음 테스트예요/).textContent!;
+    expect(intro).toMatch(/지난 세트를 복제해 한 세트에서 '칸 meta.ad.media'만 바꾸고/);   // 두 문장으로 짧게 (2026-12-03)
+    expect(intro).toContain("두 세트 모두 5,400원 · 11월 27일 ~ 11월 30일");   // 다른 화면처럼 '11월 27일' (보이는 글자만)
     expect(items.find((li) => li.textContent!.includes("meta.adset.start_date"))!.textContent).toContain("11월 27일");
     expect(screen.queryByText(/2026-11-27/)).toBeNull();
     expect(intro).not.toMatch(/나머지 칸은 지난번 값 그대로예요\. 두 세트/);   // 금액·날짜는 새로 넣는다

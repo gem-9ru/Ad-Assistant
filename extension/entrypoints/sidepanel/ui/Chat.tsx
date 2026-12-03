@@ -29,7 +29,9 @@ export function useAsk(code: string | null | undefined, step: string | null | un
 /** 추천 질문 칩 + 묻기 칸 */
 export function AskForm({ id, label, suggestions, busy, onAsk }: { id: string; label: string; suggestions: string[]; busy: boolean; onAsk: (q: string) => void }) {
   const [text, setText] = useState("");
-  const send = (q: string) => { onAsk(q); setText(""); };
+  const [asked, setAsked] = useState<string[]>([]);   // 한 번 물어본 추천 질문은 빼 둔다 (같은 답이 또 나옴, 2026-12-03 패널 점검)
+  const send = (q: string) => { onAsk(q); setText(""); setAsked((a) => [...a, q]); };
+  suggestions = suggestions.filter((s) => !asked.includes(s));
   return (
     <>
       {suggestions.length > 0 && (

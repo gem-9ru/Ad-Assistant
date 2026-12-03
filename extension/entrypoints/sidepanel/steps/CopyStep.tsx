@@ -143,7 +143,9 @@ export default function CopyStep({ state, dispatch }: Props) {
   const confirmBlock = choice !== null && (
     <div className="flex flex-col gap-2">
       {/* 왜 안 눌리는지를 버튼보다 먼저 (재검토 C) */}
-      {(!headOk || !textOk) && <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> 제목은 1~{HEADLINE_MAX}자, 본문은 1~{TEXT_MAX}자로 적어 주세요 (이 도구가 정한 범위예요)</p>}
+      {(!headOk || !textOk) && (draft.headline.length > HEADLINE_MAX || draft.text.length > TEXT_MAX
+        ? <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> 제목은 {HEADLINE_MAX}자, 본문은 {TEXT_MAX}자까지 적을 수 있어요 (이 도구가 정한 범위예요)</p>
+        : <p className="text-caption text-soft">제목과 본문을 적으면 [이 문구로 할게요]가 눌려요.</p>)}
       <PrimaryButton onClick={confirm} disabled={!headOk || !textOk || banned.length > 0}>이 문구로 할게요</PrimaryButton>
       <p className="text-small text-soft">다음: 광고 설정 질문 몇 개에 답하면, 광고 관리자에 넣을 값을 만들어 드려요.</p>
     </div>
@@ -226,7 +228,7 @@ export default function CopyStep({ state, dispatch }: Props) {
           className="rounded-button border border-field-line bg-paper px-3 py-2.5 text-body"
         />
         <p id="strengths-help" className="text-caption text-soft">적고 엔터를 누르면 고른 말로 붙어요. 쉼표로 여러 개 적어도 돼요.</p>
-        {blocked && <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> 위에서 하나 이상 고르거나 여기에 적어 주세요 (그래야 [문구 써 주세요]가 눌려요)</p>}
+        {blocked && <p className="text-caption text-soft">위에서 하나 이상 고르거나 여기에 적으면 [문구 써 주세요]가 눌려요.</p>}   {/* 아직 안 한 일은 ▲ 경고가 아니라 안내 (2026-12-03 패널 점검) */}
         {added.length > 0 && (
           <ul aria-label="직접 적은 말" className="flex flex-wrap gap-2">
             {added.map((w) => (
@@ -455,7 +457,7 @@ function Preview({ name, draft, photo, setPhoto, view, setView }: {
           </label>
         ))}
       </div>
-      {view !== "fb" && <p className="text-caption text-soft">{view === "ig" ? "인스타 피드는 제목 40자, 본문 125자가 권장돼요 (메타 광고 가이드). 본문 칸의 150자는 페이스북 피드 권장 길이예요. 제목이 실제로 보이는 자리는 광고 관리자 '광고 미리 보기'에서 확인하세요." : "스토리는 9:16 세로 사진이 권장돼요. 위 14%·아래 35%는 버튼에 가려질 수 있어 글자를 넣지 마세요 (메타 광고 가이드). 본문 줄 수는 휴대폰마다 달라요 (메타 도움말)."}</p>}
+      {view !== "fb" && <p className="text-caption text-soft">{view === "ig" ? "제목이 실제로 보이는 자리는 광고 관리자 '광고 미리 보기'에서 확인하세요. (권장 길이는 넘을 때만 아래에 알려 드려요)" : "스토리는 9:16 세로 사진이 권장돼요. 위 14%·아래 35%는 버튼에 가려질 수 있어 글자를 넣지 마세요 (메타 광고 가이드). 본문 줄 수는 휴대폰마다 달라요 (메타 도움말)."}</p>}
       <FeedPreview name={name} headline={draft.headline} text={draft.text} photo={photo} kind={view} />
       <div className="flex items-center justify-between gap-2">
         <label className={`${SECONDARY_BUTTON} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}>

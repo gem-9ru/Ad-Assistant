@@ -232,8 +232,10 @@ describe("스마트스토어에 아직 안 올렸어요 → 체크리스트와 �
 
   it("'다 했어요' asks the product address and records 올렸어요 + store_url", () => {
     const dispatch = vi.fn();
-    render(<QuestionStep state={base} dispatch={dispatch} fields={FIELDS} defaults={[]} />);
+    const { rerender } = render(<QuestionStep state={base} dispatch={dispatch} fields={FIELDS} defaults={[]} />);
     fireEvent.click(screen.getByRole("button", { name: /^아직이에요/ }));
+    expect((screen.getByRole("button", { name: "다 했어요" }) as HTMLButtonElement).disabled).toBe(true);   // 할 일을 다 체크해야 눌림 (2026-12-03 패널 점검)
+    rerender(<QuestionStep state={{ ...base, checks: { "meta.pre.store_product": [0, 1, 2] } }} dispatch={dispatch} fields={FIELDS} defaults={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "다 했어요" }));
     expect(dispatch).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText("올린 상품 주소"), { target: { value: "smartstore.naver.com/ovenlog/products/1" } });

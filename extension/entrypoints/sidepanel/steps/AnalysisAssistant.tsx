@@ -165,7 +165,7 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
       ) : <Todo>{receiving ? "보낸 바꿀 칸을 받는 중이에요…" : todoFor(step, offline)}</Todo>}
       <div className="flex flex-col gap-2" aria-live="polite">
         {!got && view?.alerts.map((a, i) => (
-          <Fold key={i} tone={SHAPE[a.level].box} summary={<><span aria-hidden="true" className="mr-2 font-bold">{SHAPE[a.level].mark}</span><span className="sr-only">{SHAPE[a.level].name} </span>{a.later ?? a.text}</>}>{a.later ? `${a.text} ${a.todo}` : a.todo}</Fold>
+          <Fold key={i} tone={SHAPE[a.level].box} summary={<><span aria-hidden="true" className="mr-2 font-bold">{SHAPE[a.level].mark}</span><span className="sr-only">{SHAPE[a.level].name} </span>{a.later ?? a.text}</>}>{a.later ? `${a.text}${/[.!?)]$/.test(a.text) ? "" : "."} ${a.todo}` : a.todo}</Fold>
         ))}
         {lines.map((l, i) => <p key={i} className="rounded-button bg-paper px-3 py-2 text-body"><Bold text={l} /></p>)}
         {!got && step && TERMS[step]?.map(([q, a]) => <Fold key={q} summary={q}>{a}</Fold>)}

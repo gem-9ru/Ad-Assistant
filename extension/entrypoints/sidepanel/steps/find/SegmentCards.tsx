@@ -54,7 +54,7 @@ export default function SegmentCards({ segments, selected, dropped, onPick, onRe
                   <span className="ml-auto shrink-0 rounded-badge bg-sunk px-2 py-0.5 text-caption text-ink">{who(seg)}</span>
                 </span>
                 <span id={lineId} className="text-caption leading-relaxed">
-                  {seg.line || (seg.audience ? "" : "누가 클릭하는지 자료가 아직 없어요")}
+                  {seg.line}   {/* 자료가 없으면 오른쪽 위 꼬리표가 이미 '누가 클릭하는지 자료 없음' (같은 말 두 번 안 하기) */}
                 </span>
                 {/* 고르기 전엔 누구·몇 %만, 달 막대·검색어 같은 근거는 고른 카드에만 (카드 한 장 최대 9줄 → 비교가 느림, 재검토 C) */}
                 {on && seg.trend && <MonthBars monthly={seg.trend.monthly} />}
