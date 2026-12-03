@@ -251,7 +251,9 @@ export async function useAdsetBudget(doc: Document, pace: Pace = real): Promise<
   if (!(now && isChecked(now))) { note("adset budget radio did not stick"); return false; }
   // '예산 일부를 다른 광고 세트와 공유하기'(최대 20%)는 새 캠페인에서 기본으로 켜져 있다 (2026-11-26 새 초안에서 확인).
   // 켜 두면 A·B 중 한 세트가 자기 총예산보다 더 쓸 수 있다 → 끈다. 누르면 0.5초쯤 뒤에 반영된다
-  const share = () => doc.querySelector<HTMLInputElement>(`input[type=checkbox][aria-label="${SHARE}"]`);
+  // 이름은 aria-labelledby로 붙어 있다 (2026-12-04 실제 화면: aria-label 없음 → 예전 찾기로는 늘 '못 읽음')
+  const share = () => (doc.querySelector<HTMLInputElement>(`input[type=checkbox][aria-label="${SHARE}"]`)
+    ?? byLabelledName(doc, "input[type=checkbox]", SHARE)) as HTMLInputElement | null;
   if (share()?.checked) {
     share()!.click();
     await pace.wait(1200);

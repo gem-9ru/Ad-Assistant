@@ -234,6 +234,12 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     expect(await useAdsetBudget(document, fast)).toBe("unseen");   // '껐다'(true)가 아니라 '못 봄' → 사장님 확인
   });
 
+  it("예산 공유 칸 이름이 aria-labelledby로 붙어 있어도 읽는다 (2026-12-04 실제 화면: aria-label 없음, 꺼짐·눌리지 않음)", async () => {
+    campaign(true);
+    document.querySelector("input[type=checkbox]")!.outerHTML = `<span id="js_d3">예산 일부를 다른 광고 세트와 공유하기</span><input type="checkbox" aria-labelledby="js_d3" disabled>`;
+    expect(await useAdsetBudget(document, fast)).toBe(true);
+  });
+
   it("두 세트 돈 확인: 두 번째 확인이 첫 번째와 같은 세트(주소의 광고 세트 id)면 통과하지 않는다", async () => {
     lifetime({ amount: "30,000", end: "2026년 12월 26일" });
     history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=111");
