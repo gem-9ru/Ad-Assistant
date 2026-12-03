@@ -335,13 +335,13 @@ describe("EX-03 [다음 테스트 세팅] ↺ (v4.2)", () => {
     expect(send.at(-2)!.value).toBe("5,400원");   // 두 번째 돈 확인도 같은 금액
   });
 
-  it("바꿀 칸이 총예산이면 '그대로' 세트는 지난번 금액, 날짜만 같게 — 두 세트가 그 칸 하나만 다르다 (2026-12-02 사용자)", () => {
+  it("바꿀 칸이 총예산이어도 '그대로' 세트는 같은 새 금액 (2026-12-04 사용자: 비교를 위해 두 세트 모두 같은 금액)", () => {
     const before = [{ fieldId: "meta.adset.lifetime_budget", label: "총예산", value: "3,000원" }, { fieldId: "meta.adset.start_date", label: "시작", value: "2026-11-17" }, { fieldId: "meta.adset.end_date", label: "종료", value: "2026-11-20" }];
     const now = [{ ...before[0]!, value: "6,000원" }, { ...before[1]!, value: "2026-12-03" }, { ...before[2]!, value: "2026-12-06" }];
     const { send } = nextTestSteps(GUIDE, now, "meta.adset.lifetime_budget", before);
     const at = send.findIndex((x) => x.entry.id === "next.keep_set");
     const keepSide = send.slice(at + 1, -1).map((x) => [x.entry.id, x.value]);
-    expect(keepSide).toEqual([["meta.adset.lifetime_budget", "3,000원"], ["meta.adset.start_date", "2026-12-03"], ["meta.adset.end_date", "2026-12-06"], ["meta.money_check", "3,000원"]]);
+    expect(keepSide).toEqual([["meta.adset.lifetime_budget", "6,000원"], ["meta.adset.start_date", "2026-12-03"], ["meta.adset.end_date", "2026-12-06"], ["meta.money_check", "6,000원"]]);
     expect(send.slice(0, at).find((x) => x.entry.id === "meta.adset.lifetime_budget")!.value).toBe("6,000원");   // 바꾼 세트는 새 금액
     // 다른 칸을 바꾸는 테스트면 '그대로' 세트도 같은 금액
     expect(nextTestSteps(GUIDE, now, "meta.ad.media", before).send.at(-2)!.value).toBe("6,000원");

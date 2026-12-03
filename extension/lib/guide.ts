@@ -187,7 +187,8 @@ export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldI
   const duplicate = extra("next.duplicate");
   // '그대로' 세트: 분석이 바꾸라고 한 칸만 지난번 값, 나머지(같은 날짜 등)는 바꾼 세트와 같게 — 두 세트가 그 칸 하나만 달라야 비교가 된다
   // (2026-12-02 사용자: 바꿀 칸이 총예산인데 두 세트를 같은 금액으로 맞추면 다를 게 없다)
-  const keepValue = (id: string) => (id === fieldId ? before?.find((s) => s.fieldId === id)?.value || value(id) : value(id));
+  // 단, 금액은 늘 두 세트 같게 (2026-12-04 사용자: '그대로' 세트도 비교를 위해 같은 50,000원) — 12/2 '총예산이면 지난 금액' 결정을 바꿈
+  const keepValue = (id: string) => (id === fieldId && id !== "meta.adset.lifetime_budget" ? before?.find((s) => s.fieldId === id)?.value || value(id) : value(id));
   const keep = extra("next.keep_set", `${keepValue("meta.adset.lifetime_budget")} · ${keepValue("meta.adset.start_date")} ~ ${keepValue("meta.adset.end_date")}`);
   const keepMoney: GuideStepItem | undefined = money ? { ...money, value: keepValue("meta.adset.lifetime_budget") } : undefined;   // 같은 돈 확인을 '그대로' 세트에서 한 번 더 (다른 물건이라 아래 중복 거르기에 안 걸림)
   // '그대로' 세트도 뭉치가 금액·날짜를 넣는다 (2026-12-02 사용자: 다른 세트로 넘어가 안내하는 게 빠져 있었음) — 다른 물건으로 복사
