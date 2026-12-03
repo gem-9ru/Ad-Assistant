@@ -526,6 +526,14 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(within(box).getByText("총예산 10,000원 · 4일")).toBeTruthy();
   });
 
+  it("③ 할 일 3번: 첫날이 아닌 날이 비었으면 '하루 여유' 대신 '끝날 때까지 둘 다 켜 두기' (예시 1)", async () => {
+    const r = structuredClone(oven) as typeof oven;
+    r.alerts = r.alerts.map((a) => (a.kind === "no_delivery" ? { ...a, first: false } : a));
+    show(r);
+    await click("이 테스트 준비하기 →");
+    expect(await screen.findByText("두 세트 똑같이 · 같은 날 시작, 끝날 때까지 둘 다 켜 두기")).toBeTruthy();
+  });
+
   it("one 더 자세히 fold: Test & Roll, backtest and evidence (6 virtual cases not used for the verdict)", async () => {
     await prep();
     expect(screen.getByText("전체 예산으로 정하기 (Test & Roll) · 예측이 맞았나 · 근거")).toBeTruthy();

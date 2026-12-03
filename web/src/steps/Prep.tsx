@@ -209,7 +209,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
           {([
             ["광고 세트 탭 › 복제", "지난 세트를 복제해 2개 (그대로 · 바꿀 세트)", ""],
             [spaced(c.path ?? c.label), c.new_short ?? c.new, "바꾸는 칸은 이것 하나만"],
-            ["두 세트 모두 › 예산 및 일정", `총예산 ${plain(budget)} · ${days}일`, "두 세트 똑같이 · 같은 날 시작, 하루 여유 있게"],
+            ["두 세트 모두 › 예산 및 일정", `총예산 ${plain(budget)} · ${days}일`, `두 세트 똑같이 · 같은 날 시작, ${r.alerts.some((a) => a.kind === "no_delivery" && a.first === false) ? "끝날 때까지 둘 다 켜 두기" : "하루 여유 있게"}`],
           ] as const).map(([where, what, note], i) => (
             <li key={i} className={`flex items-start gap-4 border-t border-line px-4 py-3 first:border-t-0 ${i === 1 ? "bg-accent-faint" : ""}`}>
               <b className="text-body text-accent-ink">{i + 1}</b>
