@@ -123,6 +123,9 @@ function byEarlier(map: Record<string, Record<string, string>> | null | undefine
   return undefined;
 }
 
+/** 사실을 묻는 질문 (있다/없다·맞다/아니다): '권장'을 붙이지 않는다 */
+const FACT_QUESTIONS = new Set(["meta.campaign.special_category"]);
+
 export function Question({ field, answers, prev = {}, keywords, checked, onCheck, onAnswer, startHelp }: {
   field: Field; answers: Record<string, string>;
   /** 지운 답 (이전 질문·답 바꾸기): 직접 넣었던 날짜·금액·주소·글자를 다시 채운다 */
@@ -144,7 +147,8 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
   const [picked, setPicked] = useState<string | null>(null);     // 이어 받을 주소가 있는 답을 골랐을 때 (예: 스토어 상품 페이지)
   const [dates, setDates] = useState(custom && field.custom === "dates");                      // [날짜 직접 정하기]를 눌렀을 때
   const [areaFor, setAreaFor] = useState<string | null>(null);    // 가게·배달을 골랐을 때 (가게 주소·반경)
-  const [money, setMoney] = useState(custom && field.custom === "won");                      // [금액 직접 넣기]를 눌렀을 때
+  const [money, setMoney] = useState(custom && field.custom === "won");
+  const [moneyInit, setMoneyInit] = useState<string | undefined>(undefined);                      // [금액 직접 넣기]를 눌렀을 때
   // 총예산 질문: 앞에서 고른 기간으로 '세트마다 적어도 ○원'을 알려 주고, 그보다 적은 금액엔 ▲ (EX-01 ④)
   const days = field.custom === "won" ? scheduleDays(scheduleFrom(answers["meta.adset.end_date"] ?? "14일")) : 0;
   const least = days > 0 ? minBudget(days) : 0;
@@ -154,6 +158,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
   const recommended = least > 0 && base && !enough(base) ? field.options?.find(enough) : base;
   const [url, setUrl] = useState("");
   const then = picked ? field.then_ask : undefined;
+  const insta = Boolean(picked && (picked.includes("인스타") || field.then_ask && typeof field.then_ask.field !== "string" && field.then_ask.field[picked]?.includes("insta")));
   /** 이 답을 고르면 주소를 이어 받을 칸 (없으면 바로 넘어감) */
   const thenField = (o: string): string | undefined => {
     const t = field.then_ask;
@@ -170,6 +175,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
   };
   const pick = (o: string) => {
     if (field.help?.[o]) return setHelpFor(o);
+    if (least > 0 && (parseWon(o) ?? Infinity) < least) { setMoneyInit(o); return setMoney(true); }   // 모자란 금액 → 확인 체크 칸으로
     if (field.custom === "area" && field.custom_for?.includes(o)) return setAreaFor(o);
     if (field.answer_as?.[o]) return onAnswer(field.answer_as[o]!);
     finish(o);
@@ -197,7 +203,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
         {least > 0 && <p className="text-caption text-ink mt-1">광고 기간이 {days}일이라 적어도 약 {least.toLocaleString()}원 (위 하루 최소 × {days}일)은 넣어야 광고가 나가요.</p>}
       </Coach>
       {money ? (
-        <WonInput least={least} initial={custom ? was : undefined} onBack={() => setMoney(false)} onDone={(v) => onAnswer(v)} />
+        <WonInput least={least} initial={moneyInit ?? (custom ? was : undefined)} onBack={() => { setMoney(false); setMoneyInit(undefined); }} onDone={(v) => onAnswer(v)} />
       ) : areaFor ? (
         <ShopArea way={areaFor} initial={was} onBack={() => setAreaFor(null)} onDone={(v) => onAnswer(v)} />
       ) : dates ? (
@@ -205,12 +211,14 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
       ) : then && picked ? (
         <div className="flex flex-col gap-2">
           {field.stage !== PREP && <p className="text-caption"><span className="font-semibold">{picked}</span>로 보낼게요.</p>}
-          <label htmlFor="then-url" className="text-caption text-soft">{then.say[picked] ?? "주소를 알려 주세요."}</label>
+          <label htmlFor="then-url" className="text-caption text-soft">{insta && !fill(then.prefill?.[picked], answers)
+            ? "광고를 누르면 인스타그램 프로필로 보낼게요. 프로필 주소를 넣어 주세요 (인스타그램이 없으면 아래 '주소 없이 넘어가기')."
+            : then.say[picked] ?? "주소를 알려 주세요."}</label>
           <input id="then-url" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoComplete="off"
-            placeholder={picked.includes("인스타") || thenField(picked)?.includes("insta") ? "https://www.instagram.com/가게아이디" : "https://smartstore.naver.com/가게이름/products/…"}
+            placeholder={insta ? "https://www.instagram.com/가게아이디" : "https://smartstore.naver.com/가게이름/products/…"}
             aria-invalid={bad || undefined} aria-describedby={bad ? "then-url-error" : undefined}
             className="rounded-button border border-field-line bg-paper px-3 py-2.5 text-body" />
-          {bad && <p id="then-url-error" role="alert" className="text-caption text-block-ink">https:// 로 시작하는 주소로 넣어 주세요. 예: https://smartstore.naver.com/가게이름</p>}
+          {bad && <p id="then-url-error" role="alert" className="text-caption text-block-ink">https:// 로 시작하는 주소로 넣어 주세요. 예: {insta ? "https://www.instagram.com/가게아이디" : "https://smartstore.naver.com/가게이름"}</p>}
           <PrimaryButton onClick={submitThen} disabled={!url.trim()}>다음</PrimaryButton>
           {then.none?.[picked] && (
             <button type="button" onClick={() => finish(then.none![picked]!)} className={SECONDARY_BUTTON}>
@@ -233,7 +241,8 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
           ) : help.url && (
             <NewTabLink url={help.url}>{help.link}</NewTabLink>
           )}
-          <PrimaryButton onClick={() => finish(help.done_value)}>{help.done}</PrimaryButton>
+          {help.steps && checked.filter((i) => i < help.steps!.length).length < help.steps.length && <p className="text-caption text-soft">위 할 일을 다 체크하면 [{help.done}]가 눌려요.</p>}
+          <PrimaryButton onClick={() => finish(help.done_value)} disabled={Boolean(help.steps) && checked.filter((i) => i < help.steps!.length).length < help.steps!.length}>{help.done}</PrimaryButton>
           {/* '나중에'도 같은 무게의 버튼으로 (UX 원칙 5) */}
           <button type="button" onClick={() => finish(helpFor)} className="min-h-11 w-full rounded-button border border-line px-4 py-2.5 text-body">{help.later}</button>
           <button type="button" onClick={() => setHelpFor(null)} className={TEXT_BUTTON}>← 다시 고르기</button>
@@ -256,7 +265,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
               >
                 {o}
                 {before && <span className="block text-caption text-ink">✓ 지난번 답</span>}
-                {o === recommended && !short && field.kind !== "precheck" && <span className="block text-caption text-accent-ink">권장</span>}
+                {o === recommended && !short && field.kind !== "precheck" && !FACT_QUESTIONS.has(field.id) && <span className="block text-caption text-accent-ink">권장</span>}
                 {short && <span className="block text-caption font-normal text-warn"><span aria-hidden="true">▲ </span><span className="sr-only">주의 </span>{days}일 동안 쓰기엔 적어요</span>}
               </button>
             );
@@ -303,7 +312,7 @@ function NewTabLink({ url, children }: { url: string; children: React.ReactNode 
   );
 }
 
-/** 할 일 체크리스트: 사장님이 직접 체크 (다 체크하지 않아도 넘어갈 수 있음). 남은 일을 'n / 전체'로 보여 줌 */
+/** 할 일 체크리스트: 사장님이 직접 체크 (다 체크해야 [준비했어요]가 눌림, 못 하면 [나중에]). 남은 일을 'n / 전체'로 보여 줌 */
 function HelpChecklist({ steps, checked, keywords, onCheck }: {
   steps: NonNullable<OptionHelp["steps"]>; checked: number[]; keywords: string[]; onCheck: (index: number) => void;
 }) {
@@ -402,6 +411,7 @@ function WonInput({ least, initial, onBack, onDone }: { least: number; initial?:
   const [raw, setRaw] = useState(initial ? String(parseWon(initial) ?? "") : "");
   const n = parseWon(raw);
   const short = n !== null && least > 0 && n < least;
+  const [ack, setAck] = useState(false);   // 최소보다 적은 금액은 알고 고르게 (분석 페이지 '보내기 전 확인'과 같게, 2026-12-03 패널 점검)
   const unread = raw.trim() !== "" && n === null;   // 숫자로 못 읽음 → 왜 [다음]이 안 눌리는지 알려 줌
   return (
     <div className="flex flex-col gap-2">
@@ -417,7 +427,13 @@ function WonInput({ least, initial, onBack, onDone }: { least: number; initial?:
           <span>약 {least.toLocaleString()}원보다 적어서 광고가 안 나갈 수 있어요 → 금액을 늘리거나 기간을 줄여 주세요.</span>
         </p>
       )}
-      <PrimaryButton onClick={() => n !== null && onDone(`${n.toLocaleString()}원`)} disabled={n === null}>다음</PrimaryButton>
+      {short && (
+        <label className="flex min-h-11 items-center gap-2 text-caption">
+          <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="accent-accent" />
+          광고가 안 나갈 수 있는 걸 알고 이 금액으로 할게요
+        </label>
+      )}
+      <PrimaryButton onClick={() => n !== null && onDone(`${n.toLocaleString()}원`)} disabled={n === null || (short && !ack)}>다음</PrimaryButton>
       <button type="button" onClick={onBack} className={TEXT_BUTTON}>← 다시 고르기</button>
     </div>
   );

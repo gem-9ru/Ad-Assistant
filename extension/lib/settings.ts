@@ -173,7 +173,8 @@ export function withNames(settings: Setting[], product?: string): Setting[] {
 export function buildSettings(fields: Field[], answers: Record<string, string>, target: Target, copy: Copy, schedule: Schedule, product?: string): Setting[] {
   const label = (id: string) => fields.find((f) => f.id === id)?.label ?? id;
   const value: Record<string, string> = {
-    "meta.ad.media": fields.find((f) => f.id === "meta.ad.media")?.default ?? "",
+    // 슬라이드면 사진도 여러 장 (형식은 '여러 장'인데 미디어는 '정사각형 사진'이라 1장처럼 읽혔음, 2026-12-03 패널 점검)
+    "meta.ad.media": `${fields.find((f) => f.id === "meta.ad.media")?.default ?? ""}${(answers["meta.ad.format"] ?? "").startsWith("여러 장") ? " 여러 장 (2~10장)" : ""}`,
     ...routeFromPrep(answers),
     ...answers,
     "meta.campaign.objective": OBJECTIVE,

@@ -82,7 +82,7 @@ def opening(result: Dict, step: str, budget: Optional[int] = None) -> Dict:
             msg = f"**{blocked['stage']}** 단계에서 처음 막혔어요."
         elif cheap:
             name = "수동 노출 위치" if "수동" in cheap[1] else cheap[1]
-            msg = f"보이는 값이 {cheap[2]} 싼 **{name}**는 그대로 두세요."
+            msg = f"광고비가 {cheap[2]} 싼 **{name}**는 그대로 두세요."   # 분석 페이지와 같은 말 ('보이는 값'은 뜻이 안 읽혔음, 2026-12-03)
         elif row1:
             msg = f"**{row1['signal'].split(' · ')[0]}**."
         else:

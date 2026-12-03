@@ -17,6 +17,12 @@ interface Props {
 }
 
 const EXAMPLE = "수제 쿠키";
+/** 성분·효능처럼 사실이어야 쓸 수 있는 말. 상품 이름에 없는데 검색어에 있으면 그 말 (없으면 null) */
+const CLAIMS = ["저당", "무설탕", "슈가프리", "제로슈가", "글루텐프리", "저칼로리", "비건", "유기농", "무첨가", "무농약", "키토", "고단백", "저염", "락토프리"];
+export function claimWord(product: string, keyword: string): string | null {
+  const p = product.replace(/\s/g, "");
+  return CLAIMS.find((c) => keyword.includes(c) && !p.includes(c)) ?? null;
+}
 const RECENT_KEY = "ad-coach.recent-products";   // 최근 찾은 상품 (이 브라우저에만, 편의용)
 
 function readRecent(): string[] {
@@ -58,8 +64,9 @@ export default function FindStep({ state, dispatch }: Props) {
     const q = word.trim();
     if (!q) return;
     void run(async () => {
-      dispatch({ type: "researched", research: await fetchResearch(q), product: q });
-      setRecent(saveRecent(q));
+      const res = await fetchResearch(q);
+      dispatch({ type: "researched", research: res, product: q });
+      if (res.keywords.length) setRecent(saveRecent(q));   // 찾은 게 없던 말은 '최근에 찾은 상품'에 남기지 않는다
     }, () => search(q));
   }
   const tryWord = (w: string) => { setProduct(w); search(w); };
@@ -233,6 +240,9 @@ function KeywordChips({ research: r, dropped, kept, title, hint, dispatch, produ
               {onlyLastWord(product, k.keyword) && (
                 <span className="rounded-badge border border-line bg-paper px-1.5 text-small text-soft">'{onlyLastWord(product, k.keyword)}'만 같아요</span>
               )}
+              {claimWord(product, k.keyword) && (
+                <span className="rounded-badge border border-warn-line bg-warn-bg px-1.5 text-small text-warn">'{claimWord(product, k.keyword)}'은 상품에 없으면 문구엔 안 넣어요</span>
+              )}
             </button>
           );
         })}
@@ -315,6 +325,8 @@ function SegmentResult({ research: r, segments, state, dispatch, onPickCategory,
 }) {
   const dropped = state.dropped ?? [];
   const kept = r.keywords.map((k) => k.keyword).filter((k) => !dropped.includes(k));
+  // 상품 이름에 없는 성분·효능 말('수제 버터 쿠키'에 '저당쿠키')은 문구에 넣지 않는다: 문구에 사실이 아닌 말이 섞인다 (2026-12-03 패널 점검)
+  const forCopy = kept.filter((k) => !claimWord(state.product ?? "", k));
   const topWord = [...r.keywords].sort((x, y) => y.total_qc - x.total_qc)[0];
   const selected = segments.find((s) => s.intent === state.segment?.intent);
   const [age, setAge] = useState("");
@@ -368,7 +380,7 @@ function SegmentResult({ research: r, segments, state, dispatch, onPickCategory,
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <span className="flex flex-col gap-0.5">
           <span className="text-caption font-semibold text-soft">문구에 넣을 검색어</span>
-          <span className="text-body">검색어 {kept.length}개를 넣어요{dropped.length ? ` (${dropped.length}개 뺌)` : ""}</span>
+          <span className="text-body">검색어 {forCopy.length}개를 넣어요{kept.length > forCopy.length ? ` (상품과 일부만 같은 ${kept.length - forCopy.length}개는 빼요)` : ""}{dropped.length ? ` (${dropped.length}개 뺌)` : ""}</span>
         </span>
         <span className="shrink-0 text-caption font-semibold text-soft">
           <span className="group-open:hidden">살펴보기 ▾</span><span className="hidden group-open:inline">접기 ▴</span>
@@ -389,7 +401,7 @@ function SegmentResult({ research: r, segments, state, dispatch, onPickCategory,
 
   function confirm() {
     if (!selected || !target) return;
-    dispatch({ type: "confirmTarget", target, keywords: kept, segment: selected });
+    dispatch({ type: "confirmTarget", target, keywords: forCopy.length ? forCopy : [state.product ?? ""], segment: selected });
   }
 
   const detail = selected?.audience && pick && rec
@@ -449,10 +461,10 @@ function SegmentResult({ research: r, segments, state, dispatch, onPickCategory,
           )}
           {words}
           <div className="flex flex-col gap-2">
-            {todo && <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> {todo}</p>}
+            {todo && <p className="text-caption text-soft">{todo}</p>}   {/* 아직 안 고른 것은 ▲ 경고가 아니라 안내 */}
             {ready && target && (
               <p className="rounded-button bg-sunk px-3 py-2 text-caption">
-                광고 관리자에는 <span className="font-semibold">{targetLine(target)}</span>{euro(targetLine(target))} 넣고, 검색어 {kept.length}개는 ② 문구에 써요.
+                광고 관리자에는 <span className="font-semibold">{targetLine(target)}</span>{euro(targetLine(target))} 넣고, 검색어 {forCopy.length}개는 ② 문구에 써요.
               </p>
             )}
             <PrimaryButton onClick={confirm} disabled={!ready}>이 손님으로 할게요</PrimaryButton>
@@ -560,7 +572,7 @@ function CopySummary({ product, research: r, selected, target, kept }: {
     selected ? `고른 손님: ${selected.label}${selected.line ? ` — ${selected.line}` : ""}` : null,
     target ? `광고 대상: ${targetLine(target)}` : null,
     kept.length ? `문구에 넣을 검색어: ${kept.join(", ")}` : null,
-    `자료: 네이버 검색광고·데이터랩 (${r.fetched || "오늘"})`,
+    `자료: 네이버 검색광고·데이터랩 (${r.sources?.find((x) => x.part === "product")?.fetched ?? r.fetched ?? "오늘"})`,   // 화면 아래 '○월 ○일 기준'과 같은 날짜
   ].filter(Boolean).join("\n");
   async function copy() {
     try { await navigator.clipboard.writeText(lines); setDone("ok"); } catch { setDone("fail"); }
