@@ -299,6 +299,14 @@ describe("② 왜 그런지", () => {
     expect(screen.getByText("단계별 신호 · 노출 위치별 클릭 · 내 세팅 칸별 상태 · 계산 방법")).toBeTruthy();
   });
 
+  it("'아직 몰라요'이거나 확률이 오르내리면 '굳어지는 중'이라고 하지 않는다 (예시 1 모순)", async () => {
+    const r = structuredClone(oven) as typeof oven;
+    r.verdict!.badge.word = "아직 몰라요";
+    r.replay = r.replay.map((d, i) => ({ ...d, prob: [0.6, 0.65, 0.63, 0.74][i] ?? d.prob }));
+    await why(r);
+    expect(screen.getByText(/B가 나을 확률/).textContent).toMatch(/날짜별 60% → 65% → 63%.*\(아직 오락가락해요\)/);
+  });
+
   it("with settings that lack a vertical creative, reason 1 says so and names the creative", async () => {
     const c = { ...oven.matrix.change, now: "정사각 1장 + AI 이미지 2장", reason: "돈의 72%가 인스타 릴스(세로 화면)에서 나갔는데, 세로 소재가 없었어요." };
     await why({ ...oven, matrix: { ...oven.matrix, change: c } });

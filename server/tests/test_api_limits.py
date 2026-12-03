@@ -156,3 +156,10 @@ def test_cache_files_are_capped(tmp_path, monkeypatch):
     for i in range(9):
         naver_api.save("hub", f"k{i}", {"i": i}, directory=tmp_path)
     assert len(list(tmp_path.glob("*.json"))) == 5
+
+
+def test_example_code_works_right_after_restart():
+    """서버를 다시 켜 예시 결과가 메모리에 없어도 패널에 넣은 EXAM01·EXAM02는 찾는다."""
+    app_module._EXAMPLE_PLANS.clear()
+    c = TestClient(app)
+    assert c.get("/plan/EXAM01").status_code == 200 and c.get("/plan/exam02").status_code == 200
