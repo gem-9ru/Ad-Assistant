@@ -178,6 +178,10 @@ export class Guide {
     if (this.earlyPress === `${this.index}:${this.stage}` && item?.entry.stages) return { ...v, auto: this.auto, waiting: this.waiting,
       ...say(`아직 이 칸의 단계가 남았어요 (${this.stage + 1}/${item.entry.stages.length}). ${v.text} 정말 다 했으면 '다 했어요'를 한 번 더 눌러 주세요.`) };
     if (this.waiting === "publish" && !item?.entry.publish) return { ...v, auto: this.auto, waiting: this.waiting, ...say("여기까지 왔어요. 게시는 내용을 확인하고 사장님이 직접 눌러 주세요.") };
+    // 뭉치가 할 칸인데 멈춤(칸을 못 찾음 등) + 따로 할 말이 없음: '직접'만 뜨고 무엇을 할지 없던 것 (2026-12-04 사용자) → 그 칸의 안내 문장
+    if (this.waiting === "owner" && item && item.entry.auto !== "owner" && !item.entry.publish && this.languageOk)
+      return { ...v, auto: this.auto, waiting: this.waiting,
+        ...say(`${item.entry.fallback.text.replace("{value}", shownDates(item.value ?? ""))} 맞췄으면 '다 했어요'를 눌러 주세요.`) };
     return { ...v, auto: this.auto, waiting: this.waiting };
   }
 
