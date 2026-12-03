@@ -258,3 +258,35 @@ describe("처음 만들 때 캠페인·광고 세트 이름 (2026-12-02 사용�
     expect((document.getElementById("n") as HTMLInputElement).value).toBe("수제쿠키_트래픽_2612");
   });
 });
+
+describe("사본 세트가 여럿이면 뭉치가 첫 '- 사본' 세트를 직접 연다 (2026-12-04 사용자: 이름 바꾸기가 '직접'이면 안 됨)", () => {
+  function copies() {
+    const rows = [["캠페인", "C", "수제쿠키_트래픽_2612"], ["광고 세트", "S1", "수제쿠키_1205 - 사본"], ["광고", "A1", "새 트래픽 광고"],
+      ["광고 세트", "S2", "수제쿠키_1205 - 사본"], ["광고", "A2", "새 트래픽 광고"], ["광고 세트", "S0", "수제쿠키_1205"], ["광고", "A0", "새 트래픽 광고"]];
+    document.body.innerHTML = `<div role="grid">${rows.map(([l, id, t]) => `<div role="row"><div role="rowheader" aria-label="${l}" data-id="${id}">${t}<span role="button">복제</span></div></div>`).join("")}</div>`;
+    const opened: string[] = [];
+    document.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고 세트"]').forEach((r) => r.addEventListener("click", () => {
+      opened.push(r.dataset.id!);
+      go("adsets", r.dataset.id!, `A${r.dataset.id!.slice(1)}`);
+      document.getElementById("nm")?.remove();
+      document.body.insertAdjacentHTML("beforeend", `<input id="nm" placeholder="여기에 광고 세트 이름을 입력하세요...">`);
+    }));
+    go("adsets", "S1,S2", "A1,A2");   // 복제 직후: 메타가 사본 둘을 한꺼번에 고치는 화면을 연다
+    document.body.insertAdjacentHTML("beforeend", `<input id="nm" placeholder="여기에 광고 세트 이름을 입력하세요...">`);
+    return opened;
+  }
+  const name = (): GuideStepItem => ({ ...step("meta.adset.name", [{ placeholder: "여기에 광고 세트 이름을 입력하세요..." }], { auto: "type", level: "adset", done: "manual" }), value: "수제쿠키_B_총예산_1205" });
+
+  it("opens the first copy itself and types the name there (not into the two-at-once screen)", async () => {
+    const opened = copies();
+    const g = new Guide(document, [name(), step("next", [{ aria: "없음" }], { auto: "owner" })], 0, () => {}, 0);
+    g.skipSurvey();
+    g.setAuto(true);
+    g.autoStep(1);
+    expect(opened).toEqual(["S1"]);
+    expect((document.getElementById("nm") as HTMLInputElement).value).toBe("");   // 둘을 한꺼번에 고치는 화면에선 넣지 않았다
+    for (let i = 2; i < 8; i++) { g.tick(); g.autoStep(i * 5000); }
+    expect((document.getElementById("nm") as HTMLInputElement).value).toBe("수제쿠키_B_총예산_1205");
+    expect(g.view().owner).toBeFalsy();
+  });
+});

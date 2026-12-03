@@ -3,7 +3,7 @@ import type { GuideStepItem } from "../../lib/guide";
 import { checkLocation, extraAds, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
 import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from "../../lib/guide";
 import { josa } from "../../lib/josa";
-import { currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
+import { copySetRow, currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
 
 /** 메타 단추가 꺼져 있는지 (disabled 또는 aria-disabled) */
 const isOff = (el: HTMLElement) => (el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true";
@@ -106,6 +106,7 @@ export class Guide {
   /** 창 밖 칸(웹사이트 URL)인데 창이 열려 있음 → 뭉치가 누를 창 마무리 단추('다음'·'완료') */
   private finishBtn: HTMLElement | null = null;
   private finishPresses = 0;
+  private clickedCopy = 0;   // 사본 세트 줄을 대신 누른 횟수 (눌러도 안 열리면 사장님께)
   /** 뭉치(화면 캐릭터)를 따라가는지: 켜면 뭉치가 칸에 도착한 뒤에만 누르고 넣는다 */
   private buddy = false;
   private arrivedAt: HTMLElement | null = null;
@@ -240,7 +241,13 @@ export class Guide {
     if (!item) { this.auto = false; return; }
     const kind = item.entry.publish ? "stop" : (item.entry.auto ?? "owner");
     if (kind === "stop") { this.waiting = "publish"; this.auto = false; return; }
-    if (this.wrongPlace()) { this.waiting = "owner"; this.placeWait = true; return; }   // 사장님이 맞는 세트를 열 때까지
+    if (this.wrongPlace()) {
+      // 세트가 여럿이라 못 정함 → 사본 세트면 뭉치가 직접 연다 (그대로 세트 칸은 otherSet이 따로 옮긴다)
+      const keepSide = this.steps.slice(0, this.index).some((s) => s.entry.id === "next.keep_set");   // '그대로' 세트 칸에선 B를 열면 안 된다
+      const row = item.entry.level === "adset" && !item.entry.id.startsWith("next.") && !keepSide ? copySetRow(this.doc) : null;
+      if (row && this.clickedCopy < 2) { this.clickedCopy += 1; row.click(); this.nextAt = now + HINT_GAP; this.recheck(); return; }
+      this.waiting = "owner"; this.placeWait = true; return;   // 사장님이 맞는 세트를 열 때까지
+    }
     if (item.entry.stages) return this.autoStage(now);
     const dialog = openDialog(this.doc);
     if (dialog && this.behindDialog) {
@@ -722,6 +729,7 @@ export class Guide {
     this.waiting = undefined;
     this.hintPresses = 0;
     this.finishPresses = 0;
+    this.clickedCopy = 0;
     this.dialogWait = false;
     this.pasteAsk = false;
     this.hintWait = false;
