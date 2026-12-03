@@ -99,14 +99,33 @@ describe("복제 칸 (실제 목록 화면)", () => {
     expect(locate(document, media.find)?.textContent).toBe("광고 1개 선택됨");
   });
 
-  it("the card says to make 2 copies (Meta's dialog starts at 사본 수 1)", () => {
-    expect(dup.card!.rows).toContainEqual({ name: "사본 수", value: "2 (칸이 있으면)" });
+  // 2026-12-04 실제 화면: '광고 세트 복제' 창엔 '사본 수' 칸이 없고 '권장 사항 적용'(릴스 음악·동영상 추가)이 기본 체크 → 세트 B에 사진 없는 '- 사본' 광고가 더 생김
+  it("the card says 뭉치 unticks 권장 사항 적용 and no longer asks for 사본 수", () => {
+    expect(dup.card!.rows).toContainEqual({ name: "권장 사항 적용", value: "체크 풀기 (뭉치가 풀어요)" });
+    expect(dup.card!.rows?.some((r) => r.name === "사본 수")).toBe(false);
   });
 
-  // 2026-12-04 실제 화면: '광고 세트 복제' 창에 '권장 사항 적용'(릴스 음악·동영상 추가)이 기본 체크 → 세트 B에 사진 없는 '- 사본' 광고가 더 생김
-  it("the card says to untick 권장 사항 적용 in the duplicate dialog", () => {
-    expect(dup.card!.rows).toContainEqual({ name: "권장 사항 적용", value: "체크 풀기" });
-    expect(dup.say).toContain("'권장 사항 적용' 체크는 꼭 풀어");
+  it("when the duplicate dialog opens, 뭉치 unticks 권장 사항 적용 itself and never presses the dialog's 복제", () => {
+    history.pushState({}, "", "/adsmanager/manage/adsets");
+    document.body.innerHTML = `<div role="button" id="listdup">복제</div>`;
+    const g = new Guide(document, [{ entry: dup }, step("next", [{ aria: "없음" }], { auto: "owner" })], 0, () => {}, 0);
+    g.skipSurvey();
+    g.setAuto(true);
+    g.autoStep(1);
+    expect(g.view().waiting).toBe("owner");   // 목록의 '복제'는 사장님이
+    document.body.insertAdjacentHTML("beforeend", `<div role="dialog"><h2>광고 세트 복제</h2>
+      <label><input type="checkbox" id="rec" checked>권장 사항 적용</label>
+      <label><input type="checkbox" checked>릴스에 음악 추가하기</label><label><input type="checkbox" checked>동영상 추가</label>
+      <div role="button" id="dlgdup">복제</div></div>`);
+    let dupPressed = 0;
+    document.getElementById("dlgdup")!.addEventListener("click", () => { dupPressed += 1; });
+    g.tick();
+    expect(g.view().target?.id).toBe("rec");
+    expect(g.view().owner).toBeFalsy();
+    for (let i = 2; i < 8; i++) { g.tick(); g.autoStep(i * 5000); }
+    expect((document.getElementById("rec") as HTMLInputElement).checked).toBe(false);
+    expect(dupPressed).toBe(0);
+    expect(g.view().waiting).toBe("owner");   // 창의 '복제'는 사장님이 누른다
   });
 });
 

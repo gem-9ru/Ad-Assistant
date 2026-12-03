@@ -3,7 +3,7 @@ import type { GuideStepItem } from "../../lib/guide";
 import { checkLocation, extraAds, moneyProblems, UNSEEN, setAgeGender, setEndDate, setLifetimeBudget, setStartDate, useAdsetBudget, type Pace, currentAdsetId } from "./actions";
 import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from "../../lib/guide";
 import { josa } from "../../lib/josa";
-import { copySetRow, currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
+import { copySetRow, recommendBox, currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
 
 /** 메타 단추가 꺼져 있는지 (disabled 또는 aria-disabled) */
 const isOff = (el: HTMLElement) => (el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true";
@@ -106,7 +106,9 @@ export class Guide {
   /** 창 밖 칸(웹사이트 URL)인데 창이 열려 있음 → 뭉치가 누를 창 마무리 단추('다음'·'완료') */
   private finishBtn: HTMLElement | null = null;
   private finishPresses = 0;
-  private clickedCopy = 0;   // 사본 세트 줄을 대신 누른 횟수 (눌러도 안 열리면 사장님께)
+  private clickedCopy = 0;
+  /** 복제 칸: 복제 창의 '권장 사항 적용' 체크가 켜져 있음 → 뭉치가 푼다 */
+  private recommend: HTMLElement | null = null;   // 사본 세트 줄을 대신 누른 횟수 (눌러도 안 열리면 사장님께)
   /** 뭉치(화면 캐릭터)를 따라가는지: 켜면 뭉치가 칸에 도착한 뒤에만 누르고 넣는다 */
   private buddy = false;
   private arrivedAt: HTMLElement | null = null;
@@ -166,6 +168,10 @@ export class Guide {
       ...say(this.finishBtn && this.auto && this.waiting !== "owner"
         ? "창 안 칸은 다 넣었어요. 창 오른쪽 아래 '다음'으로 끝까지 넘기고 '완료'로 창을 닫을게요."
         : "열린 창 오른쪽 아래 '다음'으로 끝까지 넘긴 뒤 '완료'를 눌러 창을 닫아 주세요. 창이 닫히면 이 칸을 짚을게요.") };
+    if (this.recommend) return { ...v, owner: this.hintPresses >= 2, auto: this.auto, waiting: this.waiting,
+      ...say(this.hintPresses >= 2
+        ? "창의 '권장 사항 적용' 체크를 직접 풀어 주세요 (켜 두면 '동영상 추가'가 사진 없는 광고를 하나 더 만들어요). 그다음 '복제'를 눌러 주세요."
+        : "창의 '권장 사항 적용' 체크를 풀게요 (켜 두면 '동영상 추가'가 사진 없는 광고를 하나 더 만들어요). 그다음 '복제'는 직접 눌러 주세요.") };
     const place = this.wrongPlace();
     if (place) return { ...v, auto: this.auto, waiting: this.waiting, ...say(place) };
     if (this.surveying) return { ...v, found: false, target: undefined, auto: this.auto, ...say(`화면을 먼저 둘러보고 칸 위치를 적어 둘게요 (${this.surveying})`) };
@@ -239,6 +245,15 @@ export class Guide {
     if (!this.auto || this.waiting || this.busy || now < this.nextAt || !this.languageOk) return;
     const item = this.steps[this.index];
     if (!item) { this.auto = false; return; }
+    if (this.recommend) {   // 복제 창 '권장 사항 적용' 체크 풀기 (뭉치가 도착한 뒤). 두 번 눌러도 그대로면 사장님께
+      if (this.hintPresses >= 2) { this.waiting = "owner"; return; }
+      if (!this.atTarget(this.recommend, now)) { this.nextAt = now + ARRIVE_POLL; return; }
+      this.hintPresses += 1;
+      this.recommend.click();
+      this.nextAt = now + HINT_GAP;
+      this.recheck();
+      return;
+    }
     const kind = item.entry.publish ? "stop" : (item.entry.auto ?? "owner");
     if (kind === "stop") { this.waiting = "publish"; this.auto = false; return; }
     if (this.wrongPlace()) {
@@ -466,6 +481,7 @@ export class Guide {
   apply(): void {
     const item = this.steps[this.index];
     const el = this.target;
+    if (this.recommend) { this.recommend.click(); this.timer = setTimeout(() => this.recheck(), 600); return; }   // [다 했어요]도 먼저 체크부터 푼다
     if (this.behindDialog) {
       // 칸이 아직 창 뒤: [다 했어요]로 건너뛰지 않는다. 사장님이 창 안을 고쳤을 수 있으니 창 마무리([다음]·[완료])를 처음부터 다시 해 본다
       this.finishPresses = 0;
@@ -730,6 +746,7 @@ export class Guide {
     this.hintPresses = 0;
     this.finishPresses = 0;
     this.clickedCopy = 0;
+    this.recommend = null;
     this.dialogWait = false;
     this.pasteAsk = false;
     this.hintWait = false;
@@ -764,6 +781,14 @@ export class Guide {
       if (this.behindDialog) { this.matched = 0; return; }
       this.matched = 0;
       if (!this.target) this.tries = MAX_TRIES;   // 다른 세트가 없다 → '찾는 중' 대신 바로 안내 문장 ('바꾼 세트 말고 다른 세트를 눌러 주세요')
+      return;
+    }
+    this.recommend = item?.entry.id === "next.duplicate" && this.languageOk ? recommendBox(this.doc) : null;
+    if (this.recommend) {
+      this.target = this.recommend;
+      this.matched = 0;
+      this.behindDialog = false;
+      if (this.waiting === "owner" && this.hintPresses < 2) this.waiting = undefined;   // 복제 창이 떴다 → 체크를 풀러 간다
       return;
     }
     // 끝 신호(doneWhen)가 보이면 이 칸은 끝 (예: 캠페인 만들기 창을 다 지나 '카테고리' 칸이 뜸)

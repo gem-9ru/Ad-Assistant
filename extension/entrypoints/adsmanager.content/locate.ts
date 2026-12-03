@@ -222,6 +222,15 @@ function levelRow(doc: Document, level: Exclude<Level, "list">): HTMLElement | n
   return ids.length === 1 ? rows.find((r) => r.dataset.id === ids[0]) ?? null : null;
 }
 
+/** 메타 '광고 세트 복제' 창의 '권장 사항 적용' 체크(켜져 있을 때만). 창의 첫 체크 칸이 이것이고, 아래 '릴스에 음악'·'동영상 추가'는 그 하위.
+ *  켜 두면 '동영상 추가'가 사진 없는 '- 사본' 광고를 하나 더 만든다 (2026-12-04 실제 화면) */
+export function recommendBox(doc: Document): HTMLElement | null {
+  const dialog = openDialog(doc);
+  if (!dialog || !textOf(dialog).includes("광고 세트 복제") || !textOf(dialog).includes("권장 사항 적용")) return null;
+  const box = dialog.querySelector<HTMLElement>("input[type=checkbox], [role=checkbox]");
+  return box && isChecked(box) ? box : null;
+}
+
 /** 다음 테스트: 세트 줄이 여럿인데 어느 세트인지 못 정했을 때 뭉치가 열 세트 줄. 이미 이름을 바꾼 '_B_' 세트, 없으면 첫 '- 사본' 세트
  *  (사본 둘은 똑같아서 어느 쪽을 B로 해도 된다, 2026-12-04 사용자: '광고 세트 이름 바꾸기'가 '직접'이면 안 됨). 정할 게 없으면 null */
 export function copySetRow(doc: Document): HTMLElement | null {
