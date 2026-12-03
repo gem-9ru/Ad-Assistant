@@ -222,6 +222,15 @@ function levelRow(doc: Document, level: Exclude<Level, "list">): HTMLElement | n
   return ids.length === 1 ? rows.find((r) => r.dataset.id === ids[0]) ?? null : null;
 }
 
+/** 다음 테스트: 세트 줄이 여럿인데 어느 세트인지 못 정했을 때 뭉치가 열 세트 줄. 이미 이름을 바꾼 '_B_' 세트, 없으면 첫 '- 사본' 세트
+ *  (사본 둘은 똑같아서 어느 쪽을 B로 해도 된다, 2026-12-04 사용자: '광고 세트 이름 바꾸기'가 '직접'이면 안 됨). 정할 게 없으면 null */
+export function copySetRow(doc: Document): HTMLElement | null {
+  if (!levelAmbiguous(doc, "adset") && selectedIds(doc, "adset").length <= 1) return null;
+  const rows = levelRows(doc, "adset");
+  const name = (r: HTMLElement) => textOf(r).replace(/복제|작업 메뉴/g, "").trim();
+  return rows.find((r) => /_B_/.test(name(r))) ?? rows.find((r) => /- 사본$/.test(name(r))) ?? null;
+}
+
 /** 왼쪽 목록에 그 화면 줄이 여럿인데 어느 줄인지 못 정함 → 뭉치가 고르지 않고 사장님께 */
 export function levelAmbiguous(doc: Document, level: Level): boolean {
   return level !== "list" && levelRows(doc, level).length > 1 && !levelRow(doc, level);
