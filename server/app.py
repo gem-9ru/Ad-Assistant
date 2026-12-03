@@ -303,8 +303,22 @@ EXAMPLE_SETTINGS: Dict[str, Dict[str, str]] = {"ovenlog": {"meta.ad.media": "정
 _EXAMPLE_PLANS: Dict[str, dict] = {}   # 예시 결과: 정해진 코드로 따로 둔다 (예시를 여러 번 눌러도 사장님 결과가 밀려 지워지지 않게, 감사 10)
 
 
+def _example_code(name: str) -> str:
+    return "EXAM" + str(sorted(EXAMPLES).index(name) + 1).zfill(2)   # EXAM01·EXAM02: 확장 칸과 같은 6자리, 보통 코드엔 0·1이 없어 안 겹침
+
+
+def _example_plan(name: str) -> dict:
+    """예시 결과는 처음 찾을 때 만든다 (서버를 다시 켠 뒤 패널에 EXAM01을 넣어도 찾게)."""
+    code = _example_code(name)
+    if code not in _EXAMPLE_PLANS:
+        _EXAMPLE_PLANS[code] = loop_run.run(read_export(EXAMPLES[name]), settings=EXAMPLE_SETTINGS.get(name))
+    return _EXAMPLE_PLANS[code]
+
+
 def _plan(code: str) -> Optional[dict]:
-    return _PLANS.get(code.upper()) or _EXAMPLE_PLANS.get(code.upper())
+    code = code.upper()
+    name = next((n for n in EXAMPLES if _example_code(n) == code), None)
+    return _PLANS.get(code) or (_example_plan(name) if name else None)
 
 
 def _loop(bundle, settings=None):
@@ -347,10 +361,7 @@ def analysis_example(settings_key: Optional[str] = None, name: str = "ovenlog"):
     given = _SETTINGS.get(settings_key or "")
     if given:   # 사장님 세팅값을 넣은 예시는 결과가 사람마다 달라 따로 보관
         return _loop(read_export(EXAMPLES[name]), given)
-    code = "EXAM" + str(sorted(EXAMPLES).index(name) + 1).zfill(2)   # EXAM01·EXAM02: 확장 칸과 같은 6자리, 보통 코드엔 0·1이 없어 안 겹침
-    if code not in _EXAMPLE_PLANS:
-        _EXAMPLE_PLANS[code] = loop_run.run(read_export(EXAMPLES[name]), settings=EXAMPLE_SETTINGS.get(name))
-    return {**_EXAMPLE_PLANS[code], "code": code}
+    return {**_example_plan(name), "code": _example_code(name)}
 
 
 # ── 세팅값 넘기기 (v4 8장): 확장 프로그램 → 분석 페이지. 값은 URL에 넣지 않고, 서버가 보관하고 키만 넘긴다 ──
