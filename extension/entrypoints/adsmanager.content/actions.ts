@@ -336,7 +336,7 @@ export function extraAds(doc: Document): string | null {
   const more = seen.find((x) => x.ads.length > fewest);
   if (!more) return null;
   const extra = more.ads.find((a) => /사본$/.test(a)) ?? more.ads.at(-1)!;
-  return `'${more.name}'에 광고가 하나 더 있어요('${extra}') → 왼쪽 목록에서 그 광고를 지우고 다시 확인해 주세요 (두 세트의 광고가 같아야 비교돼요)`;
+  return `'${more.name}'에 광고가 하나 더 있어요('${extra}') → 왼쪽 목록의 그 광고 줄 오른쪽 '작업 메뉴'에서 삭제하고 '다 했어요'를 눌러 주세요 (두 세트의 광고가 같아야 비교돼요)`;
 }
 
 export async function moneyProblems(doc: Document, value: string, pace: Pace = real): Promise<string[]> {
