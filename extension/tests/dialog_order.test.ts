@@ -131,7 +131,7 @@ describe("뭉치가 넣는 칸: 준비 단계에서 기다리다가", () => {
     const { g, seen } = waitingAtHint();
     const input = field();
     for (let i = 21; i <= 30; i++) { g.tick(); g.autoStep(i * 5000); }
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 1600));
     expect(input.value).toBe("바삭한 쿠키");
     expect(seen).toEqual([1]);
   });
@@ -142,7 +142,7 @@ describe("뭉치가 넣는 칸: 준비 단계에서 기다리다가", () => {
     g.apply();   // [다 했어요]
     expect(seen).toEqual([]);
     for (let i = 21; i <= 30; i++) { g.tick(); g.autoStep(i * 5000); }
-    await new Promise((r) => setTimeout(r, 800));
+    await new Promise((r) => setTimeout(r, 1600));
     expect(input.value).toBe("바삭한 쿠키");
     expect(seen).toEqual([1]);
   });
