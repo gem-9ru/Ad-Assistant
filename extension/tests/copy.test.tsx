@@ -91,7 +91,7 @@ describe("CopyStep", () => {
     render(<CopyStep state={withMods()} dispatch={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /개별포장/ }));
     fireEvent.click(screen.getByRole("button", { name: "문구 써 주세요" }));
-    await waitFor(() => expect(screen.getAllByText("이 문구에 쓴 말: 개별포장 · 선물로 찾는 손님")).toHaveLength(3));
+    await waitFor(() => expect(screen.getAllByText("이 문구에 쓴 말: 개별포장")).toHaveLength(3));   // 손님 무리 이름은 위 카드에 있어 뺌
   });
 
   it("change customer goes back to find", () => {

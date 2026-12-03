@@ -264,7 +264,7 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     first.apply(); await settle(); await settle();
     expect(first.view().index).toBe(1);   // 111 통과
     first.kill();
-    const again = new Guide(document, steps, 1, () => {}, 0);   // '어시스턴트 다시 부르기'
+    const again = new Guide(document, steps, 1, () => {}, 0);   // '뭉치 다시 부르기'
     again.remember("k");
     again.apply(); await settle(); await settle();
     expect(again.view().index).toBe(1);   // 같은 111 → 멈춤
