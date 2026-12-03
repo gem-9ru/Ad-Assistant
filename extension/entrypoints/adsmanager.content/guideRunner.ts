@@ -5,6 +5,9 @@ import { groupOf, shownDates, type GuideEntry, type Level, type MoneyKind } from
 import { josa } from "../../lib/josa";
 import { currentLevel, goToLevel, hasValue, LEVEL_NAME, levelAmbiguous, openDialog, selectedIds, isChecked, isChoice, isKorean, isPublishLike, isTextField, locateWith, mainScroller, typeInto } from "./locate";
 
+/** 메타 단추가 꺼져 있는지 (disabled 또는 aria-disabled) */
+const isOff = (el: HTMLElement) => (el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true";
+
 export const MAX_TRIES = 3;
 const MONEY = new Set<string>(["campaignBudget", "lifetimeBudget", "moneyCheck"]);
 /** 돈 칸을 대신 못 했을 때 말풍선 (moneyCheck는 무엇이 다른지 하나씩) */
@@ -156,6 +159,8 @@ export class Guide {
     if (this.money && this.waiting === "owner") return { ...v, auto: this.auto, waiting: this.waiting, text: this.money, failed: this.money };
     if (this.pasteAsk && this.waiting === "owner") return { ...v, auto: this.auto, waiting: this.waiting,
       ...say("문구를 칸에 넣지 못했어요. 복사해 두었으니 칸을 누르고 붙여 넣어(⌘V) 주세요.") };
+    if (this.behindDialog && this.finishBtn && isOff(this.finishBtn)) return { ...v, auto: this.auto, waiting: this.waiting,
+      ...say("창의 '다음'이 아직 꺼져 있어요 → 창 안에서 사진을 먼저 골라 주세요. 그다음 '다음'으로 끝까지 넘기고 '완료'로 창을 닫아 주세요.") };
     if (this.behindDialog) return { ...v, auto: this.auto, waiting: this.waiting,
       ...say(this.finishBtn && this.auto && this.waiting !== "owner"
         ? "창 안 칸은 다 넣었어요. 창 오른쪽 아래 '다음'으로 끝까지 넘기고 '완료'로 창을 닫을게요."
@@ -241,7 +246,7 @@ export class Guide {
     if (dialog && this.behindDialog) {
       // 창 밖 칸(웹사이트 URL): 창 안 칸은 이미 마쳤다 → 뭉치가 '다음'으로 끝까지 넘기고 '완료'로 창을 닫는다
       const btn = this.finishBtn;
-      if (btn && !isPublishLike(btn) && this.finishPresses < FINISH_PRESSES) {
+      if (btn && !isOff(btn) && !isPublishLike(btn) && this.finishPresses < FINISH_PRESSES) {   // 꺼진 '다음'(사진을 안 고름)은 누르지 않고 사장님께
         if (!this.atTarget(btn, now)) { this.nextAt = now + ARRIVE_POLL; return; }
         this.finishPresses += 1;
         btn.click();

@@ -582,6 +582,18 @@ describe("열린 창(크리에이티브 설정 등)이 있을 때", () => {
     expect(g.view().index).toBe(0);
   });
 
+  it("창의 '다음'이 꺼져 있으면(사진을 안 고름) 누르지 않고 사진을 먼저 고르라고 한다 (2026-12-03 실제 화면)", () => {
+    document.body.innerHTML = `<div role="dialog" id="dlg"><div role="button" id="d-next" aria-disabled="true">다음</div></div>`;
+    let nexts = 0;
+    document.getElementById("d-next")!.addEventListener("click", () => nexts++);
+    const g = new Guide(document, [step("meta.ad.website_url", [{ aria: "웹사이트 URL" }], { auto: "type", level: "ad", outsideDialog: true }, "https://x")], 0, () => {}, 0);
+    g.setAuto(true);
+    for (let i = 1; i <= 10; i++) { g.autoStep(i * 5000); g.tick(); }
+    expect(nexts).toBe(0);
+    expect(g.view().waiting).toBe("owner");
+    expect(g.view().text).toMatch(/사진을 먼저 골라/);
+  });
+
   it("a field inside the dialog is found normally", () => {
     document.body.innerHTML = `<div role="dialog"><span id="h">제목</span><input id="head" aria-labelledby="h"></div>`;
     const g = new Guide(document, [step("meta.creative.copy.headline", [{ labelledBy: "제목" }], { auto: "type" }, "수제 쿠키")], 0, () => {}, 0);
@@ -714,5 +726,15 @@ describe("말풍선이 펼쳐진 목록을 덮지 않게 (실제 화면 2026-11-
     expect(avoidBox({ left: 920, top: 180, right: 1090, bottom: 206 })).toEqual({ left: 900, top: 180, right: 1090, bottom: 640, width: 190, height: 460 });
     m.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} }) as DOMRect;   // 닫힌 목록은 무시
     expect(avoidBox({ left: 920, top: 180, right: 1090, bottom: 206 }).bottom).toBe(206);
+  });
+
+  it("사진 고르는 창 안의 칸이면 그 창의 사진 묶음까지 피한다 (2026-12-03 계정 사진을 덮었음)", async () => {
+    const { avoidBox } = await import("../entrypoints/adsmanager.content/Character");
+    document.body.innerHTML = `<div role="dialog" id="d">${"<img>".repeat(5)}</div>`;
+    const R = (l: number, t: number, r: number, b: number) => () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, x: l, y: t, toJSON() {} }) as DOMRect;
+    document.getElementById("d")!.getBoundingClientRect = R(290, 20, 1135, 840);
+    document.querySelectorAll("img").forEach((img, i) => { img.getBoundingClientRect = R(300 + i * 70, 150, 355 + i * 70, 440); });
+    expect(avoidBox({ left: 400, top: 88, right: 456, bottom: 112 }).bottom).toBe(440);   // '업로드' 단추 + 사진 묶음
+    expect(avoidBox({ left: 1200, top: 88, right: 1250, bottom: 112 }).bottom).toBe(112);   // 창 밖 칸은 그대로
   });
 });

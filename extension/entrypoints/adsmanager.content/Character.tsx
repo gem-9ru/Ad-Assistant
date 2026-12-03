@@ -46,10 +46,18 @@ function num(el: Element | null, name: string, fallback: number): number {
  *  말풍선이 펼쳐진 목록을 덮어 누를 곳을 가리지 않게 (2026-11-27 사용자, 실제 화면: 목록은 단추 바로 아래로 펼쳐짐) */
 export function avoidBox(r: { left: number; top: number; right: number; bottom: number }, doc: Document = document) {
   let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  const add = (p: DOMRect) => { box = { left: Math.min(box.left, p.left), top: Math.min(box.top, p.top), right: Math.max(box.right, p.right), bottom: Math.max(box.bottom, p.bottom) }; };
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>("[role=menu], [role=listbox]"))) {
     const p = el.getBoundingClientRect();
-    if (p.width <= 0 || p.height <= 0) continue;
-    box = { left: Math.min(box.left, p.left), top: Math.min(box.top, p.top), right: Math.max(box.right, p.right), bottom: Math.max(box.bottom, p.bottom) };
+    if (p.width > 0 && p.height > 0) add(p);
+  }
+  // 칸이 사진 고르는 창 안이면 그 창의 사진 묶음도 피한다 (2026-12-03 실제 화면: 말풍선이 계정 사진을 덮었음)
+  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  for (const dlg of Array.from(doc.querySelectorAll<HTMLElement>("[role=dialog]"))) {
+    const d = dlg.getBoundingClientRect();
+    if (cx < d.left || cx > d.right || cy < d.top || cy > d.bottom) continue;
+    const pics = Array.from(dlg.querySelectorAll("img")).map((i) => i.getBoundingClientRect()).filter((p) => p.width >= 40 && p.height >= 40);
+    if (pics.length >= 4) pics.forEach(add);
   }
   return { ...box, width: box.right - box.left, height: box.bottom - box.top };
 }
