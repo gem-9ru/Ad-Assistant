@@ -187,16 +187,20 @@ describe("[다음 칸] = 페이지에서 대신 고르기·넣기·누르기 (�
     expect(seen).toEqual([1]);
   });
 
-  it("a text field gets the value typed in (React가 알아채게 input·change 이벤트) and moves on", () => {
+  it("a text field gets the value typed in (React가 알아채게 input·change 이벤트) and moves on", async () => {
     document.body.innerHTML = `<input id="u" aria-label="웹사이트 URL">`;
     const u = document.getElementById("u") as HTMLInputElement;
     const events: string[] = [];
     u.addEventListener("input", () => events.push("input"));
+    u.addEventListener("blur", () => events.push("blur"));
     const seen: number[] = [];
     const g = new Guide(document, [step("meta.ad.website_url", [{ aria: "웹사이트 URL" }], {}, "https://shop.example"), step("next", [{ aria: "없음" }])], 0, (i) => seen.push(i), 0);
     g.apply();
     expect(u.value).toBe("https://shop.example");
     expect(events).toContain("input");
+    expect(seen).toEqual([]);   // 우리가 보낸 change로 바로 넘어가지 않는다 (메타는 칸을 떠날 때 값을 받음, 게시 때 링크 비어 있음 오류)
+    await new Promise((r) => setTimeout(r, 1600));
+    expect(events).toContain("blur");
     expect(seen).toEqual([1]);
   });
 
@@ -243,7 +247,7 @@ describe("자동 진행 (창 넘기기 · 칸 채우기 · 스크롤하며 찾�
     expect(locate(document, [{ role: "button", textPattern: "^연령\\d" }])?.id).toBe("age");
   });
 
-  it("walks a whole screen by itself: clicks the hint, picks the choice, types the text", () => {
+  it("walks a whole screen by itself: clicks the hint, picks the choice, types the text", async () => {
     document.body.innerHTML = `<div role="button" id="mk">만들기</div>`;
     document.getElementById("mk")!.addEventListener("click", () => {
       document.body.insertAdjacentHTML("beforeend", `<span id="t">트래픽</span><input type="radio" id="r" aria-labelledby="t"><input id="u" aria-label="웹사이트 URL">`);
@@ -257,6 +261,7 @@ describe("자동 진행 (창 넘기기 · 칸 채우기 · 스크롤하며 찾�
     g.setAuto(true);
     let now = 0;
     for (let i = 0; i < 12; i++) { now += 3000; g.tick(); g.autoStep(now); }
+    await new Promise((r) => setTimeout(r, 1600));
     expect((document.getElementById("r") as HTMLInputElement).checked).toBe(true);
     expect((document.getElementById("u") as HTMLInputElement).value).toBe("https://shop.example");
     expect(seen).toEqual([1, 2]);
@@ -609,7 +614,7 @@ describe("글 편집기(문구)에 넣기", () => {
     const seen: number[] = [];
     const g = new Guide(document, [step("meta.creative.copy.text", [{ aria: "간단하게 광고를 소개하세요" }], { auto: "type" }, "바삭한 수제 쿠키"), step("n", [{ aria: "없음" }])], 0, (i) => seen.push(i), 0);
     g.apply();
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1600));
     expect(document.getElementById("ed")!.textContent).toBe("바삭한 수제 쿠키");
     expect(seen).toEqual([1]);
   });
@@ -623,7 +628,7 @@ describe("글 편집기(문구)에 넣기", () => {
     const seen: number[] = [];
     const g = new Guide(document, [step("meta.creative.copy.text", [{ aria: "간단하게 광고를 소개하세요" }], { auto: "type" }, "바삭한 수제 쿠키"), step("n", [{ aria: "없음" }])], 0, (i) => seen.push(i), 0);
     g.apply();
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1600));
     expect(seen).toEqual([]);
     expect(copied).toBe("바삭한 수제 쿠키");
     expect(g.view()).toMatchObject({ waiting: "owner" });

@@ -566,15 +566,29 @@ export class Guide {
     if (isTextField(el) && item.value) {
       // 넣은 뒤 정말 들어갔는지 확인하고 넘어간다. 안 들어갔으면 복사해 두고 붙여넣기를 부탁한다.
       const value = item.value;
+      // 우리가 보내는 change로 바로 넘어가지 않는다: 메타 '웹사이트 URL'은 칸을 떠날 때(blur) 값을 받아서,
+      // 바로 넘어가면 화면엔 주소가 보여도 게시 때 '링크 필드는 필수 항목' 오류가 났다 (2026-12-04 실제 화면)
+      this.detach?.();
+      this.detach = null;
+      el.focus();
       typeInto(el, value);
       this.busy = true;
-      setTimeout(() => {
+      const fail = () => {
         this.busy = false;
-        if (this.index !== at) return;
-        if (hasValue(el, value)) return next();
         this.pasteAsk = true;
         this.waiting = "owner";
         void navigator.clipboard?.writeText(value).catch(() => {});
+      };
+      setTimeout(() => {
+        if (this.index !== at) { this.busy = false; return; }
+        if (!hasValue(el, value)) return fail();
+        el.blur();   // 사람처럼 칸을 떠나 값을 확정시키고, 그 뒤에도 남아 있는지 한 번 더 본다
+        setTimeout(() => {
+          if (this.index !== at) { this.busy = false; return; }
+          if (!hasValue(el, value)) return fail();
+          this.busy = false;
+          next();
+        }, 700);
       }, 700);
       return;
     }
