@@ -2,7 +2,7 @@
 // 캠페인 예산 → 광고 세트 예산, 총예산 종류·금액 넣고 다시 읽기, 게시 앞 돈 확인. 맞을 때만 다음 칸 ([다 했어요]로도 못 건너뜀).
 // 화면 구조는 2026-11-26 실제 광고 관리자(광고 세트 편집)에서 읽은 것을 그대로 본떴다.
 import { beforeEach, describe, expect, it } from "vitest";
-import { moneyProblems, readBudget, setEndDate, setLifetimeBudget, useAdsetBudget } from "../entrypoints/adsmanager.content/actions";
+import { extraAds, moneyProblems, readBudget, setEndDate, setLifetimeBudget, useAdsetBudget } from "../entrypoints/adsmanager.content/actions";
 import { Guide } from "../entrypoints/adsmanager.content/guideRunner";
 import type { GuideStepItem } from "../lib/guide";
 
@@ -295,5 +295,23 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=222");   // 사장님이 그 줄을 누름
     g.tick(); await settle(); await settle();
     expect(g.view().index).toBe(2);   // [다 했어요]를 또 누르지 않아도 그 세트를 읽어 통과
+  });
+});
+
+describe("두 세트 광고 수 (2026-12-04 실제 화면: 세트 B에만 '- 사본' 광고)", () => {
+  const tree = (bAds: string[]) => {
+    const row = (kind: string, name: string) => `<div role="rowheader" aria-label="${kind}">${name}<span role="button">복제\u200b</span></div>`;
+    document.body.innerHTML = [row("캠페인", "수제쿠키_트래픽_2612"), row("광고 세트", "수제쿠키_B_총예산_1205"), ...bAds.map((a) => row("광고", a)),
+      row("광고 세트", "수제쿠키_A_그대로_1205"), row("광고", "새 트래픽 광고")].join("");
+  };
+  it("세트 B에 광고가 하나 더 있으면 그 광고 이름을 말한다", () => {
+    tree(["새 트래픽 광고", "새 트래픽 광고 - 사본"]);
+    expect(extraAds(document)).toContain("'수제쿠키_B_총예산_1205'에 광고가 하나 더 있어요('새 트래픽 광고 - 사본')");
+  });
+  it("광고 수가 같거나, 한 세트의 광고 줄이 안 보이면 말하지 않는다", () => {
+    tree(["새 트래픽 광고"]);
+    expect(extraAds(document)).toBeNull();
+    tree([]);
+    expect(extraAds(document)).toBeNull();
   });
 });
