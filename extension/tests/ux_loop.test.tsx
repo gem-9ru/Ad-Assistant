@@ -40,6 +40,21 @@ describe("2. 기다리기: 돈이 얼마까지만 나가는지", () => {
   });
 });
 
+describe("2-0. [광고 관리자에서 짚어 주기]는 따로 화면을 띄우지 않고 기다리기 화면 안에서 (2026-12-03 사용자)", () => {
+  it("keeps the wait message and turns the same list into the live guide list", () => {
+    vi.stubGlobal("browser", { tabs: { query: async () => [], create: async () => ({ id: 1 }), update: async () => ({}), sendMessage: async () => ({}), onUpdated: { addListener() {}, removeListener() {} }, onActivated: { addListener() {}, removeListener() {} } },
+      runtime: { onMessage: { addListener() {}, removeListener() {} } }, storage: { onChanged: { addListener() {}, removeListener() {} } } });
+    try {
+      render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2099-12-06", settings: budget, guide: { mode: "export", index: 0 } }} dispatch={() => {}} />);
+      expect(screen.getByText(/세트 하나에 총 10,000원까지만 나가요/)).toBeTruthy();   // 기다리기 말은 그대로
+      const box = screen.getByRole("region", { name: "결과 받는 법" });
+      expect(box.querySelector("[aria-current=step]")?.textContent).toMatch(/광고 세트/);   // 같은 자리 목록에 '지금'
+      expect(screen.queryByText("광고 관리자에서 결과를 내보내는 곳을 뭉치가 짚어 드려요.")).toBeNull();   // 따로 뜨던 화면의 말풍선 없음
+      expect(screen.queryByRole("button", { name: /파일을 받았어요/ })).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
 describe("2-1. 광고가 끝난 뒤 기다리기 화면은 할 일 하나", () => {
   it("hides the 'will spend / will stop' box and the export link once the ad has ended", () => {
     render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2020-01-01", settings: budget }} dispatch={() => {}} />);

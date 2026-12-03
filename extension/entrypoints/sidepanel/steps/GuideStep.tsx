@@ -9,6 +9,8 @@ import { BACK_BUTTON, Coach, PrimaryButton, SECONDARY_BUTTON, WarnLine } from ".
 interface Props {
   state: FlowState;
   dispatch: (ev: FlowEvent) => void;
+  /** 기다리기 화면 안에 넣을 때: 소개 말풍선·'파일을 받았어요' 없이 목록과 단추만 (2026-12-03 사용자: 따로 뜨는 화면이 불필요) */
+  embedded?: boolean;
 }
 
 import { META_DAILY_MIN, minBudget, parseWon, withNames } from "../../../lib/settings";
@@ -66,7 +68,7 @@ async function adsTab() {
 }
 
 /** ② 안내 / ③ 바꾸기 / 결과 내보내기: 광고 관리자 탭에 캐릭터를 부른다. 진행은 배경 스크립트가 저장소에 쓰고 패널이 따라간다. */
-export default function GuideStep({ state, dispatch }: Props) {
+export default function GuideStep({ state, dispatch, embedded }: Props) {
   const mode = state.guide?.mode ?? "create";
   // 바꿀 칸: 분석 페이지에서 코드로 받은 것 하나
   const changes = state.plan ? [state.plan.change] : [];
@@ -160,7 +162,7 @@ export default function GuideStep({ state, dispatch }: Props) {
   const total = steps.length;
   return (
     <section className="flex flex-col gap-5">
-      <Coach>{intro}</Coach>
+      {!embedded && <Coach>{intro}</Coach>}
       {total > 0 && (
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between text-caption font-bold">
@@ -225,7 +227,7 @@ export default function GuideStep({ state, dispatch }: Props) {
       {away && <p className="text-small text-soft">지난 칸 이름을 누르면 뭉치가 그 칸으로 가요.</p>}
       {/* 설계서 EX-01 ⑥: 뭉치가 광고 관리자에 나가 있으면 [이전 칸][다음 칸], 아니면 [광고 관리자 열기] 하나만.
           긴 칸 목록 아래로 밀려 안 보이지 않게 패널 아래에 붙여 둔다 */}
-      <div className="sticky bottom-0 z-10 flex flex-col gap-2 bg-cream py-2">
+      <div className={embedded ? "flex flex-col gap-2" : "sticky bottom-0 z-10 flex flex-col gap-2 bg-cream py-2"}>
         {!away ? <>
           {/* 버튼이 꺼진 이유를 버튼 바로 위에 (목록 끝 ▲는 스크롤해야 보임, QA 목록 밖) */}
           {mode === "create" && (state.prepMissing?.length ?? 0) > 0 && (
@@ -233,9 +235,9 @@ export default function GuideStep({ state, dispatch }: Props) {
           )}
           {/* 로그인을 기다리는 동안은 다시 누르지 못하게: 기다림이 두 번 돌면 뭉치를 두 번 부르거나 늦게 오류가 뜬다 (화면 검토 10) */}
           <PrimaryButton onClick={open} busy={busy} disabled={login || (mode === "create" && (state.prepMissing?.length ?? 0) > 0)}>
-            {login ? "로그인을 기다리는 중…" : <>광고 관리자 열기 <span aria-hidden="true" className="opacity-80">↗</span></>}
+            {login ? "로그인을 기다리는 중…" : embedded ? "광고 관리자에서 짚어 주기" : <>광고 관리자 열기 <span aria-hidden="true" className="opacity-80">↗</span></>}
           </PrimaryButton>
-          <p className="text-center text-small text-soft">어시스턴트는 결제·게시를 대신 누르지 않아요</p>
+          {!embedded && <p className="text-center text-small text-soft">어시스턴트는 결제·게시를 대신 누르지 않아요</p>}
         </> : <div className="flex gap-2">
           <button type="button" onClick={() => void move(-1)} disabled={index === 0}
             className="min-h-11 flex-1 rounded-button border border-line bg-paper py-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-disabled-line disabled:bg-disabled-bg disabled:text-disabled-fg disabled:shadow-none">이전 칸</button>
@@ -243,7 +245,7 @@ export default function GuideStep({ state, dispatch }: Props) {
             className="min-h-11 flex-1 rounded-button border border-accent bg-paper py-2 text-body font-semibold text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-disabled-line disabled:bg-disabled-bg disabled:text-disabled-fg disabled:shadow-none">다음 칸</button>
         </div>}
       </div>
-      {mode === "export" && (
+      {mode === "export" && !embedded && (
         // 뭉치 없이 파일을 받았거나 뭉치를 닫았어도 다음 화면(분석 페이지 열기·코드 넣기)으로 갈 수 있게 (화면 검토 22)
         <button type="button" onClick={() => dispatch({ type: "closeExport" })} className={BACK_BUTTON}>← 파일을 받았어요 · 돌아가기</button>
       )}

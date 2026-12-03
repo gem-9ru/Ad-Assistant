@@ -2,6 +2,7 @@ import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { stepsFor } from "../../../lib/guide";
 import { GUIDE } from "../../../lib/guideList";
 import { BACK_BUTTON, Coach, PrimaryButton, QUIET_BUTTON } from "../ui/Coach";
+import GuideStep from "./GuideStep";
 
 /** 종료일 다음 날 → '12월 7일' */
 function nextDay(iso: string): string {
@@ -38,12 +39,14 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
           {end && `${md(end)}이 지나면 저절로 멈춰요.`}
         </p>
       )}
-      {!over && (   // 끝난 뒤에는 [결과 분석하기] 다음 화면에 내보내기 안내가 있다
+      {(!over || state.guide?.mode === "export") && (   // 끝난 뒤에는 [결과 분석하기] 다음 화면에 내보내기 안내가 있다 (안내 중이면 그대로 보여 줌)
         // 단추 대신 받는 법을 바로 (아직 받을 결과가 없어 뭉치를 부를 때가 아니다 · 끝난 뒤 '결과 받기' 화면에 [광고 관리자에서 짚어 주기], 2026-12-02 사용자)
         <section aria-label="결과 받는 법" className="flex flex-col gap-2 rounded-card border border-line bg-paper px-3 py-3">
           <p className="text-label font-semibold">{day ? `${day}부터` : "광고가 끝난 뒤"} 결과 파일을 이렇게 받아요</p>
           {/* 언제 받을지가 먼저: 일찍 받으면 기간 합계가 모자라 비교가 틀린다 (2026-12-02 사용자) */}
           <p className="text-caption text-soft">광고가 기간 끝까지 돈 뒤에 받아야 합계가 맞아요. 일찍 받으면 숫자가 모자라 비교가 틀릴 수 있어요.</p>
+          {/* [광고 관리자에서 짚어 주기]를 누르면 따로 화면을 띄우지 않고, 이 자리의 목록이 뭉치 안내 목록이 된다 (2026-12-03 사용자) */}
+          {state.guide?.mode === "export" ? <GuideStep state={state} dispatch={dispatch} embedded /> : <>
           {/* 뭉치 내보내기 안내 목록과 같은 모양·같은 문장 (안내 목록 guide/meta_traffic.json에서, 2026-12-02 사용자) */}
           <ol className="flex flex-col gap-1">
             {stepsFor("export", GUIDE, [], []).map((s, n) => (
@@ -55,6 +58,7 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
           </ol>
           {/* 목록만으론 사장님이 칸을 직접 찾아야 한다 → 같은 목록으로 뭉치가 광고 관리자에서 짚는다 (2026-12-02 사용자) */}
           <PrimaryButton onClick={() => dispatch({ type: "startExport", go: true })}>광고 관리자에서 짚어 주기</PrimaryButton>
+          </>}
         </section>
       )}
       {running ? (
