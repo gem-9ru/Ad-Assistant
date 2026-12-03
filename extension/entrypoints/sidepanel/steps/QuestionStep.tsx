@@ -256,7 +256,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
               >
                 {o}
                 {before && <span className="block text-caption text-ink">✓ 지난번 답</span>}
-                {o === recommended && !short && <span className="block text-caption text-accent-ink">권장</span>}
+                {o === recommended && !short && field.kind !== "precheck" && <span className="block text-caption text-accent-ink">권장</span>}
                 {short && <span className="block text-caption font-normal text-warn"><span aria-hidden="true">▲ </span><span className="sr-only">주의 </span>{days}일 동안 쓰기엔 적어요</span>}
               </button>
             );

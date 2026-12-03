@@ -61,11 +61,12 @@ describe("돈 설명은 본문 크기", () => {
 });
 
 describe("권장 표시", () => {
-  it("권장은 '권장' 글자로만, 고른 것처럼 굵은 테두리를 쓰지 않음", () => {
+  it("준비물(있다/없다를 묻는 질문)엔 '권장'을 붙이지 않음, 굵은 테두리도 없음", () => {
     render(<QuestionStep state={q()} dispatch={() => {}} fields={FIELDS} defaults={[]} />);
-    const rec = screen.getByRole("button", { name: /^있어요\s*권장/ });
-    expect(rec.className).not.toContain("border-ink");
-    expect(rec.className).not.toContain("font-semibold");
+    const yes = screen.getByRole("button", { name: /^있어요/ });
+    expect(yes.textContent).not.toContain("권장");
+    expect(yes.className).not.toContain("border-ink");
+    expect(yes.className).not.toContain("font-semibold");
   });
 });
 

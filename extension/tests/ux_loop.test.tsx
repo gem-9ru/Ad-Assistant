@@ -141,7 +141,7 @@ describe("9. 묻기 칸 이름이 보인다", () => {
 describe("화면 확인(2026-11-26, 400px)에서 본 것", () => {
   it("the ask box hint is short enough to show whole in a narrow panel", () => {
     render(<PlanStep state={{ ...initialState(), step: "plan", plan }} dispatch={() => {}} />);
-    expect((document.getElementById("ex-ask") as HTMLInputElement).placeholder).toBe("예: CPM이 뭐예요?");
+    expect((document.getElementById("ex-ask") as HTMLInputElement).placeholder).toBe("예: 왜 이 칸을 바꿔요?");
   });
 
   it("the change card does not stick to the top while scrolling (it hid a fifth of the panel)", () => {

@@ -164,7 +164,7 @@ export default function CopyStep({ state, dispatch }: Props) {
         {on
           ? <Preview name={shop} draft={draft} photo={photo} setPhoto={setPhoto} view={view} setView={setView} />
           : <p className="line-clamp-2 text-caption text-soft">{c.primary_text}</p>}
-        {c.basis && c.basis.length > 0 && <p className="text-caption text-soft">이 문구에 쓴 말: {c.basis.join(" · ")}</p>}
+        {(() => { const used = (c.basis ?? []).filter((w) => w !== seg?.label); return used.length > 0 && <p className="text-caption text-soft">이 문구에 쓴 말: {used.join(" · ")}</p>; })()}   {/* 손님 무리 이름은 위 카드에 있어 빼요 */}
         {on && <Editor draft={draft} setDraft={setDraft} banned={banned} product={state.product ?? ""} original={{ headline: c.headline, text: c.primary_text }} />}
         {on && confirmBlock}
       </div>

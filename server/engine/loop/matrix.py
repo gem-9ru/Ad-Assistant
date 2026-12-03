@@ -307,7 +307,7 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
                          "text": why, "short": short, "need_per_set": mb})
 
     dont = ["여러 칸 한 번에 변경 — 무엇 덕분인지 모르게 돼요.",
-            "평균만 보고 노출 위치·연령 끄기 — 메타는 '다음 1건에 드는 돈'을 보고 돈을 나눠요. 끄고 싶으면 다음 5,000원 테스트로 확인해요."]
+            "평균만 보고 노출 위치·연령 끄기 — 메타는 '다음 1건에 드는 돈'을 보고 돈을 나눠요. 끄고 싶으면 다음 테스트로 확인해요."]
     if learning:
         dont.append("자주 고치기 — 큰 수정은 메타가 처음부터 다시 배우게 해요.")
 

@@ -303,7 +303,7 @@ function Result({ research: r, dropped, dispatch }: {
   );
 }
 
-/** 새 ① 흐름: 1) 분야 → 2) 부르는 말 → 3) 손님 무리 → [이 손님들로 할게요]. */
+/** 새 ① 흐름: 1) 분야 → 2) 부르는 말 → 3) 손님 무리 → [이 손님으로 할게요]. */
 function SegmentResult({ research: r, segments, state, dispatch, onPickCategory, onResearch, onTry }: {
   research: Research;
   segments: Segment[];
@@ -455,7 +455,7 @@ function SegmentResult({ research: r, segments, state, dispatch, onPickCategory,
                 광고 관리자에는 <span className="font-semibold">{targetLine(target)}</span>{euro(targetLine(target))} 넣고, 검색어 {kept.length}개는 ② 문구에 써요.
               </p>
             )}
-            <PrimaryButton onClick={confirm} disabled={!ready}>이 손님들로 할게요</PrimaryButton>
+            <PrimaryButton onClick={confirm} disabled={!ready}>이 손님으로 할게요</PrimaryButton>
           </div>
         </>
       )}
@@ -514,7 +514,7 @@ function NoData({ notice, product, keywords = [], dispatch, suggestions = [], on
           )}
           <PrimaryButton onClick={() => dispatch({ type: "confirmTarget", target: { ...ageGroupToRange(age), gender },
             keywords: keywords.length ? keywords : [product] })}>
-            이 손님들로 할게요
+            이 손님으로 할게요
           </PrimaryButton>
         </div>
       )}

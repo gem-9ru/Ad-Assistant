@@ -65,7 +65,7 @@ describe("FindStep", () => {
     fireEvent.click(screen.getByRole("button", { name: "직접 정하고 계속할게요" }));
     fireEvent.click(screen.getByRole("radio", { name: "40대" }));
     fireEvent.click(screen.getByRole("radio", { name: "여성" }));
-    fireEvent.click(screen.getByRole("button", { name: "이 손님들로 할게요" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 손님으로 할게요" }));
     expect(dispatch).toHaveBeenCalledWith({
       type: "confirmTarget",
       target: { ageMin: 40, ageMax: 49, gender: "female" },
@@ -79,7 +79,7 @@ describe("FindStep", () => {
     render(<FindStep state={{ ...initialState(), research: empty, product: "수제 쿠키" }} dispatch={dispatch} />);
     fireEvent.click(screen.getByRole("button", { name: "직접 정하고 계속할게요" }));
     expect((screen.getByRole("radio", { name: "30대" }) as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "이 손님들로 할게요" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 손님으로 할게요" }));
     expect(dispatch).toHaveBeenCalledWith({ type: "confirmTarget", target: { ageMin: 30, ageMax: 39, gender: "all" }, keywords: ["수제 쿠키"] });
   });
 
@@ -262,14 +262,14 @@ describe("FindStep — 분야·손님 무리", () => {
     const group = screen.getByRole("radiogroup", { name: "광고를 보여 줄 손님" });
     expect(within(group).getAllByRole("radio")).toHaveLength(3);
     expect(screen.getByText(/광고를 보여 줄 손님을 하나 골라 주세요\./)).toBeTruthy();
-    expect((screen.getByRole("button", { name: "이 손님들로 할게요" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "이 손님으로 할게요" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(within(group).getAllByRole("radio")[1]!);
     expect(dispatch).toHaveBeenCalledWith({ type: "pickSegment", segment: segs[1] });
     rerender(<FindStep state={{ ...initialState(), research: withSegs, product: "수제 쿠키", segment: segs[1] }} dispatch={dispatch} />);
     expect(screen.getByText(/주로 찾는 말: 답례품쿠키 · 이 무리 전체 한 달 5,400번/)).toBeTruthy();
     expect(screen.getByText(/네이버 쇼핑 클릭 기준/)).toBeTruthy();
     expect(screen.queryByText(/대표 검색어|달별 자료|쇼핑인사이트/)).toBeNull();   // 개발자 말 없음
-    fireEvent.click(screen.getByRole("button", { name: "이 손님들로 할게요" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 손님으로 할게요" }));
     const ev = dispatch.mock.calls.at(-1)![0];
     expect(ev.type).toBe("confirmTarget");
     expect(ev.segment.intent).toBe("선물·답례");
@@ -299,7 +299,7 @@ describe("FindStep — 분야·손님 무리", () => {
   it("segment without audience needs manual age/gender", () => {
     const dispatch = vi.fn();
     render(<FindStep state={{ ...initialState(), research: withSegs, product: "수제 쿠키", segment: segs[2] }} dispatch={dispatch} />);
-    const btn = screen.getByRole("button", { name: "이 손님들로 할게요" }) as HTMLButtonElement;
+    const btn = screen.getByRole("button", { name: "이 손님으로 할게요" }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
     fireEvent.click(screen.getByRole("radio", { name: "30대" }));
     fireEvent.click(screen.getByRole("radio", { name: "여성" }));
@@ -320,7 +320,7 @@ describe("FindStep — 분야·손님 무리", () => {
   it("old saved research without segments still renders", () => {
     const dispatch = vi.fn();
     render(<FindStep state={{ ...initialState(), research, product: "수제 쿠키" }} dispatch={dispatch} />);
-    expect(screen.queryByRole("button", { name: "이 손님들로 할게요" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "이 손님으로 할게요" })).toBeNull();
     expect(screen.queryByRole("radiogroup", { name: "광고를 보여 줄 손님" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "이 사람들로 할게요" }));
     expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "confirmTarget", keywords: ["수제쿠키", "르뱅쿠키"] }));
@@ -432,7 +432,7 @@ describe("타깃 확인·고치기", () => {
     fireEvent.change(screen.getByLabelText("나이 까지"), { target: { value: "30" } });
     fireEvent.click(screen.getByRole("radio", { name: /남녀 모두/ }));
     expect(screen.getByText(/광고 관리자에는/).textContent).toContain("30–39세 · 남녀 모두로 넣고");
-    fireEvent.click(screen.getByRole("button", { name: "이 손님들로 할게요" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 손님으로 할게요" }));
     expect(dispatch.mock.calls.at(-1)![0].target).toEqual({ ageMin: 30, ageMax: 39, gender: "all" });
     fireEvent.click(screen.getByRole("button", { name: "추천대로 되돌리기" }));
     expect(screen.getByText(/광고 관리자에는/).textContent).toContain("30–49세 · 여성만으로 넣고, 검색어 5개는 ② 문구에 써요");
@@ -608,7 +608,7 @@ describe("돌아와도 고친 타깃 · 그림 제목 · 거의 안 찾는 이�
     expect(screen.getByText(/광고 관리자에는/).textContent).toContain("30–39세 · 남녀 모두");
     expect(screen.getByText("직접 고침")).toBeTruthy();
     expect(screen.getByText("쇼핑에서 많이 클릭한 사람 (추천)")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "이 손님들로 할게요" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 손님으로 할게요" }));
     expect(dispatch.mock.calls.at(-1)![0].target).toEqual({ ageMin: 30, ageMax: 39, gender: "all" });
   });
 

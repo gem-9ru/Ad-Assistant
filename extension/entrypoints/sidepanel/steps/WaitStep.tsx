@@ -34,7 +34,7 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
       </Coach>
       {!over && (budget || end) && (   // 끝난 뒤에는 '나가요·멈춰요'(앞으로 일)를 빼고 할 일 하나만
         <p className="rounded-card border border-line bg-paper px-3 py-2 text-body">
-          {budget && `광고 세트 하나에 총 ${budget}까지만 나가요 (세트가 2개면 2배). `}
+          {budget && `광고 세트 하나에 총 ${budget}까지만 나가요${state.plan ? " (두 세트라 합계는 2배)" : ""}. `}   {/* 분석 계획을 받은 뒤의 광고 = 두 세트 비교 */}
           {end && `${md(end)}이 지나면 저절로 멈춰요.`}
         </p>
       )}
