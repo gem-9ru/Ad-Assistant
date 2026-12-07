@@ -168,6 +168,13 @@ flowchart LR
 └── 발표자료/          # 최종 발표 PDF
 ```
 
+| 폴더 | 자세히 |
+|---|---|
+| `extension/` | [extension/README.md](extension/README.md): 폴더 구성, 빌드 · 크롬에 로드, 서버 연결, 권한 |
+| `web/` | [web/README.md](web/README.md): 화면 구성, 빌드 · 개발 서버 |
+| `server/` | [server/README.md](server/README.md): 분석 루프 단계, API 목록, 환경변수 |
+| `design-system/` | [design-system/README.md](design-system/README.md): 토큰 구조, 색 표, 대비 검사 |
+
 ## Getting Started
 
 ```bash
