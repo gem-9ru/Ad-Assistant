@@ -131,7 +131,7 @@ export interface Change {
   label: string;
   new: string;
   note: string;
-  /** v4: 광고 관리자 위치 ("광고 › 형식·미디어"), 지금 값, 확실도, 다음 테스트 체크리스트 */
+  /** 광고 관리자 위치 ("광고 › 형식·미디어"), 지금 값, 확실도, 다음 테스트 체크리스트 */
   path?: string;
   now?: string | null;
   certainty?: { level: "채택" | "유력" | "보류"; label: string; why: string };
@@ -150,7 +150,7 @@ export const BASE = apiBase(import.meta.env.WXT_API_BASE as string | undefined);
 /** 서버가 꺼져 있거나 닿지 않음. */
 export class ServerDown extends Error {
   constructor() {
-    super("도우미 서버에 연결할 수 없어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.");   // 사장님은 서버를 켤 수 없다 (QA F-02)
+    super("도우미 서버에 연결할 수 없어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.");   // 사장님은 서버를 켤 수 없다
   }
 }
 
@@ -226,7 +226,7 @@ export function plan(code: string): Promise<import("./flow").Plan> {
 
 export interface AssistantAlert { level: "block" | "warn" | "info"; text: string; todo: string; /** 접힌 줄에 쓰는 짧은 말 ('11/17은 비교에서 뺐어요') */ later?: string }
 
-/** 광고 어시스턴트: 질문이 없으면 첫 말 + 추천 질문(분석 페이지 단계면 그 단계 알림도), 있으면 분석 결과로 설명 (EX-03). */
+/** 광고 어시스턴트: 질문이 없으면 첫 말 + 추천 질문(분석 페이지 단계면 그 단계 알림도), 있으면 분석 결과로 설명. */
 export function askAssistant(code: string, step: string, question?: string, budget?: number): Promise<{ message: string; suggestions?: string[]; alerts?: AssistantAlert[] }> {
   return call("/assistant", json({ code, step, question, budget }));
 }

@@ -1,4 +1,4 @@
-"""0 검증: 파일이 멀쩡한지, 광고가 안 나간 날이 있는지 (희수 5장 ①②, Kohavi 외 2020)."""
+"""0 검증: 파일이 멀쩡한지, 광고가 안 나간 날이 있는지 (Kohavi 외 2020)."""
 from server.engine.loop import check
 from server.engine.meta_export import read_export
 

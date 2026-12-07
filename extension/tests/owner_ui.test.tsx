@@ -1,5 +1,5 @@
-// 2026-11-26 사용자 "다 작업해줘": 사장님이 직접 할 칸을 눈에 띄게, 첫 말풍선에 [자동 진행] 안내, 말풍선 UI/UX, 패널 [처음부터]
-// 출처: 그날 실제 시연에서 사진 고르기를 놓침 · ui-ux-pro-max(누르는 곳 44px, 대비, 화면 읽기) · UX_설계원칙.md 7장
+// 사장님이 직접 할 칸을 눈에 띄게, 첫 말풍선에 [자동 진행] 안내, 말풍선 UI/UX, 패널 [처음부터]
+// 기준: ui-ux-pro-max (누르는 곳 44px, 대비, 화면 읽기)
 import { fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

@@ -52,8 +52,8 @@ export interface GuideView {
   failed?: string;
 }
 
-// 사장님이 눈으로 따라올 수 있게 천천히 (2026-11-25 요청): 뭉치가 걸어가 가리키고, 말풍선을 읽을 시간을 둔다
-const PACE = 1 / 1.5;     // 기다리는 시간 배율 (2026-11-25 사장님 요청으로 1.5배 빠르게)
+// 사장님이 눈으로 따라올 수 있게 천천히: 뭉치가 걸어가 가리키고, 말풍선을 읽을 시간을 둔다
+const PACE = 1 / 1.5;     // 기다리는 시간 배율 (1.5배 빠르게)
 const ACT_GAP = Math.round(3800 * PACE);    // 한 번 대신 한 뒤 다음 동작까지
 const HINT_GAP = Math.round(4500 * PACE);   // 창을 넘긴 뒤
 const SCAN_GAP = Math.round(1500 * PACE);   // 스크롤 한 번 뒤
@@ -96,8 +96,8 @@ export class Guide {
   /** 찾는 칸이 열린 창 뒤에 가려져 있음 (창을 먼저 마쳐야 함) */
   private behindDialog = false;
   /** 돈 확인을 통과한 광고 세트 id → 통과한 돈 확인 칸 번호 (다음 테스트의 두 세트가 같은 세트를 두 번 읽지 않게).
-   *  같은 칸으로 [이전 칸] 뒤 돌아와 다시 확인하는 것은 막지 않는다 (화면 검토 14) */
-  private checkedSets = new Map<number, string>();   // 돈 확인 칸 번호 → 그 칸에서 통과한 세트 (재검토 A4: 칸마다 마지막 세트만)
+   *  같은 칸으로 [이전 칸] 뒤 돌아와 다시 확인하는 것은 막지 않는다 */
+  private checkedSets = new Map<number, string>();   // 돈 확인 칸 번호 → 그 칸에서 통과한 세트 (칸마다 마지막 세트만)
   /** 이 칸 돈 확인이 '칸을 못 찾음'만으로 멈췄음 → 다음 [다 했어요]는 사장님 확인으로 보고 넘긴다 */
   private unseenAt = -1;
   /** kill() 뒤: 어떤 동작도 하지 않는다 */
@@ -130,7 +130,7 @@ export class Guide {
   private stageMiss = 0;
   private stageShown = -1;
   private stageBack = false;
-  /** 하위 단계 중간에 [다 했어요]를 누름 (화면 검토 15): 한 번은 남은 단계를 알려 주고, 같은 단계에서 또 누르면 넘어간다 */
+  /** 하위 단계 중간에 [다 했어요]를 누름: 한 번은 남은 단계를 알려 주고, 같은 단계에서 또 누르면 넘어간다 */
   private earlyPress = "";
   /** 칸이 다른 화면에 있는데 뭉치가 갈 수 없어(목록 화면·세트가 여럿) 사장님이 그 화면을 열기를 기다리는 중 */
   private placeWait = false;
@@ -140,7 +140,7 @@ export class Guide {
   private leaveFrom: string | null = null;
   /** 확인한 세트를 남겨 둘 곳 (이 탭의 sessionStorage 열쇠). 뭉치를 다시 불러도·탭을 새로고침해도 같은 세트를 두 번 통과시키지 않게 */
   private memoKey: string | null = null;
-  /** [이전 칸]으로 돌아온 칸: 끝 신호(doneWhen)가 이미 보여도 바로 지나가지 않는다 (사진을 바꾸러 돌아옴, 화면 검토 16) */
+  /** [이전 칸]으로 돌아온 칸: 끝 신호(doneWhen)가 이미 보여도 바로 지나가지 않는다 (사진을 바꾸러 돌아옴) */
   private cameBack = false;
 
   constructor(
@@ -180,7 +180,7 @@ export class Guide {
     if (this.earlyPress === `${this.index}:${this.stage}` && item?.entry.stages) return { ...v, auto: this.auto, waiting: this.waiting,
       ...say(`아직 이 칸의 단계가 남았어요 (${this.stage + 1}/${item.entry.stages.length}). ${v.text} 정말 다 했으면 '다 했어요'를 한 번 더 눌러 주세요.`) };
     if (this.waiting === "publish" && !item?.entry.publish) return { ...v, auto: this.auto, waiting: this.waiting, ...say("여기까지 왔어요. 게시는 내용을 확인하고 사장님이 직접 눌러 주세요.") };
-    // 뭉치가 할 칸인데 멈춤(칸을 못 찾음 등) + 따로 할 말이 없음: '직접'만 뜨고 무엇을 할지 없던 것 (2026-12-04 사용자) → 그 칸의 안내 문장
+    // 뭉치가 할 칸인데 멈춤(칸을 못 찾음 등) + 따로 할 말이 없음: '직접'만 뜨면 무엇을 할지 모른다 → 그 칸의 안내 문장
     if (this.waiting === "owner" && item && item.entry.auto !== "owner" && !item.entry.publish && this.languageOk)
       return { ...v, auto: this.auto, waiting: this.waiting,
         ...say(`${item.entry.fallback.text.replace("{value}", shownDates(item.value ?? ""))} 맞췄으면 '다 했어요'를 눌러 주세요.`) };
@@ -206,7 +206,7 @@ export class Guide {
     if (on) { this.waiting = this.waiting === "owner" ? "owner" : undefined; this.nextAt = 0; }
   }
 
-  /** 같은 안내 묶음에서 이미 확인한 세트를 불러오고, 앞으로 확인하는 세트도 여기에 남긴다 (2026-12-02: 다시 부르면 기억이 사라져 같은 세트가 '그대로' 세트로 통과될 수 있었음) */
+  /** 같은 안내 묶음에서 이미 확인한 세트를 불러오고, 앞으로 확인하는 세트도 여기에 남긴다 (다시 불러도 같은 세트가 '그대로' 세트로 통과되지 않게) */
   remember(key: string): void {
     this.memoKey = key;
     try {
@@ -518,7 +518,7 @@ export class Guide {
       const st = item.entry.stages[this.stage];
       if (ownerDone || !el || !st || st.by === "owner") {   // 사장님 차례(사진)에서 누르면 = 다 했어요
         const key = `${this.index}:${this.stage}`;
-        // 사진을 바꾸러 돌아왔거나(cameBack) 창이 닫혀 앞 단계로 돌아간(stageBack) 경우는 이미 한 번 마친 칸 → 한 번에 넘긴다 (재검토 A6)
+        // 사진을 바꾸러 돌아왔거나(cameBack) 창이 닫혀 앞 단계로 돌아간(stageBack) 경우는 이미 한 번 마친 칸 → 한 번에 넘긴다
         if (el && st && this.stage < item.entry.stages.length - 1 && this.earlyPress !== key && !this.cameBack && !this.stageBack) {
           this.earlyPress = key;   // 마지막 단계 전: 넘기지 않고 남은 단계를 다시 찾는다 (사진을 고르지 않은 채 다음 칸으로 가지 않게)
           this.recheck();
@@ -646,7 +646,7 @@ export class Guide {
       const onlyUnseen = problems.length > 0 && problems.every((p) => p.endsWith(UNSEEN));
       if (!problems.length || (onlyUnseen && pressedAgain)) { if (set) { this.checkedSets.set(at, set); this.saveChecked(); } this.money = null; this.moneyAt = null; return this.advance(); }
       this.unseenAt = onlyUnseen ? at : -1;
-      // 할 일을 번호로, 뭉치는 첫 번째 고칠 칸을 가리킨다 (2026-12-04 사용자: 멈췄을 때 무엇을 조작할지 모름)
+      // 할 일을 번호로, 뭉치는 첫 번째 고칠 칸을 가리킨다 (멈췄을 때 무엇을 고칠지 알게)
       this.money = (problems.length > 1 ? problems.map((p, i) => `${i + 1}. ${p}`) : problems).join(" ")
         + (kind === "moneyCheck" && !other ? " 고친 뒤 '다 했어요'를 누르면 다시 확인해요." : "");
       this.moneyAt = problems.map((p) => moneySpot(this.doc, p)).find(Boolean) ?? null;
@@ -716,19 +716,19 @@ export class Guide {
     if (this.timer) clearTimeout(this.timer);
   }
 
-  /** 뭉치를 다시 부를 때 예전 뭉치를 끝낸다: 하던 일(총예산 넣기·둘러보기)이 나중에 끝나도 칸을 넘기거나 진행을 저장하지 않게 (감사 6) */
+  /** 뭉치를 다시 부를 때 예전 뭉치를 끝낸다: 하던 일(총예산 넣기·둘러보기)이 나중에 끝나도 칸을 넘기거나 진행을 저장하지 않게 */
   kill(): void {
     this.dead = true;
     this.auto = false;
     this.stop();
   }
 
-  /** 패널 목록에서 지난 칸을 눌렀을 때 그 칸으로 (설계서 EX-01 ②). 앞 칸으로만: 돈 확인을 건너뛰어 게시 칸에 가지 않게 */
+  /** 패널 목록에서 지난 칸을 눌렀을 때 그 칸으로. 앞 칸으로만: 돈 확인을 건너뛰어 게시 칸에 가지 않게 */
   goTo(index: number): void {
     if (this.dead || index < 0 || index >= this.index) return;
     this.moveTo(index);
     // 사장님이 일부러 그 칸으로 돌아갔다: 끝 신호(doneWhen)가 보여도 바로 지나가지 않는다
-    // (2026-12-04 사용자: '1번 칸부터 다시 안내'를 눌러도 캠페인이 이미 있어 1번 칸을 바로 넘어감)
+    // ('1번 칸부터 다시 안내'에서 캠페인이 이미 있어도 1번 칸을 바로 넘기지 않게)
     this.cameBack = true;
     if (!this.ensureLevel()) this.seek();
   }
@@ -737,7 +737,7 @@ export class Guide {
   back(): void {
     if (this.index === 0) return;
     this.moveTo(this.index - 1);
-    this.cameBack = Boolean(this.steps[this.index]?.entry.stages);   // 사진처럼 하위 단계가 있는 칸만 (목표 칸 준비 버튼을 다시 누르지 않게, 재검토 A5)
+    this.cameBack = Boolean(this.steps[this.index]?.entry.stages);   // 사진처럼 하위 단계가 있는 칸만 (목표 칸 준비 버튼을 다시 누르지 않게)
     if (!this.ensureLevel()) this.seek();
   }
 

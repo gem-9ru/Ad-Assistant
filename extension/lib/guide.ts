@@ -27,7 +27,7 @@ export type FindStrategy = (
 };
 
 /** 자동 진행에서 이 칸을 어떻게 할지: 고르기·넣기는 대신 하고, 날짜·지역·사진처럼 복잡한 칸은 사장님을 기다리고, 게시 앞에선 멈춘다. */
-/** 돈이 걸린 칸 (2026-11-26 사장님: "돈이 설정한 대로 잘 나가는지, 추가 지출은 없는지가 제일 중요"):
+/** 돈이 걸린 칸 (설정한 금액만 나가고 추가 지출이 없어야 한다):
  *  campaignBudget = 캠페인 '예산 전략'을 광고 세트 예산으로, lifetimeBudget = 광고 세트 총예산 금액,
  *  moneyCheck = 게시 앞 돈 확인. 셋 다 화면에서 다시 읽어 맞을 때만 다음 칸 ([다 했어요]로도 건너뛰지 못함) */
 export type MoneyKind = "campaignBudget" | "lifetimeBudget" | "moneyCheck";
@@ -50,7 +50,7 @@ export interface GuideStage {
   where?: "page" | "dialog";
 }
 
-/** 광고 관리자 위 말풍선 내용 (12/1 팀 수정안 "문단 대신 칸 이름 → 넣을 값"). {value}는 세팅값, {value.1}·{value.2}는 ' · '로 나눈 앞·뒤 */
+/** 광고 관리자 위 말풍선 내용 (문단 대신 칸 이름 → 넣을 값). {value}는 세팅값, {value.1}·{value.2}는 ' · '로 나눈 앞·뒤 */
 export interface GuideCard {
   /** 동사로 끝나는 한 줄. 뭉치가 넣는 칸이면 '…할게요' */
   title: string;
@@ -95,14 +95,14 @@ export interface GuideStepItem {
 /** 패널 ↔ 광고 관리자(캐릭터) ↔ 배경 스크립트가 주고받는 메시지. 이름을 틀리면 타입 검사에서 걸린다. */
 export type GuideMsg =
   | { type: "guide:start"; steps: GuideStepItem[]; startIndex: number;   // 패널 → 캐릭터: 안내 시작
-      /** EX-03 다음 테스트: 첫 칸(바꿀 칸 1개)만 밝게, 나머지 화면은 흐리게 + '나머지는 그대로(유지)' */
+      /** 다음 테스트: 첫 칸(바꿀 칸 1개)만 밝게, 나머지 화면은 흐리게 + '나머지는 그대로(유지)' */
       focus?: boolean;
       /** 이번 안내 표시: 진행 메시지에 그대로 실어 보낸다 (예전 뭉치 진행 거르기) */
       sig?: string;
       /** 패널 둥지에서 지금 막 걸어 나왔다: 광고 관리자 뭉치는 그 걸음(NEST_EXIT_MS)만큼 기다렸다가 들어온다 */
       fromNest?: boolean }
   | { type: "guide:move"; delta: number }                                  // 패널 → 캐릭터: [이전 칸]·[다음 칸]
-  | { type: "guide:goto"; index: number }                                  // 패널 → 캐릭터: 목록에서 지난 칸을 눌러 그 칸으로 (설계서 EX-01 ②)
+  | { type: "guide:goto"; index: number }                                  // 패널 → 캐릭터: 목록에서 지난 칸을 눌러 그 칸으로
   | { type: "guide:progress"; index: number; total: number; sig?: string } // 캐릭터 → 배경: 몇 번째 칸까지 왔나 (sig = 받은 안내 묶음 표시)
   | { type: "guide:closed" };                                              // 캐릭터 → 배경: 집에 돌아감
 
@@ -155,17 +155,17 @@ export function stepsFor(mode: GuideEntry["mode"], entries: GuideEntry[], settin
   return entries.filter((e) => e.mode === "export").map((entry) => ({ entry }));
 }
 
-/** EX-03 [다음 테스트 세팅] (v4.2): ② 세팅 목록 전체(all)는 보여 주되, 캐릭터에게는 바꿀 칸 1개 + 새 금액·날짜 + 게시 직전 확인만(send) 보낸다.
+/** [다음 테스트 세팅]: ② 세팅 목록 전체(all)는 보여 주되, 캐릭터에게는 바꿀 칸 1개 + 새 금액·날짜 + 게시 직전 확인만(send) 보낸다.
  *  바꿀 칸이 만들기 목록에 없으면(예: 노출 위치) 수정 안내의 같은 칸을 게시 앞에 넣는다. 나머지 칸은 지난번 값으로 끝난 칸. */
 /** before: [다음 테스트 세팅]을 누르기 전 세팅 — '그대로' 세트는 분석이 바꾸라고 한 칸만 이 값(지난번 그대로)을 쓴다 */
 export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldId: string, before?: Setting[], product?: string): { all: GuideStepItem[]; send: GuideStepItem[] } {
   const all = stepsFor("create", entries, settings, []);
   let target = all.find((s) => s.entry.id === fieldId);
-  // 새 광고를 만들 때의 하위 단계(사진: '크리에이티브 설정' → '이미지 광고' → 창)는 복제한 광고엔 없다 → 이미 있는 광고를 고치는 안내로 (2026-12-02 실제 화면: 사진 옆 '+')
+  // 새 광고를 만들 때의 하위 단계(사진: '크리에이티브 설정' → '이미지 광고' → 창)는 복제한 광고엔 없다 → 이미 있는 광고를 고치는 안내로 (복제한 광고는 사진 옆 '+'로 바꾼다)
   const editTarget = target?.entry.stages && entries.find((e) => e.mode === "edit" && e.id === fieldId);
   if (target && editTarget) all[all.indexOf(target)] = target = { entry: editTarget, value: target.value };
   if (target?.entry.doneWhen) {
-    // 복제한 광고엔 다음 칸(문구)이 이미 있어 끝 신호가 바로 보인다 → 바꿀 칸이 사진이면 끝 신호 없이 사장님이 마칠 때까지 (화면 검토 16)
+    // 복제한 광고엔 다음 칸(문구)이 이미 있어 끝 신호가 바로 보인다 → 바꿀 칸이 사진이면 끝 신호 없이 사장님이 마칠 때까지
     const { doneWhen: _skip, ...entry } = target.entry;
     all[all.indexOf(target)] = target = { ...target, entry };
   }
@@ -186,14 +186,13 @@ export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldI
   const extra = (id: string, v?: string) => { const entry = entries.find((e) => e.id === id); return entry ? { entry, value: v } : undefined; };
   const duplicate = extra("next.duplicate");
   // '그대로' 세트: 분석이 바꾸라고 한 칸만 지난번 값, 나머지(같은 날짜 등)는 바꾼 세트와 같게 — 두 세트가 그 칸 하나만 달라야 비교가 된다
-  // (2026-12-02 사용자: 바꿀 칸이 총예산인데 두 세트를 같은 금액으로 맞추면 다를 게 없다)
-  // 단, 금액은 늘 두 세트 같게 (2026-12-04 사용자: '그대로' 세트도 비교를 위해 같은 50,000원) — 12/2 '총예산이면 지난 금액' 결정을 바꿈
+  // 단, 금액은 늘 두 세트 같게 (예산이 다르면 노출량이 달라 비교가 안 된다)
   const keepValue = (id: string) => (id === fieldId && id !== "meta.adset.lifetime_budget" ? before?.find((s) => s.fieldId === id)?.value || value(id) : value(id));
   const keep = extra("next.keep_set", `${keepValue("meta.adset.lifetime_budget")} · ${keepValue("meta.adset.start_date")} ~ ${keepValue("meta.adset.end_date")}`);
   const keepMoney: GuideStepItem | undefined = money ? { ...money, value: keepValue("meta.adset.lifetime_budget") } : undefined;   // 같은 돈 확인을 '그대로' 세트에서 한 번 더 (다른 물건이라 아래 중복 거르기에 안 걸림)
-  // '그대로' 세트도 뭉치가 금액·날짜를 넣는다 (2026-12-02 사용자: 다른 세트로 넘어가 안내하는 게 빠져 있었음) — 다른 물건으로 복사
+  // '그대로' 세트도 뭉치가 금액·날짜를 넣는다 — 다른 물건으로 복사
   const keepFresh = fresh.filter((x): x is GuideStepItem => Boolean(x)).map((x) => ({ ...x, value: keepValue(x.entry.id) }));
-  // 복제한 두 세트 이름 (2026-12-02 사용자: '- 사본'끼리 헷갈림). A = 그대로, B = 바꾼 세트 — 분석 페이지가 이름 순으로 A·B를 정한다
+  // 복제한 두 세트 이름 ('- 사본'끼리는 헷갈린다). A = 그대로, B = 바꾼 세트 — 분석 페이지가 이름 순으로 A·B를 정한다
   const nameAt = all.findIndex((s) => s.entry.id === "meta.adset.name");
   const word = product ? nameWord(product) : (value("meta.campaign.name").split("_")[0] || "");
   const what = (settings.find((s) => s.fieldId === fieldId)?.label ?? target?.entry.fallback.text ?? "").replace(/\(.*?\)|\s/g, "");
@@ -204,7 +203,7 @@ export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldI
   if (duplicate) all.unshift(duplicate);
   const at = all.findIndex((s) => s.entry.publish);
   all.splice(at < 0 ? all.length : at, 0, ...[keep, keepName, ...keepFresh, keepMoney].filter((x): x is GuideStepItem => Boolean(x)));
-  // 두 세트가 한 캠페인에 있으니 '예산 공유'(한 세트가 다른 세트 예산을 끌어 씀)를 다시 끈다 (감사 1, 2026-11-26)
+  // 두 세트가 한 캠페인에 있으니 '예산 공유'(한 세트가 다른 세트 예산을 끌어 씀)를 다시 끈다
   const share = all.find((s) => s.entry.auto === "campaignBudget");
   // 화면을 덜 오가게 메타 화면 순서대로: 캠페인(예산 공유) → 광고 세트(금액·날짜, 세트 칸이면 바꿀 칸) → 돈 확인 → 광고(광고 칸이면 바꿀 칸)
   const onLevel = (l: string) => (target?.entry.level === l ? target : undefined);
@@ -218,7 +217,7 @@ export function shownDates(text: string): string {
   return text.replace(/\b\d{4}-(\d{2})-(\d{2})\b/g, (_, m: string, d: string) => `${Number(m)}월 ${Number(d)}일`);
 }
 
-/** 안내 묶음 표시 (칸 id 순서). 같은 안내를 다시 받은 건지(자동 진행 이어 가기) 새 안내인지 가린다 (감사 12) */
+/** 안내 묶음 표시 (칸 id 순서). 같은 안내를 다시 받은 건지(자동 진행 이어 가기) 새 안내인지 가린다 */
 export function guideSignature(steps: { entry: { id: string } }[]): string {
   return steps.map((s) => s.entry.id).join("|");
 }

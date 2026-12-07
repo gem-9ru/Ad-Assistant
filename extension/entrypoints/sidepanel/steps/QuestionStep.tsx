@@ -54,7 +54,7 @@ export default function QuestionStep({ state, dispatch, fields, defaults: all }:
       )}
       <p className="text-caption text-soft">질문 {Math.min(index + 1, asked.length)} / {asked.length}</p>
       {index === 0 && next && (
-        // 첫 질문에서도 뒤로: ② 문구로 (QA 목록 밖)
+        // 첫 질문에서도 뒤로: ② 문구로
         <button type="button" onClick={() => dispatch({ type: "editCopy" })} className={TEXT_BUTTON}>← 문구로 돌아가기</button>
       )}
       {index > 0 && next && (
@@ -149,7 +149,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
   const [areaFor, setAreaFor] = useState<string | null>(null);    // 가게·배달을 골랐을 때 (가게 주소·반경)
   const [money, setMoney] = useState(custom && field.custom === "won");
   const [moneyInit, setMoneyInit] = useState<string | undefined>(undefined);                      // [금액 직접 넣기]를 눌렀을 때
-  // 총예산 질문: 앞에서 고른 기간으로 '세트마다 적어도 ○원'을 알려 주고, 그보다 적은 금액엔 ▲ (EX-01 ④)
+  // 총예산 질문: 앞에서 고른 기간으로 '세트마다 적어도 ○원'을 알려 주고, 그보다 적은 금액엔 ▲
   const days = field.custom === "won" ? scheduleDays(scheduleFrom(answers["meta.adset.end_date"] ?? "14일")) : 0;
   const least = days > 0 ? minBudget(days) : 0;
   const enough = (o: string) => (parseWon(o) ?? Infinity) >= least;
@@ -226,7 +226,7 @@ export function Question({ field, answers, prev = {}, keywords, checked, onCheck
             </button>
           )}
           {field.stage === PREP && (
-            // 준비물에선 주소가 없어도 막지 않는다 (클릭 주소는 ② 세팅에서 다시 묻는다, QA P-05)
+            // 준비물에선 주소가 없어도 막지 않는다 (클릭 주소는 ② 세팅에서 다시 묻는다)
             <button type="button" onClick={() => onAnswer(picked)} className={QUIET_BUTTON}>
               주소 없이 넘어가기 (② 세팅에서 다시 물어봐요)
             </button>
@@ -411,7 +411,7 @@ function WonInput({ least, initial, onBack, onDone }: { least: number; initial?:
   const [raw, setRaw] = useState(initial ? String(parseWon(initial) ?? "") : "");
   const n = parseWon(raw);
   const short = n !== null && least > 0 && n < least;
-  const [ack, setAck] = useState(false);   // 최소보다 적은 금액은 알고 고르게 (분석 페이지 '보내기 전 확인'과 같게, 2026-12-03 패널 점검)
+  const [ack, setAck] = useState(false);   // 최소보다 적은 금액은 알고 고르게 (분석 페이지 '보내기 전 확인'과 같게)
   const unread = raw.trim() !== "" && n === null;   // 숫자로 못 읽음 → 왜 [다음]이 안 눌리는지 알려 줌
   return (
     <div className="flex flex-col gap-2">

@@ -1,4 +1,4 @@
-"""광고 코치 v3 서버: 크롬 확장이 부르는 HTTP 창구. 계산은 server/engine에 있다.
+"""Ad Assistant 서버: 크롬 확장이 부르는 HTTP 창구. 계산은 server/engine에 있다.
 
 - COACH_OFFLINE=1 이면 네이버를 부르지 않고 저장본만 쓴다 (시연장 네트워크 대비).
 - COACH_NO_LLM=1 이면 Claude를 부르지 않고 문장 틀로 문구를 만든다.
@@ -47,9 +47,9 @@ log = logging.getLogger("coach.api")
 
 MAX_KEYWORDS = 10
 MAX_MODIFIERS = 15   # 좋은 점 칩 (브랜드·가게 이름을 거른 뒤)
-app = FastAPI(title="광고 코치 v3", docs_url=None, redoc_url=None, openapi_url=None)   # 공개 주소라 경로 지도는 내보내지 않음
+app = FastAPI(title="Ad Assistant", docs_url=None, redoc_url=None, openapi_url=None)   # 공개 주소라 경로 지도는 내보내지 않음
 
-# ── 공개 주소 보호 (감사 3·4, 2026-11-26): 터널로 온 요청은 주소마다 분당 횟수 제한, 본문 크기는 누구든 제한 ──
+# ── 공개 주소 보호: 터널로 온 요청은 주소마다 분당 횟수 제한, 본문 크기는 누구든 제한 ──
 RATE_PER_MIN = 30          # Claude·네이버를 부르는 경로, 공개 주소 하나당 1분에
 RATE_PATHS = {"/research", "/copies", "/assistant", "/audience/split", "/simulate", "/simulate/grid", "/analysis", "/settings"}
 COUNTED_GETS = ("/plan/", "/analysis/example", "/analysis/result/")   # 코드 맞히기, 세팅값을 넣은 예시(부를 때마다 분석을 새로 함)
@@ -80,7 +80,7 @@ async def _guard(request, call_next):
 
 @app.exception_handler(RequestValidationError)
 async def _bad_input(request, exc):
-    # 기본 422는 받은 값을 그대로 돌려주다 Infinity·NaN을 JSON으로 못 바꿔 500이 났다 → 받은 값은 돌려주지 않는다
+    # 기본 422는 받은 값을 그대로 돌려주는데 Infinity·NaN은 JSON으로 못 바꿔 500이 된다 → 받은 값은 돌려주지 않는다
     return JSONResponse(status_code=422, content={"error": "보낸 값이 올바르지 않아요.", "fields": [".".join(map(str, e["loc"])) for e in exc.errors()]})
 
 
@@ -243,13 +243,13 @@ def _copies(body: CopiesIn) -> dict:
     client = copywriter.make_client()
     # 상품 이름에 들어 있는 말은 빼지 않는다 (예: '쿠키만들기 키트'를 파는데 '쿠키만들기'를 빼면 문구가 남지 않음)
     product = body.product.replace(" ", "")
-    # 사장님이 고른 좋은 점도 빼지 않는다 (향초의 '캔들'처럼 뺄 말 목록에도 있는 낱말을 고르면 Claude 문구가 다 버려졌음)
+    # 사장님이 고른 좋은 점도 빼지 않는다 (향초의 '캔들'처럼 뺄 말 목록에도 있는 낱말을 고르면 Claude 문구가 다 버려짐)
     picked = [s.replace(" ", "") for s in body.strengths if s.strip()]
     avoid = [w for w in body.avoid if w.strip() and w.replace(" ", "") not in product and w.replace(" ", "") not in picked]
     clean = lambda cs: [c for c in cs if not any(w in c["text"] + c["headline"] for w in avoid)]
     words = list(body.strengths) + list(body.keywords)
     seg = body.segment.model_dump() if body.segment else None
-    made, used_claude = copywriter.meta_copies_with_source(body.product, list(body.strengths), n=3, client=client or False,
+    made, _ = copywriter.meta_copies_with_source(body.product, list(body.strengths), n=3, client=client or False,
                                                            tone=body.tone,
                                                            segment=seg, keywords=list(body.keywords))
     made = clean(made)
@@ -281,7 +281,7 @@ def fields() -> dict:
 
 # ── 분석 페이지: 0 검증 → 5 다음 세팅 (server/engine/loop) ────────────────────
 DEMO_CSV = os.path.join(os.path.dirname(__file__), "data", "demo", "오븐로그_메타AB_20261117-20261120.csv")
-# 예시 2: 카페 모닝빈 (희수 실측, scripts/heesu_example.py 가 정리 엑셀에서 만든 파일 · 타깃과 노출 위치를 함께 바꾼 묶음 비교)
+# 예시 2: 카페 모닝빈 (실측, scripts/heesu_example.py 가 정리 엑셀에서 만든 파일 · 타깃과 노출 위치를 함께 바꾼 묶음 비교)
 EXAMPLES = {"ovenlog": DEMO_CSV,
             "heesu": os.path.join(os.path.dirname(__file__), "data", "demo", "모닝빈_메타AB_20261117-20261120.csv")}
 
@@ -345,9 +345,9 @@ def _store(result: dict) -> dict:
     return {**result, "code": code}
 
 
-# 예시의 내 광고 설정: 베이커리 실험 2(오븐로그)는 실제로 정사각 1장 + AI 이미지 2장을 썼다 (최종안(1) 화면이 이 설정을 받은 상태)
+# 예시의 내 광고 설정: 베이커리 실험 2(오븐로그)는 실제로 정사각 1장 + AI 이미지 2장을 썼다
 EXAMPLE_SETTINGS: Dict[str, Dict[str, str]] = {"ovenlog": {"meta.ad.media": "정사각 1장 + AI 이미지 2장"}}
-_EXAMPLE_PLANS: Dict[str, dict] = {}   # 예시 결과: 정해진 코드로 따로 둔다 (예시를 여러 번 눌러도 사장님 결과가 밀려 지워지지 않게, 감사 10)
+_EXAMPLE_PLANS: Dict[str, dict] = {}   # 예시 결과: 정해진 코드로 따로 둔다 (예시를 여러 번 눌러도 사장님 결과가 밀려 지워지지 않게)
 
 
 def _example_code(name: str) -> str:
@@ -414,7 +414,7 @@ def analysis_example(settings_key: Optional[str] = None, name: str = "ovenlog"):
     return {**_example_plan(name), "code": _example_code(name)}
 
 
-# ── 세팅값 넘기기 (v4 8장): 확장 프로그램 → 분석 페이지. 값은 URL에 넣지 않고, 서버가 보관하고 키만 넘긴다 ──
+# ── 세팅값 넘기기: 확장 프로그램 → 분석 페이지. 값은 URL에 넣지 않고, 서버가 보관하고 키만 넘긴다 ──
 _SETTINGS = _load("settings")
 
 
@@ -478,7 +478,7 @@ def simulate_grid(body: GridIn):
 
 @app.get("/analysis/result/{code}")
 def analysis_result(code: str):
-    """분석 페이지를 새로고침해도 같은 결과·단계로: 주소 #의 코드로 서버에 남은 결과를 다시 받는다 (QA N-06)."""
+    """분석 페이지를 새로고침해도 같은 결과·단계로: 주소 #의 코드로 서버에 남은 결과를 다시 받는다."""
     p = _plan(code)
     if p is None:
         raise HTTPException(status_code=404, detail="이 결과는 서버에서 지워졌어요. 파일을 다시 올려 주세요.")

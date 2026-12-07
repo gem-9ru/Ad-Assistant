@@ -2,7 +2,7 @@ import { euro, josa } from "../../../lib/josa";
 import { useEffect, useRef, useState } from "react";
 import { research as fetchResearch, type Research, type Segment } from "../../../lib/api";
 import type { FlowEvent, FlowState, Target } from "../../../lib/flow";
-import { compact, onlyLastWord, times } from "../../../lib/format";
+import { onlyLastWord, times } from "../../../lib/format";
 import { ageGroupToRange, ageSpan, genderFrom } from "../../../lib/settings";
 import { Coach, ErrorLine, PrimaryButton } from "../ui/Coach";
 import AgeFigure from "./find/AgeFigure";
@@ -325,7 +325,7 @@ function SegmentResult({ research: r, segments, state, dispatch, onPickCategory,
 }) {
   const dropped = state.dropped ?? [];
   const kept = r.keywords.map((k) => k.keyword).filter((k) => !dropped.includes(k));
-  // 상품 이름에 없는 성분·효능 말('수제 버터 쿠키'에 '저당쿠키')은 문구에 넣지 않는다: 문구에 사실이 아닌 말이 섞인다 (2026-12-03 패널 점검)
+  // 상품 이름에 없는 성분·효능 말('수제 버터 쿠키'에 '저당쿠키')은 문구에 넣지 않는다: 문구에 사실이 아닌 말이 섞인다
   const forCopy = kept.filter((k) => !claimWord(state.product ?? "", k));
   const topWord = [...r.keywords].sort((x, y) => y.total_qc - x.total_qc)[0];
   const selected = segments.find((s) => s.intent === state.segment?.intent);
@@ -363,7 +363,7 @@ function SegmentResult({ research: r, segments, state, dispatch, onPickCategory,
     : !selected ? "광고를 보여 줄 손님을 하나 골라 주세요."
     : manualMissing ? "보여 줄 나이와 성별을 골라 주세요." : null;
 
-  // [뺀 말을 빼고 손님 다시 보기]: 손님 카드 위 + 칩을 끈 자리 바로 아래 (칩은 화면 아래쪽이라 위에만 두면 안 보임, QA F-05)
+  // [뺀 말을 빼고 손님 다시 보기]: 손님 카드 위 + 칩을 끈 자리 바로 아래 (칩은 화면 아래쪽이라 위에만 두면 안 보임)
   const reSee = dropped.some((k) => !(state.droppedApplied ?? []).includes(k)) && !segments.some((g) => dropped.includes(g.lead)) && (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-button bg-sunk px-3 py-2">
       <span className="text-caption">검색어 {dropped.length}개를 뺐어요. 남긴 말로 손님을 다시 볼 수 있어요.</span>

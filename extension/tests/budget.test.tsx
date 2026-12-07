@@ -1,4 +1,4 @@
-// ② 세팅 총예산: 질문(기간에 맞춘 최소 금액 · ▲) → 뭉치 안내 칸 → 세팅 중 알림이 실제 금액으로 판정 (설계서 v4.2 EX-01 ④)
+// ② 세팅 총예산: 질문(기간에 맞춘 최소 금액 · ▲) → 뭉치 안내 칸 → 세팅 중 알림이 실제 금액으로 판정
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import GuideStep from "../entrypoints/sidepanel/steps/GuideStep";

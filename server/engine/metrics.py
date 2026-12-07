@@ -1,10 +1,10 @@
-"""지표 계산 (T03): 검사된 표 한 케이스 → 진단 규칙이 읽는 숫자.
+"""지표 계산: 검사된 표 한 케이스 → 진단 규칙이 읽는 숫자.
 
 모든 비율은 원래 숫자(지출·노출·클릭·주문)를 다시 합쳐서 계산한다. 리포트의 비율 열은 쓰지 않는다.
 지표에 필요한 데이터가 없으면 그 지표는 None (규칙이 '데이터 없음'으로 건너뜀).
 """
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 import pandas as pd
 
@@ -119,7 +119,7 @@ def case_metrics(bundle, ctx: Optional[Context] = None) -> Dict[str, object]:
     # ── 메타 ──
     if meta is not None and len(meta):
         freqs, aw, drops, sats = [], [], [], []
-        for adset, g in _adset_frames(meta):
+        for _, g in _adset_frames(meta):
             wf = _weekly_freq(g)
             if wf is not None:
                 freqs.append(wf)

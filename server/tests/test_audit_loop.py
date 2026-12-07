@@ -1,4 +1,4 @@
-"""감사 5·9·15·16·19·20 (2026-11-26): 분석 엔진의 숫자·오류."""
+"""분석 엔진의 숫자·오류 경계."""
 from fastapi.testclient import TestClient
 
 from server.app import app

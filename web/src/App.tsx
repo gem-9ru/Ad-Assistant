@@ -9,14 +9,11 @@ import { AlertLine, SCREEN_ORDER, STEPS } from "./steps/shared";
 import { AlertMark, BigButton, Card, Ghost, Title } from "./ui";
 import { Mungchi } from "./ui/Mungchi";
 
-/** 분석 페이지 (축소안 v5): 업로드 → ① 결론 → ② 왜 그런지 → ③ 준비하기. 한 열로 읽고, 화면마다 진한 버튼은 하나.
- *  (v4.2의 7단계를 3단계로 줄임: 예전 AN-02·03·04 → ②, AN-05·06 → ③, 지운 화면 내용은 접기 줄로) 이 페이지는 크롬 탭에 펼쳐 두고, 오른쪽 광고 어시스턴트는
- *  크롬 확장 프로그램 사이드 패널이 맡는다 (페이지 안에 따로 띄우지 않음). 페이지는 주소 # 뒤에 코드·단계를 적어
- *  패널이 이 단계에 맞춰 설명하게 한다 (#s=세팅값키&code=AB12&step=AN-02).
- *  경고 먼저(알림 바 맨 위) → 결론(AN-01) → 이유는 다음 화면에서 하나씩. 건너뛰기는 [이 테스트 바로 준비]와 단계 ⑥만. */
+/** 분석 페이지: 업로드 → ① 결론 → ② 왜 그런지 → ③ 준비하기. 한 열로 읽고, 화면마다 진한 버튼은 하나.
+ *  광고 어시스턴트는 크롬 확장 사이드 패널이 맡고, 주소 # 뒤에 코드·단계를 적어 패널이 이 단계에 맞춰 설명하게 한다 (#s=세팅값키&code=AB12&step=AN-02). */
 export default function App() {
   const [result, setResult] = useState<Result | null>(null);
-  // 새로고침: 주소 #에 결과 코드가 있으면 서버에서 다시 받아 같은 단계로 (받는 동안은 # 를 지우지 않는다, QA N-06)
+  // 새로고침: 주소 #에 결과 코드가 있으면 서버에서 다시 받아 같은 단계로 (받는 동안은 # 를 지우지 않는다)
   const [restoring, setRestoring] = useState(() => {
     const q = new URLSearchParams(window.location.hash.slice(1));
     const code = q.get("code");
@@ -39,7 +36,7 @@ export default function App() {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (result) title.current?.focus(); }, [result, step]);   // 단계가 바뀌면 제목으로 초점
 
-  // 화면설계서 v4.2 AN-00: 파일을 올리면 그 자리에서 검사(✓ 파일 · N줄 / 차단 알림) → [분석 시작]으로 결과
+  // 파일을 올리면 그 자리에서 검사(✓ 파일 · N줄 / 차단 알림) → [분석 시작]으로 결과
   const [checked, setChecked] = useState<{ file: File; result: Result; given: string } | null>(null);
   const given = () => (received !== null ? `key:${settingsKey}` : JSON.stringify(settings));
   async function check(f: File) {
@@ -166,7 +163,7 @@ export default function App() {
         {step === 0 && !result.blocked && <Conclusion r={result} onPrep={() => go(2)} onWhy={() => go(1)} />}
         {step === 1 && <Why r={result} />}
         {step === 2 && <Prep r={result} onSend={sendToExtension} onReload={() => { setResult(null); setChecked(null); }} onBack={() => go(1)} />}
-        {/* 최종안: ①은 결론 카드 안 [이 테스트 준비하기] + '왜 이 칸인지 보기' 테두리 단추, ③은 보내기 줄에 [◀ 왜 그런지] → 여기선 ②만 */}
+        {/* ①·③은 화면 안에 이동 단추가 있어 여기선 ②만 */}
         {step === 1 && (
           <nav aria-label="이전 다음" className="flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden">
             <Ghost onClick={() => go(0)}>◀ 결론</Ghost><BigButton onClick={() => go(2)}>준비하기 ▶</BigButton>
@@ -178,7 +175,7 @@ export default function App() {
   );
 }
 
-/** 맨 위 머리줄 (축소안 v5): ✦ 광고 어시스턴트 · 파일 이름(업로드 전엔 '새 분석') · ① 결론 — ② 왜 그런지 — ③ 준비하기 — ④ 보내기.
+/** 맨 위 머리줄: ✦ 광고 어시스턴트 · 파일 이름(업로드 전엔 '새 분석') · ① 결론 — ② 왜 그런지 — ③ 준비하기 — ④ 보내기.
  *  지난 단계·지금 단계는 누를 수 있고, ③은 차단이 없으면 바로 갈 수 있다. step = -1: 업로드 화면
  *  ④ 보내기는 화면이 아니라 상태 표시만 (점선, 누를 수 없음, 보내면 ✓). STEPS·주소 step은 3개 그대로 (패널·테스트가 3단계를 가정) */
 function AppHeader({ file, step, reached = -1, blocked = false, sent = false, onGo, onLeave }: {
@@ -194,7 +191,7 @@ function AppHeader({ file, step, reached = -1, blocked = false, sent = false, on
         <span className="min-w-0 truncate rounded-badge bg-sunk px-3 py-1.5 text-caption text-soft">{file ?? "새 분석"}</span>
         {/* 결과를 지우는 일이라 한 번 묻는다. '다른 파일'은 밑줄 링크 대신 테두리 단추 (패널과 같게) */}
         {onLeave && <button type="button" onClick={onLeave} className="print:hidden inline-flex min-h-9 items-center rounded-button border-[1.5px] border-line bg-surface px-3 text-caption font-semibold text-soft hover:bg-sunk hover:text-ink">다른 파일</button>}
-        {/* 업로드 화면에서는 단계 표시를 숨긴다: 눌러지지 않는 알약이 탭처럼 보였음 (처음 쓰는 사람 따라가기 5, 2026-11-27) */}
+        {/* 업로드 화면에서는 단계 표시를 숨긴다: 눌러지지 않는 알약이 탭처럼 보였음 */}
         {step >= 0 && <nav aria-label="단계" className="ml-auto print:hidden max-sm:w-full max-sm:overflow-x-auto">
           <ol className="flex items-center gap-1 rounded-badge bg-sunk p-1">
             {STEPS.map((x, i) => {
@@ -221,22 +218,21 @@ function AppHeader({ file, step, reached = -1, blocked = false, sent = false, on
   );
 }
 
-const EXAMPLE_FILE: Record<ExampleName, string> = { ovenlog: "베이커리실험2_메타AB_20261117-20261120.csv", heesu: "베이커리실험1_메타AB_20261117-20261120.csv" };   // 화면 이름 (최종안(1): 희수 실험 → 베이커리 실험 1, 오븐로그 → 베이커리 실험 2)
+const EXAMPLE_FILE: Record<ExampleName, string> = { ovenlog: "베이커리실험2_메타AB_20261117-20261120.csv", heesu: "베이커리실험1_메타AB_20261117-20261120.csv" };   // 화면에 보이는 파일 이름
 const ORDER = SCREEN_ORDER;
-// 최종안의 한 줄 답 (①·②는 고정 문장, ③은 바꿀 칸에 따라)
+// 단계 제목 아래 한 줄 답 (①·②는 고정 문장, ③은 바꿀 칸에 따라)
 const LEAD_1 = "나머지 칸은 그대로 둬야 무엇 덕분인지 알 수 있어요";
 const LEAD_2 = "이유 3가지와 그 근거 숫자예요. 위에서부터 읽으면 돼요";
 
-/** 맨 위 알림 바 (v4.2 규칙 그대로, 축소안 v5): 경고는 결론보다 먼저. 가장 심각한 알림 1개 한 줄 + 등급별 개수 + [모두 보기 ▾].
- *  ③ 준비하기(AN-06)에선 남은 주의를 체크리스트로 옮겼다고 알려 준다. 고정 안내(Breakdown)는 여기 넣지 않는다. */
+/** 맨 위 알림 바: 경고는 결론보다 먼저, 가장 중요한 알림 한 줄만. 고정 안내(Breakdown)는 여기 넣지 않는다. */
 function AlertBar({ r, step }: { r: Result; step: string }) {
   const at = ORDER.indexOf(step);
   const list = r.alerts.filter((a) => !a.shown_from || at >= ORDER.indexOf(a.shown_from));
-  // 최종안: 가장 중요한 알림 한 줄만 (개수·[모두 보기] 없음). 나머지 주의는 ③ 체크리스트로, ③에선 알림 바를 띄우지 않는다 (차단이면 언제나)
+  // ③에선 남은 주의가 체크리스트로 옮겨 가서 차단만 띄운다
   const top = list.find((a) => a.level === "block") ?? (step === "AN-06" ? undefined : list.find((a) => a.level === "warn"));
   if (!top) return null;
   const text = top.later ?? top.text;
-  // 상자 = 연한 바탕 + 같은 계열 1.5px 테두리 + 진한 글자 (디자인 시스템 '알림 상자', 꾸미기안_뭉치 .alert)
+  // 상자 = 연한 바탕 + 같은 계열 1.5px 테두리 + 진한 글자 (디자인 시스템 '알림 상자')
   const box = top.level === "block" ? "bg-block-bg border-block-line text-block-ink" : "bg-warn-bg border-warn-line text-warn";
   return (
     <section aria-label="알림" className={`flex items-center gap-3 rounded-soft border-[1.5px] px-4 py-2.5 text-label ${box}`}>

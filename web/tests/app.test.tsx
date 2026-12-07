@@ -554,9 +554,9 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
   });
 });
 
-describe("QA 2026-11-27: 새로고침해도 같은 결과·단계 (N-06)", () => {
+describe("새로고침해도 같은 결과·단계", () => {
   it("주소에 결과 코드가 있으면 서버에서 다시 받아 그 단계로 연다", async () => {
-    const f = vi.fn((url: string) => ok({ ...oven, code: "AB23CD" }));
+    const f = vi.fn((_url: string) => ok({ ...oven, code: "AB23CD" }));
     vi.stubGlobal("fetch", f);
     window.history.replaceState(null, "", "/analysis#code=AB23CD&step=AN-02");
     render(<App />);

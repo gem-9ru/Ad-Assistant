@@ -1,5 +1,5 @@
-"""v4: 판정 상한(표본 부족·지출 쏠림), Test & Roll, 백테스트."""
-from server.engine.loop import backtest, simulate, summary, verdict
+"""판정 상한(표본 부족·지출 쏠림), Test & Roll, 백테스트."""
+from server.engine.loop import backtest, simulate, verdict
 from server.engine.meta_export import read_export
 
 OVEN = "server/data/demo/오븐로그_메타AB_20261117-20261120.csv"
@@ -20,7 +20,7 @@ def test_cap_spend_gap_lowers_one_level():
 
 def test_test_and_roll_100k_is_6k_to_10k_per_set():
     t = simulate.next_test_budget(100_000)
-    assert (t["per_set_lo"], t["per_set_hi"]) == (6000, 10000)   # 4,000원은 하루 1,000원으로 메타 하루 최소(1,336원)보다 적어 6,000원으로 올림 (감사 9)
+    assert (t["per_set_lo"], t["per_set_hi"]) == (6000, 10000)   # 4,000원은 하루 1,000원으로 메타 하루 최소(1,336원)보다 적어 6,000원으로 올림
     assert "Feit" in t["source"]
 
 

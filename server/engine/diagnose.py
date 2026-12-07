@@ -1,4 +1,4 @@
-"""진단 (T10): 지표(metrics) + 규칙(rules.yaml) → 사장님에게 보여 줄 진단 카드와 '다음 달에 바꿀 칸'.
+"""진단: 지표(metrics) + 규칙(rules.yaml) → 사장님에게 보여 줄 진단 카드와 '다음 달에 바꿀 칸'.
 
 - 규칙의 조건이 모두 참이면 fired, 하나라도 거짓이면 passed.
 - 조건에 쓰는 지표가 없거나 None이면(그 데이터가 안 올라옴) no_data로 건너뛴다.
@@ -111,16 +111,3 @@ def evaluate(metrics: dict, rules: Optional[list] = None) -> List[Finding]:
 
 def fired(findings) -> List[Finding]:
     return [f for f in findings if f.status == "fired"]
-
-
-def next_changes(findings) -> List[Change]:
-    """fired 규칙의 변경을 모은다. 같은 칸은 먼저 나온 규칙의 값 하나만 쓰고 note는 합친다."""
-    out: Dict[str, Change] = {}
-    for f in fired(findings):
-        for ch in f.changes:
-            if ch.field_id not in out:
-                out[ch.field_id] = Change(ch.field_id, ch.label, ch.media, ch.new, ch.note, ch.rule_id)
-            elif ch.note and ch.note not in out[ch.field_id].note:
-                first = out[ch.field_id]
-                first.note = f"{first.note} / {ch.note}" if first.note else ch.note
-    return list(out.values())

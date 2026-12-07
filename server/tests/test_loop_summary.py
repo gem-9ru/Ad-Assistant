@@ -1,4 +1,4 @@
-"""1 실측 요약: 세트별 지표 (희수 4장 지표 정의)."""
+"""1 실측 요약: 세트별 지표."""
 import pytest
 
 from server.engine.loop import summary

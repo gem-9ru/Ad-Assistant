@@ -1,4 +1,4 @@
-"""내 손님이 찾는 말 찾기 (v2): 연관 키워드 → 묶음 분류 → 추천 키워드 → 누가·언제 찾는지.
+"""내 손님이 찾는 말 찾기: 연관 키워드 → 묶음 분류 → 추천 키워드 → 누가·언제 찾는지.
 
 - 숫자의 근거 등급: 월 검색수·클릭률은 네이버 검색광고 키워드 도구(B 매체 추산),
   성별·연령·기기·월별은 데이터랩 쇼핑 인사이트 클릭 추이(B 매체 추산, 상대값이라 절대 인원이 아님).
@@ -383,16 +383,6 @@ def top_age(aud: dict) -> str:
     ages = {a: s for a, s in aud["ages"].items() if s >= MIN_AGE_SHARE}
     idx = aud.get("index", {})
     return max(ages, key=lambda a: (idx.get(a, 0), ages[a])) if ages else max(aud["ages"], key=aud["ages"].get)
-
-
-def lead_audience(auds: Dict[str, dict]) -> Optional[str]:
-    """대표 키워드: 대표 연령대의 분야 평균 대비 배수가 가장 큰 것 (같으면 앞 순서). 손님이 가장 뚜렷한 말."""
-    if not auds:
-        return None
-    def score(k: str) -> float:
-        a = auds[k]
-        return float(a.get("index", {}).get(top_age(a), 0))
-    return max(auds, key=lambda k: (score(k), -list(auds).index(k)))
 
 
 def headline(keyword: str, aud: Optional[dict], fallback_qc: Optional[float] = None) -> str:

@@ -1,4 +1,4 @@
-"""QA 2026-11-27: 분석 페이지 새로고침 복원(N-06), 빠진 열 오류 문장(N-01)."""
+"""분석 페이지 새로고침 복원, 빠진 열 오류 문장."""
 import pytest
 from fastapi.testclient import TestClient
 
@@ -31,7 +31,7 @@ def test_result_lookup_is_rate_limited_for_public_callers():
 
 
 def test_missing_columns_fail_at_upload_with_their_names():
-    """12/1 팀 수정안: 빠진 열은 분석하지 않고 400 + 열 이름 목록 (분석 페이지 오류 카드가 늘어놓는다)."""
+    """빠진 열은 분석하지 않고 400 + 열 이름 목록 (분석 페이지 오류 카드가 늘어놓는다)."""
     head = "보고 시작,광고 세트 이름,지출 금액 (KRW),노출,링크 클릭,랜딩 페이지 조회\n"
     r = TestClient(app).post("/analysis", files={"file": ("x.csv", (head + "2026-11-18,A,100,10,1,1\n").encode(), "text/csv")})
     assert r.status_code == 400 and r.json()["missing"] == ["노출 위치"] and "열 1개가 없어요: 노출 위치" in r.json()["error"]

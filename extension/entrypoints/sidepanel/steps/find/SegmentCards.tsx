@@ -56,11 +56,11 @@ export default function SegmentCards({ segments, selected, dropped, onPick, onRe
                 <span id={lineId} className="text-caption leading-relaxed">
                   {seg.line}   {/* 자료가 없으면 오른쪽 위 꼬리표가 이미 '누가 클릭하는지 자료 없음' (같은 말 두 번 안 하기) */}
                 </span>
-                {/* 고르기 전엔 누구·몇 %만, 달 막대·검색어 같은 근거는 고른 카드에만 (카드 한 장 최대 9줄 → 비교가 느림, 재검토 C) */}
+                {/* 고르기 전엔 누구·몇 %만, 달 막대·검색어 같은 근거는 고른 카드에만 (카드 한 장 최대 9줄 → 비교가 느림) */}
                 {on && seg.trend && <MonthBars monthly={seg.trend.monthly} />}
                 {on && seg.trend?.peak_month && (
                   <span className="text-small text-soft">
-                    {/* 많이 찾는 달은 위 한 줄(seg.line)에 이미 있다 → 여기선 달 막대의 기준만 (같은 말 두 번 안 하기, 2026-12-02) */}
+                    {/* 많이 찾는 달은 위 한 줄(seg.line)에 이미 있다 → 여기선 달 막대의 기준만 (같은 말 두 번 안 하기) */}
                     {seg.trend.seasonal ? (seg.line ? "" : `${seg.trend.peak_month}월에 가장 많이 찾아요 `) : "달마다 비슷하게 찾아요 "}
                     {seg.trend_source ? `(달 막대: 이 무리 검색어 ${Math.min(5, seg.keywords.length)}개 묶음, ${TREND_SOURCE[seg.trend_source]} 기준)` : ""}
                   </span>

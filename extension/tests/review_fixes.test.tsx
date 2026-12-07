@@ -1,15 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { ServerError, research } from "../lib/api";
 import { stepsFor } from "../lib/guide";
 import { GUIDE } from "../lib/guideList";
-import { initialState, reduce, type FlowState } from "../lib/flow";
+import { initialState, reduce } from "../lib/flow";
 import { handleProgress, sendWithRetry } from "../lib/progress";
 import { loadState, saveState } from "../lib/storage";
 import { locate } from "../entrypoints/adsmanager.content/locate";
 import { Guide } from "../entrypoints/adsmanager.content/guideRunner";
-import GuideStep from "../entrypoints/sidepanel/steps/GuideStep";
 import type { Change } from "../lib/api";
 import type { GuideStepItem } from "../lib/guide";
 

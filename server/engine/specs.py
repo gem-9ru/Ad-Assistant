@@ -1,4 +1,4 @@
-"""사양 파일(v2/specs/*.yaml) 읽기와 검사.
+"""사양 파일(server/specs/*.yaml) 읽기와 검사.
 
 사양이 코드보다 먼저다: 칸·컬럼·규칙을 바꾸려면 YAML을 고치고, 이 모듈의 check_all()이 서로 맞는지 확인한다.
 """
@@ -47,7 +47,7 @@ def rules() -> List[dict]:
 
 @lru_cache(maxsize=None)
 def loop() -> Dict:
-    """v4 분석 루프 기준값 (알림·매트릭스·시뮬레이션 횟수·Test & Roll)."""
+    """분석 루프 기준값 (알림·매트릭스·시뮬레이션 횟수·Test & Roll)."""
     return _load("rules.yaml")["loop"]
 
 

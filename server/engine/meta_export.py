@@ -3,8 +3,8 @@
 받는 형식 두 가지:
 1. 광고 관리자 내보내기 (분석 기준 '일 × 노출 위치'): 머리글 한 줄, 행 = 날짜·광고 세트·노출 위치.
    일별 표는 날짜·광고 세트로 더해서 만든다 (도달도 더한다 → 겹치는 사람을 두 번 세므로 빈도는 '적어도 ○번'으로만 쓴다).
-   광고 세트 예산·유형 열이 있으면 기간 총예산도 읽는다 (Bundle.budget → ALT-12 예산 덜 씀).
-2. 팀 실측 정리본 (오븐로그, 세로형): section·ad_set·date·platform·position·metric·value 열.
+   광고 세트 예산·유형 열이 있으면 기간 총예산도 읽는다 (Bundle.budget → '예산 덜 씀' 알림).
+2. 실측 정리본 (오븐로그, 세로형): section·ad_set·date·platform·position·metric·value 열.
    '5_부록_일자별' → 일별 표, '3_노출위치' → 노출 위치별 표.
 캠페인 목표 열이 없으면 이번 범위(트래픽)로 채운다.
 """
@@ -24,7 +24,7 @@ NEED_CLICKS = "링크 클릭 열이 없어요. 광고 관리자에서 열에 '�
 METRIC_NAMES = {"지출(원)": "spend", "노출": "impressions", "링크 클릭": "link_clicks", "랜딩 페이지 조회": "landing_page_views",
                 "오픈 알림(Lead)": "actions"}   # 들어온 뒤 행동 (알림 신청)
 PLATFORM_NAMES = {"facebook": "Facebook", "instagram": "Instagram", "audience_network": "Audience Network", "messenger": "Messenger"}
-# 올릴 때 꼭 있어야 하는 열 (화면 이름). 빠지면 분석하지 않고 이 이름들을 돌려준다 (12/1 팀 수정안: 업로드 오류 카드)
+# 올릴 때 꼭 있어야 하는 열 (화면 이름). 빠지면 분석하지 않고 이 이름들을 돌려준다 (업로드 오류 카드)
 MUST = {"date": "일", "placement": "노출 위치", "spend": "지출 금액", "impressions": "노출", "link_clicks": "링크 클릭",
         "landing_page_views": "랜딩 페이지 조회"}
 SUMMABLE = ["spend", "impressions", "link_clicks", "landing_page_views"]
@@ -34,8 +34,8 @@ Source = Union[str, Path, io.IOBase, bytes]
 
 def _read_csv(src: Source) -> pd.DataFrame:
     raw = src if isinstance(src, bytes) else (src.read() if hasattr(src, "read") else Path(src).read_bytes())
-    if raw[:2] == b"PK":   # 엑셀(.xlsx)은 zip이라 'PK'로 시작 (화면설계서 v4.2 AN-00: .csv / .xlsx 허용)
-        # 압축은 작아도 풀면 아주 큰 파일(압축 폭탄)로 메모리를 다 쓰지 않게, 풀린 크기를 먼저 본다 (감사 4)
+    if raw[:2] == b"PK":   # 엑셀(.xlsx)은 zip이라 'PK'로 시작 (.csv / .xlsx 허용)
+        # 압축은 작아도 풀면 아주 큰 파일(압축 폭탄)로 메모리를 다 쓰지 않게, 풀린 크기를 먼저 본다
         if sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(raw)).infolist()) > MAX_XLSX_UNZIPPED:
             raise TooBig()
         return pd.read_excel(io.BytesIO(raw))
@@ -99,7 +99,7 @@ def _with_platform(df: pd.DataFrame) -> pd.DataFrame:
 def _from_export(df: pd.DataFrame) -> Bundle:
     b = Bundle()
     df = _with_platform(df)
-    placed, problems = clean(df.assign(**{"캠페인 목표": OBJECTIVE}) if "캠페인 목표" not in df.columns else df, "meta_placement")
+    placed, _ = clean(df.assign(**{"캠페인 목표": OBJECTIVE}) if "캠페인 목표" not in df.columns else df, "meta_placement")
     if placed is not None:   # 맨 아래 '합계' 행처럼 광고 세트·노출 위치가 빈 행은 뺀다
         placed.df = placed.df[placed.df["adset"].notna() & placed.df["placement"].notna()].reset_index(drop=True)
     has_placement = placed is not None and len(placed.df) > 0
@@ -125,7 +125,7 @@ def _from_export(df: pd.DataFrame) -> Bundle:
 
 
 # 메타 광고 관련성 진단 (광고 관리자 열: 품질 순위 · 참여율 순위 · 전환율 순위). 같은 타깃을 두고 경쟁하는 광고 대비 순위.
-# 노출이 적으면 '-'로 비어 있다 → 건너뛴다 (v4 2장: 있으면 퍼널 진단의 보조 신호, 없으면 건너뜀)
+# 노출이 적으면 '-'로 비어 있다 → 건너뛴다 (있으면 퍼널 진단의 보조 신호)
 RANKING_COLUMNS = {"quality": ["품질 순위", "Quality ranking"],
                    "engagement": ["참여율 순위", "Engagement rate ranking"],
                    "conversion": ["전환율 순위", "Conversion rate ranking"]}
@@ -178,7 +178,7 @@ def _budget_kind(text) -> Optional[str]:
 
 
 def _budget(raw: pd.DataFrame, daily: pd.DataFrame) -> Optional[dict]:
-    """메타 내보내기에 들어 있는 예산 열 → 이 기간에 쓰기로 한 총예산 (ALT-12 예산 덜 씀).
+    """메타 내보내기에 들어 있는 예산 열 → 이 기간에 쓰기로 한 총예산 ('예산 덜 씀' 알림).
     광고 세트 예산이 세트마다 있으면 그 합, 없으면(캠페인 예산 사용) 캠페인 예산. 금액·유형을 못 읽으면 None."""
     days = int(daily["date"].nunique()) if "date" in daily.columns else 0
     set_col = next((c for c in ("광고 세트 이름", "광고 세트", "Ad set name") if c in raw.columns), None)

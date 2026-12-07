@@ -103,7 +103,7 @@ export async function setEndDate(doc: Document, value: string, pace: Pace = real
   typeInto(box, date);
   box.blur();
   await pace.wait(600);
-  // 시작 날짜처럼 정말 들어갔는지 다시 읽는다 (안 들어가면 총예산의 메타 기본값 '30일 뒤'가 남는다, 감사 8)
+  // 시작 날짜처럼 정말 들어갔는지 다시 읽는다 (안 들어가면 총예산의 메타 기본값 '30일 뒤'가 남는다)
   const got = dateOf(endBox(doc, sw)?.value ?? "");
   if (got !== date) { note("end date did not stick"); return false; }
   const time = value.match(/\b\d{2}:\d{2}\b/)?.[0];
@@ -237,7 +237,7 @@ export function readBudget(doc: Document): { found: boolean; mode: "daily" | "li
   const mode = /총\s?예산/.test(t) ? "lifetime" : /일일\s?예산/.test(t) ? "daily" : null;
   const input = Array.from(doc.querySelectorAll<HTMLInputElement>(AMOUNT))
     .find((i) => combo.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING) ?? null;
-  const n = Number((input?.value ?? "").split(".")[0]!.replace(/[^\d]/g, ""));   // '30,000.00' → 30000 (소수점 뒤는 버림, 감사 18)
+  const n = Number((input?.value ?? "").split(".")[0]!.replace(/[^\d]/g, ""));   // '30,000.00' → 30000 (소수점 뒤는 버림)
   return { found: true, mode, amount: n > 0 ? n : null, combo, input };
 }
 
@@ -251,7 +251,7 @@ export async function useAdsetBudget(doc: Document, pace: Pace = real): Promise<
   if (!(now && isChecked(now))) { note("adset budget radio did not stick"); return false; }
   // '예산 일부를 다른 광고 세트와 공유하기'(최대 20%)는 새 캠페인에서 기본으로 켜져 있다 (2026-11-26 새 초안에서 확인).
   // 켜 두면 A·B 중 한 세트가 자기 총예산보다 더 쓸 수 있다 → 끈다. 누르면 0.5초쯤 뒤에 반영된다
-  // 이름은 aria-labelledby로 붙어 있다 (2026-12-04 실제 화면: aria-label 없음 → 예전 찾기로는 늘 '못 읽음')
+  // 이름은 aria-labelledby로 붙어 있다 (2026-12-04 실제 화면: aria-label 없음)
   const share = () => (doc.querySelector<HTMLInputElement>(`input[type=checkbox][aria-label="${SHARE}"]`)
     ?? byLabelledName(doc, "input[type=checkbox]", SHARE)) as HTMLInputElement | null;
   if (share()?.checked) {
@@ -276,7 +276,7 @@ export function currentAdsetId(doc: Document): string | null {
 
 const SHARE = "예산 일부를 다른 광고 세트와 공유하기";
 
-/** 돈 확인 문구 끝: 칸을 화면에서 못 찾아 '다르다'고 말할 수 없는 경우. 이것만 남으면 [다 했어요]를 두 번째 눌렀을 때 넘어간다 (화면 검토 13) */
+/** 돈 확인 문구 끝: 칸을 화면에서 못 찾아 '다르다'고 말할 수 없는 경우. 이것만 남으면 [다 했어요]를 두 번째 눌렀을 때 넘어간다 */
 export const UNSEEN = " · 직접 확인했으면 '다 했어요'를 한 번 더";
 
 /** 광고 세트 예산을 '총예산' + 금액으로. 목록을 열어 '총예산'을 고르고 금액을 넣은 뒤, 화면에서 다시 읽어 둘 다 맞을 때만 true. */
@@ -320,7 +320,7 @@ export async function setLifetimeBudget(doc: Document, value: string, pace: Pace
 
 /** 게시 앞 돈 확인: 광고 세트 화면에서 다시 읽어 다른 것을 사장님 말로 돌려준다 (빈 목록 = 다 맞음).
  *  - 예산 칸이 없음(캠페인 예산) · 종류가 총예산이 아님 · 금액이 세팅값과 다름 · 종료 날짜가 꺼졌거나 비어 있음 */
-/** 돈 확인이 멈춘 문장 → 사장님이 고칠 칸 (뭉치가 그 칸을 가리킨다, 2026-12-04 사용자: 멈췄을 때 무엇을 조작할지 모름). 못 정하면 null */
+/** 돈 확인이 멈춘 문장 → 사장님이 고칠 칸 (뭉치가 그 칸을 가리킨다). 못 정하면 null */
 export function moneySpot(doc: Document, problem: string): HTMLElement | null {
   const extra = problem.match(/광고가 하나 더 있어요\('(.+?)'\)/);
   if (extra) return Array.from(doc.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고"]'))
@@ -366,7 +366,7 @@ export async function moneyProblems(doc: Document, value: string, pace: Pace = r
     out.push("광고 세트에 예산 칸이 없어요 → 캠페인 '예산 전략'을 '광고 세트 예산'으로 바꿔 주세요");
   } else {
     if (b.mode !== "lifetime") out.push(`예산 종류가 '${b.mode === "daily" ? "일일 예산" : textOf(b.combo) || "알 수 없음"}'이에요 → '총예산'으로 바꿔 주세요`);
-    if (want && b.amount === null && b.input && !b.input.value.trim()) out.push(`금액 칸이 비어 있어요 → '총예산' 칸에 ${won(want)}을 넣어 주세요`);   // 정말 빔 = 못 넘어감 (재검토 A8)
+    if (want && b.amount === null && b.input && !b.input.value.trim()) out.push(`금액 칸이 비어 있어요 → '총예산' 칸에 ${won(want)}을 넣어 주세요`);   // 정말 빔 = 못 넘어감
     else if (want && b.amount === null) out.push(`금액을 읽지 못했어요 (비었거나 아직 화면에 안 그려짐) → '예산 및 일정'을 화면에 띄우고 ${won(want)}인지 확인해 주세요${UNSEEN}`);
     else if (want && b.amount !== want) out.push(`금액이 ${won(b.amount!)}이에요 → ${won(want)}으로 넣어 주세요`);
   }

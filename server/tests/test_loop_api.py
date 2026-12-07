@@ -64,7 +64,7 @@ def test_stored_results_are_capped_oldest_first(monkeypatch):
 
 
 def test_used_result_is_not_pushed_out_and_survives_restart(monkeypatch):
-    """감사: 쓰고 있는 결과는 밀려 지워지지 않고, 서버를 다시 켜도(파일에서 다시 읽어도) 코드로 찾는다."""
+    """쓰고 있는 결과는 밀려 지워지지 않고, 서버를 다시 켜도(파일에서 다시 읽어도) 코드로 찾는다."""
     from server import app as appmod
     monkeypatch.setattr(appmod, "MAX_PLANS", 3)
     appmod._PLANS.clear()
@@ -121,7 +121,7 @@ def test_simulate_marks_untried_budget_as_hypothesis_and_gives_test_and_roll():
     big = c.post("/simulate", json={"code": code, "arm": "A_자동노출위치", "budget": 20000}).json()
     assert small["tried"] is True and big["tried"] is False
     # Test & Roll은 슬라이더(테스트 금액)가 아니라 전체 예산 기준 (기본 ₩100,000 → 세트당 ₩4,000~10,000)
-    assert (small["next_test"]["per_set_lo"], small["next_test"]["per_set_hi"]) == (6000, 10000)   # 하루 최소 × 4일 이상 (감사 9)
+    assert (small["next_test"]["per_set_lo"], small["next_test"]["per_set_hi"]) == (6000, 10000)   # 하루 최소 × 4일 이상
     t = c.post("/simulate", json={"code": code, "arm": "A_자동노출위치", "budget": 5000, "total": 300000}).json()
     assert t["next_test"]["total"] == 300000
 
@@ -134,7 +134,7 @@ def test_plan_gives_path_certainty_checklist_keep_dont():
     assert p["keep"][0]["field_id"] == "meta.adset.placements" and p["dont"]
 
 
-# ── v4 8장: 세팅값은 URL에 값을 넣지 않고 세션 키로 넘긴다 ──
+# ── 세팅값은 URL에 값을 넣지 않고 세션 키로 넘긴다 ──
 def test_settings_are_kept_under_a_session_key_not_in_the_url():
     k = c.post("/settings", json={"settings": {"meta.adset.daily_budget": "10000", "meta.ad.media": "정사각 이미지 1장"}}).json()["key"]
     assert len(k) >= 16 and "10000" not in k
@@ -159,7 +159,7 @@ def test_setting_rows_cover_every_given_field_in_ads_manager_order():
     assert [x["field_id"] for x in rows][:1] == ["meta.campaign.objective"]
     by = {x["field_id"]: x for x in rows}
     assert by["meta.ad.media"]["kind"] == "테스트" and by["meta.ad.media"]["value"] == "정사각 이미지"
-    assert by["meta.adset.placements"]["kind"] == "그대로" and by["meta.adset.placements"]["note"].startswith("광고비")   # ↓는 퍼널 전용 (설계서 AN-03 ③)
+    assert by["meta.adset.placements"]["kind"] == "그대로" and by["meta.adset.placements"]["note"].startswith("광고비")   # ↓는 퍼널 전용
     assert by["meta.campaign.objective"]["kind"] == "그대로" and by["meta.campaign.objective"]["path"].startswith("캠페인")
 
 

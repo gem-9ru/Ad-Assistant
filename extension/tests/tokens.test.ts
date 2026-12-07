@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// v4 7장: 확장 프로그램과 분석 페이지가 같은 색을 써야 한 서비스로 보인다.
+// 확장 프로그램과 분석 페이지가 같은 색을 써야 한 서비스로 보인다.
 // 색의 단일 원천은 design-system/tokens.json 이고, node design-system/build.cjs 가 두 앱의 CSS를 만든다.
 const root = resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
@@ -40,7 +40,7 @@ describe("확장과 분석 페이지 색 (design-system/tokens.json)", () => {
     expect(webCss).toContain(`--tone-${tone}: ${hex};`);
   });
 
-  it("v4 회의 색이 원천에 그대로 있다", () => {
+  it("정한 색이 원천에 그대로 있다", () => {
     expect(value("semantic.tone.accent")).toBe("#5b3fd9");
     expect(value("semantic.tone.action-hover")).toBe("#4528b0");
     expect(value("semantic.tone.accent-soft")).toBe("#efebff");

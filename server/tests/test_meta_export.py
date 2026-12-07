@@ -96,7 +96,7 @@ def test_real_korean_export_daily_and_audience_network_share():
 
 
 def test_export_with_no_data_says_so(tmp_path):
-    """결과가 없는 기간을 내보내면 메타는 머리글 + 'No data available.' 한 줄을 준다 (2026-11-25 실제 파일).
+    """결과가 없는 기간을 내보내면 메타는 머리글 + 'No data available.' 한 줄을 준다 (실제 파일).
     '합계 행을 뺐어요' 대신 이 기간에 결과가 없다고 알려야 사장님이 기간을 다시 고른다."""
     p = tmp_path / "empty.csv"
     p.write_text('"보고 시작","보고 종료","광고 세트 이름","노출 위치","지출 금액 (KRW)",노출,"링크 클릭"\n"No data available."\n', encoding="utf-8")

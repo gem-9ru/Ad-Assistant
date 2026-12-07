@@ -1,4 +1,4 @@
-"""Task 1: 분야·상품을 입력한 낱말의 실제 검색 결과로 판정 (분야별 낱말 목록 없음). 네트워크 없이."""
+"""분야·상품을 입력한 낱말의 실제 검색 결과로 판정 (분야별 낱말 목록 없음). 네트워크 없이."""
 from pathlib import Path
 
 import pytest
@@ -51,7 +51,7 @@ def test_more_searches_breaks_a_points_tie(monkeypatch):
 
 @pytest.mark.parametrize("product, expected", [("텀블러", "50000008"), ("캠핑의자", "50000007"), ("립밤", "50000002")])
 def test_category_guess_on_real_saved_responses(monkeypatch, product, expected):
-    """실제 네이버 응답(2026-11-25 저장본, 분야 12개)을 고정해 둔 것으로 추정. 네트워크 없음."""
+    """실제 네이버 응답(저장본, 분야 12개)을 고정해 둔 것으로 추정. 네트워크 없음."""
     monkeypatch.setattr(api, "CACHE_DIR", FIXTURES)
     monkeypatch.setattr(api, "EXAMPLES_DIR", FIXTURES / "none")
     code, _ = market.category_guess(product, online=False)
@@ -62,14 +62,14 @@ def test_points_request_body(monkeypatch):
     fake_keys(monkeypatch)
     seen = []
     monkeypatch.setattr(api, "_http_hub", lambda keys, path, body: seen.append((path, body)) or Resp(200, {"results": [{"data": [{"period": "2025-11-01", "ratio": 1}] * 12}]}))
-    assert api.category_keyword_points("50000002", "립밤") == 12
+    assert len(api.category_keyword_ratios("50000002", "립밤")) == 12
     assert seen[0][0] == "/shopping/v1/category/keywords" and seen[0][1]["keyword"] == [{"name": "립밤", "param": ["립밤"]}]
     assert seen[0][1]["category"] == "50000002" and seen[0][1]["timeUnit"] == "month"
 
 
 def test_points_none_without_keys_or_data(monkeypatch):
     monkeypatch.setattr(api, "read_keys", lambda names, env_file=None: None)
-    assert api.category_keyword_points("50000002", "립밤") is None
+    assert api.category_keyword_ratios("50000002", "립밤") is None
 
 
 def test_product_detected_from_typed_words_not_bakery_list():
@@ -132,7 +132,6 @@ def test_ratios_and_points_read_same_response(monkeypatch):
     body = {"results": [{"data": [{"period": "2025-11-01", "ratio": 50}, {"period": "2025-12-01", "ratio": 100}]}]}
     monkeypatch.setattr(api, "_http_hub", lambda keys, path, b: Resp(200, body))
     assert api.category_keyword_ratios("50000002", "립밤") == [50.0, 100.0]
-    assert api.category_keyword_points("50000002", "립밤") == 2
 
 
 def test_bare_front_piece_is_not_my_product():

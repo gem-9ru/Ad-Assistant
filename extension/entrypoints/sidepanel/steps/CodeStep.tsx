@@ -37,7 +37,7 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
     }
   }
 
-  // EX-02 ④ 이번 광고 세팅 요약 (분석 페이지로 자동으로 넘어감)
+  // 이번 광고 세팅 요약 (분석 페이지로 자동으로 넘어감)
   const pick = (id: string) => state.settings.find((x) => x.fieldId === id)?.value;
   const summary = [pick("meta.campaign.objective"), pick("meta.adset.age_gender"), pick("meta.adset.location")].filter(Boolean).join(" · ");
   const media = [pick("meta.ad.format"), pick("meta.ad.media")].filter(Boolean).join(" · ");
@@ -48,7 +48,7 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
   const md = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8))}` : null);
   const ended = Boolean(endIso) && new Date(`${endIso}T23:59:59`) < new Date();
   const period = md(startIso) && md(endIso) ? ` (${md(startIso)}~${md(endIso)})` : "";
-  // EX-02 ③ 받은 단계는 ✓ (체크 저장소를 같이 쓴다: 분석 탭에 다녀와도 남는다)
+  // 받은 단계는 ✓ (체크 저장소를 같이 쓴다: 분석 탭에 다녀와도 남는다)
   const doneKey = `upload:${endIso ?? ""}`;
   const done = state.checks?.[doneKey] ?? [];
   const mark = (i: number) => { if (!done.includes(i)) dispatch({ type: "toggleCheck", key: doneKey, index: i }); };
@@ -62,7 +62,7 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
     <section className="flex flex-col gap-4">
       <Coach>{ended ? `광고가 끝났어요${period}. ` : ""}결과 파일을 받아서 다음에 바꿀 칸 1개를 찾아볼까요?</Coach>
       {!ended && state.endDate && (
-        // 광고가 아직 안 끝났으면 기다리기로 돌아갈 길 (QA 목록 밖)
+        // 광고가 아직 안 끝났으면 기다리기로 돌아갈 길
         <button type="button" onClick={() => dispatch({ type: "backToWait" })} className={BACK_BUTTON}>← 기다리기 화면으로</button>
       )}
       <ol className="flex flex-col gap-3 text-body">

@@ -51,8 +51,8 @@ def test_known_brand_still_dropped_when_memory_is_emptied(monkeypatch):
 def test_remembers_words_and_asks_only_new_ones(monkeypatch):
     asked = []
     monkeypatch.setattr(brands, "_ask", lambda c, p, ws: (asked.append(list(ws)) or {"투썸"} & set(ws), {w: "기능" for w in ws if w != "투썸"}))
-    assert brands.brand_words("텀블러", ["투썸", "보온"], client=object()) == {"투썸"}
-    assert brands.brand_words("텀블러", ["투썸", "보온", "유리"], client=object()) == {"투썸"}
+    assert brands.classify("텀블러", ["투썸", "보온"], client=object())[0] == {"투썸"}
+    assert brands.classify("텀블러", ["투썸", "보온", "유리"], client=object())[0] == {"투썸"}
     assert asked == [["투썸", "보온"], ["유리"]]
 
 
@@ -60,8 +60,8 @@ def test_failure_or_no_key_filters_nothing(monkeypatch):
     def boom(*a):
         raise RuntimeError("x")
     monkeypatch.setattr(brands, "_ask", boom)
-    assert brands.brand_words("텀블러", ["스탠리"], client=object()) == set()
-    assert brands.brand_words("텀블러", ["스탠리"], client=False) == set()
+    assert brands.classify("텀블러", ["스탠리"], client=object())[0] == set()
+    assert brands.classify("텀블러", ["스탠리"], client=False)[0] == set()
 
 
 def test_good_points_drop_brands_then_keep_15(monkeypatch):

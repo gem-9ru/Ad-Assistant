@@ -10,7 +10,7 @@ const QUESTIONS: { id: string; label: string; options?: string[]; number?: true 
 ];
 
 
-/** 입력 ② 내 광고 설정 (세팅값) (v4 8장, v4.2 이름): 확장 프로그램에서 오면 받은 칸 수만, 아니면 5문항(선택). */
+/** 입력 ② 내 광고 설정 (세팅값): 확장 프로그램에서 오면 받은 칸 수만, 아니면 5문항(선택). */
 export function MySettings({ received, value, onChange }: { received: number | null; value: Settings; onChange: (s: Settings) => void }) {
   if (received !== null) {
     return (
@@ -20,7 +20,7 @@ export function MySettings({ received, value, onChange }: { received: number | n
     );
   }
   const set = (id: string, v: string) => onChange({ ...value, [id]: v });
-  // 업로드 화면 접기 '내 광고 설정이 없어요' 안에 바로 펼친다 (축소안 v5: 따로 카드·버튼 없이)
+  // 업로드 화면 접기 '내 광고 설정이 없어요' 안에 바로 펼친다 (따로 카드·버튼 없이)
   return (
         <div className="flex flex-col gap-stack">
           <p className="text-soft">확장 프로그램을 연결하지 않았다면 5개만 넣어 주세요. 넣지 않아도 분석은 돼요. 넣으면 칸마다 바꿀지·둘지를 더 정확히 알려 드려요.</p>

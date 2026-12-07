@@ -1,6 +1,6 @@
-"""감사 3·4 (2026-11-26): 서버는 공개 주소(Cloudflare 터널)로 누구나 부를 수 있다.
-- 3: 터널로 온 요청(cf-connecting-ip)은 주소마다 분당 횟수 제한, 입력 길이 제한 (Claude·네이버 비용)
-- 4: 큰 값·망가진 파일로 메모리를 다 쓰거나 500이 나지 않게
+"""서버는 공개 주소(Cloudflare 터널)로 누구나 부를 수 있다.
+- 터널로 온 요청(cf-connecting-ip)은 주소마다 분당 횟수 제한, 입력 길이 제한 (Claude·네이버 비용)
+- 큰 값·망가진 파일로 메모리를 다 쓰거나 500이 나지 않게
 사장님 컴퓨터에서 바로 부르는 요청(헤더 없음)은 제한하지 않는다."""
 import io
 import zipfile
@@ -74,7 +74,7 @@ def test_api_docs_are_not_published():
 
 
 def test_examples_do_not_push_out_the_owners_result():
-    """감사 10: 예시를 몇 번 눌러도 사장님 결과 코드는 그대로 (예시는 정해진 코드 EXAM01·EXAM02)."""
+    """예시를 몇 번 눌러도 사장님 결과 코드는 그대로 (예시는 정해진 코드 EXAM01·EXAM02)."""
     c = TestClient(app)
     before = len(app_module._PLANS)
     codes = {c.get("/analysis/example").json()["code"] for _ in range(5)}
@@ -91,7 +91,7 @@ def test_public_code_lookups_are_counted():
 
 
 def test_naver_wait_is_bounded(monkeypatch):
-    """감사 11: 앞 키워드 호출이 끝나지 않으면 끝없이 줄 서지 않고 실패 문장으로 (찾기는 저장본으로 이어감)."""
+    """앞 키워드 호출이 끝나지 않으면 끝없이 줄 서지 않고 실패 문장으로 (찾기는 저장본으로 이어감)."""
     from server.engine import naver_api
     monkeypatch.setattr(naver_api, "KW_WAIT", 0.05)
     monkeypatch.setattr(naver_api, "read_keys", lambda names, env_file=None: {k: "x" for k in names})
@@ -125,7 +125,7 @@ def test_two_searches_keep_their_own_naver_records():
 
 
 def test_example_with_settings_and_settings_are_counted():
-    """감사 1: 세팅값을 넣은 예시는 부를 때마다 분석을 새로 하고 결과를 쌓는다 → 공개 주소에서는 센다."""
+    """세팅값을 넣은 예시는 부를 때마다 분석을 새로 하고 결과를 쌓는다 → 공개 주소에서는 센다."""
     c = TestClient(app)
     public = {"cf-connecting-ip": "203.0.113.5"}
     key = c.post("/settings", json={"settings": {"meta.ad.media": "사진 1장"}}, headers=public).json()["key"]
@@ -135,14 +135,14 @@ def test_example_with_settings_and_settings_are_counted():
 
 
 def test_body_without_length_is_refused():
-    """감사 6: 길이를 밝히지 않은(chunked) 본문은 크기 제한을 못 하니 받지 않는다."""
+    """길이를 밝히지 않은(chunked) 본문은 크기 제한을 못 하니 받지 않는다."""
     chunks = iter([b'{"product": "', b'x"}'])
     r = TestClient(app).post("/copies", content=chunks, headers={"content-type": "application/json"})
     assert r.status_code == 411
 
 
 def test_upload_still_works_and_does_not_block():
-    """감사 2: /analysis는 async가 아닌 def (분석이 다른 요청을 멈추지 않게)."""
+    """/analysis는 async가 아닌 def (분석이 다른 요청을 멈추지 않게)."""
     import inspect
     assert not inspect.iscoroutinefunction(app_module.analysis_upload)
     with open(app_module.DEMO_CSV, "rb") as f:

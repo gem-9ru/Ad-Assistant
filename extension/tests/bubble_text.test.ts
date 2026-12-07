@@ -1,4 +1,4 @@
-// 2026-11-26 사용자 "다 작업해줘": 말풍선 글자를 실제 동작·다른 화면과 맞춘다 (출처: 그날 실제 크롬 실행)
+// 말풍선 글자를 실제 동작·다른 화면과 맞춘다
 import { describe, expect, it } from "vitest";
 import { Guide } from "../entrypoints/adsmanager.content/guideRunner";
 import { shownDates, type GuideEntry } from "../lib/guide";

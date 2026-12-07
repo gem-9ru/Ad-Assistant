@@ -1,4 +1,4 @@
-"""진단 매트릭스 (v4 3장): 신호 → 막힌 퍼널 단계 → 바꿀 칸 1개.
+"""진단 매트릭스: 신호 → 막힌 퍼널 단계 → 바꿀 칸 1개.
 
 위에서부터(0 게재 → 1 노출 단가 → 2 클릭 → 3 도착 → 4 행동) 처음 막힌 단계의 칸을 고친다.
 막힌 곳이 없으면 5 노출 위치 집중(그 자리에 맞는 소재)을 제안한다. 6 학습 단계는 '하지 말 것'의 근거.
@@ -29,7 +29,7 @@ PATH = {
 }
 # 사장님 화면 판정 3단어 (근거 탭·개발 문서의 level 값은 채택·유력·보류 그대로)
 LABEL_OF = {"채택": "확실해요", "유력": "쪽이에요", "보류": "아직 몰라요"}
-# AN-03 상태 배지 (v4.2: 변경/검토/유지 → 테스트/다시 보기/그대로)
+# AN-03 상태 배지
 TEST, RECHECK, SAME = "테스트", "다시 보기", "그대로"
 
 _NAME_HINTS = [
@@ -55,7 +55,7 @@ def tested_field(names: List[str]) -> Optional[str]:
 
 
 def differing_fields(arms: List[Dict]) -> List[str]:
-    """세트 이름으로 보면 앞 두 세트가 다르게 둔 칸 이름들 (ALT-23). 2개 이상이면 어느 칸 덕인지 모른다."""
+    """세트 이름으로 보면 앞 두 세트가 다르게 둔 칸 이름들 . 2개 이상이면 어느 칸 덕인지 모른다."""
     if len(arms) < 2:
         return []
     names = [_suffix(a["name"]) for a in arms[:2]]
@@ -99,11 +99,11 @@ def _has_vertical(settings: Dict) -> Optional[bool]:
 
 
 def _checklist(alerts: List[Dict], label: str, days: int = 4) -> List[str]:
-    """남은 주의 알림 → 할 일 + '칸 1개만' + '같은 날 같이 시작' (v4.2 AN-06 · EX-03, ALT 번호는 숨김)."""
+    """남은 주의 알림 → 할 일 + '칸 1개만' + '같은 날 같이 시작' (AN-06 · EX-03)."""
     cfg = _loop()
     words = cfg.get("checklist", {})
     out: List[str] = []
-    last: List[str] = []   # 최종안 ③ 순서: 같은 날·여유 → 칸 1개 → N일 그대로 → 연장 규칙
+    last: List[str] = []   # 순서: 같은 날·여유 → 칸 1개 → N일 그대로 → 연장 규칙
     kinds = {a["kind"] for a in alerts if a["level"] == "warn"}
     for a in alerts:
         kind = "no_delivery_mid" if a["kind"] == "no_delivery" and not a.get("first", True) else a["kind"]   # 첫날이 아닌 날이 빔
@@ -153,7 +153,7 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
             md = "·".join(_md(a.get("date")) for a in no_delivery)
             text, short = f"{md}에 안 보여졌어요 → 다음엔 끝날 때까지 둘 다 켜 두기", f"{md}이 비었고"
         watch.append({"field_id": "meta.adset.end_date", "path": PATH["meta.adset.end_date"], "title": "시작 날짜",
-                      "text": text, "short": short})   # short: ① '다음엔 이렇게' 이유 (최종안)
+                      "text": text, "short": short})   # short: ① '다음엔 이렇게' 이유
     else:
         rows.append(_row("0", "게재", "매일 광고가 나갔어요", "ok"))
 
@@ -264,7 +264,7 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
     rows.append(_row("6", "(구조)", f"세트당 일주일에 클릭 약 {per_week:.0f}번 < {cfg['learning_events']}번 → 메타가 배우기엔 적어요" if learning else "메타가 배우기에 충분해요",
                      "watch" if learning else "ok", "meta.adset.performance_goal" if learning else None))
 
-    # 막힌 곳도, 돈이 몰린 자리도 없으면: 이긴 세팅은 그대로 두고 문구 하나만 바꿔 비교 (v4.2: 결론은 언제나 테스트 제안 1개)
+    # 막힌 곳도, 돈이 몰린 자리도 없으면: 이긴 세팅은 그대로 두고 문구 하나만 바꿔 비교 (결론은 언제나 테스트 제안 1개)
     if not any(r["status"] == "blocked" for r in rows) and "5" not in proposals:
         proposals["-"] = {"field_id": "meta.creative.copy", "new": "기본 문구를 바꾼 세트를 하나 더 만들어 보세요", "short": "+ 새 문구 1개",
                           "what": "새 문구", "reason": "크게 막힌 곳이 없어요. 지금 세팅은 그대로 두고 문구 하나만 바꿔 비교해 봐요.",
@@ -284,19 +284,19 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
         _tr = next_test_budget(100000, test_days)
         change = {"row": pick, "field_id": p["field_id"], "path": PATH[p["field_id"]], "label": label,
                   "now": settings.get(p["field_id"]), "new": p["new"], "new_short": p["short"], "reason": p["reason"],
-                  # v4.2: 결론은 돌려 본 적 없는 선택지 → 판정 배지 대신 '테스트 제안' (효과는 아직 몰라요)
+                  # 결론은 돌려 본 적 없는 선택지 → 판정 배지 대신 '테스트 제안' (효과는 아직 몰라요)
                   "tag": "테스트 제안", "tested": False, "per_set": per_set, "days": test_days, "what": what,
-                  # 설계서 AN-06 '(Test & Roll 권장 범위 안)': AN-05 전체 예산 칸 기본값(10만 원) 기준
+                  # AN-06 'Test & Roll 권장 범위 안': AN-05 전체 예산 칸 기본값(10만 원) 기준
                   "test_roll": _tr["per_set_lo"] <= per_set <= _tr["per_set_hi"],
                   "test": f"지금 세트와 {won(per_set)}씩 같이 돌려서 직접 비교해요.",
-                  "unknown": f"{josa(what)} 방문자를 더 데려올지는 이번 테스트로 확인해요.",   # 최종안 ①
+                  "unknown": f"{josa(what)} 방문자를 더 데려올지는 이번 테스트로 확인해요.",
                   "certainty": _certainty("보류", "돌려 본 적 없는 값이라 이번 테스트로 확인해요"),
                   # 근거 탭·개발 문서용: 진단 규칙 자체의 신뢰도 (확실/유력/보류 그대로)
                   "rule": {"row": pick, "level": p["level"], "why": "실측 + 진단 규칙" + (" + 메타 권장" if p.get("meta_says") else "")},
                   "grade": p["grade"], "meta_says": p.get("meta_says"), "checklist": _checklist(alerts, label, test_days)}
 
     # '총예산 넉넉하게'는 두 세트 모두 하는 조치라 비교할 칸이 아니다 → 다음 추천 칸(없으면 새 문구)도 같이 보낸다.
-    # 패널은 지난 비교가 있으면 그 칸을, 없으면 이 칸을 다시 비교한다 (2026-12-04 사용자: 두 세트가 같으면 비교할 게 없음)
+    # 패널은 지난 비교가 있으면 그 칸을, 없으면 이 칸을 다시 비교한다 (두 세트가 같으면 비교할 게 없음)
     if change and pick == "0":
         alt_key = next((r["row"] for r in rows if r["status"] == "blocked" and r["row"] != "0" and r["row"] in proposals), None) \
             or ("5" if "5" in proposals else None)
@@ -306,11 +306,10 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
     if verdict and verdict["badge"]["level"] != "채택":
         mb = (verdict.get("min_budget") or {}).get("per_group")
         ss = next((a for a in alerts if a["kind"] == "small_sample"), None)
-        # 문구는 화면설계서 v4.2 AN-01 '알림 신청이 1건뿐이라 아직 몰라요' 그대로
         why, short = ((f"{act_label}이 {int(ss['actions'])}건뿐이라 아직 몰라요", f"{josa(act_label, '은는')} {int(ss['actions'])}건뿐이라 행동은 아직 몰라요") if ss and ss.get("actions") is not None
                       else (f"클릭이 {_loop()['alerts']['min_clicks']}번이 안 모여서 아직 몰라요", f"클릭 {_loop()['alerts']['min_clicks']}번 안 됨") if ss
                       else (f"지금은 '{verdict['badge']['word']}' 단계라 더 모아야 확실해요", "더 모아야 확실해요"))
-        # short: 분석 페이지 ① '다시 보기' 요약 한 줄 (축소안 v5)
+        # short: 분석 페이지 ① '다시 보기' 요약 한 줄
         watch.insert(0, {"field_id": "meta.adset.daily_budget", "path": PATH["meta.adset.daily_budget"], "title": "예산",
                          "text": why, "short": short, "need_per_set": mb})
 
@@ -325,13 +324,12 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
             "settings": setting_rows(settings, change, keep, watch)}
 
 
-# 메타 관련성 진단 → 퍼널 단계 (v4 2장·3장: 보조 신호. 결론은 바꾸지 않고 '메타 진단도 이렇게 봤어요'로 덧붙임)
+# 메타 관련성 진단 → 퍼널 단계 (보조 신호. 결론은 바꾸지 않고 '메타 진단도 이렇게 봤어요'로 덧붙임)
 RANK_ROWS = {
     "quality": ("1", "품질 순위", "같은 사람을 두고 경쟁하는 광고보다 소재 품질이 낮게 보여요 → 소재 · 형식"),
     "engagement": ("2", "참여율 순위", "다른 광고보다 누르거나 반응하는 사람이 적어요 → 소재 · 문구"),
     "conversion": ("4", "전환율 순위", "들어온 뒤 행동이 다른 광고보다 적어요 → 랜딩 페이지 · 버튼 문구"),
 }
-RANK_WORD = {"above": "평균 이상", "average": "평균", "below": "평균 이하"}
 
 
 def _meta_signals(arms: List[Dict], rows: List[Dict]) -> List[Dict]:

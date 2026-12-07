@@ -1,4 +1,4 @@
-// EX-03 다음 테스트 (v4 5-1장): 광고 관리자에서 바꿀 칸 1개만 밝게, 나머지는 흐리게 + '유지'
+// 다음 테스트: 광고 관리자에서 바꿀 칸 1개만 밝게, 나머지는 흐리게 + '유지'
 import { render, screen, waitFor } from "@testing-library/react";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";

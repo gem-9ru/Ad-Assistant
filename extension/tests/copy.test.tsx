@@ -53,7 +53,7 @@ describe("CopyStep", () => {
     expect(screen.queryByText("배송")).toBeNull();
     expect(screen.getByRole("button", { name: /개별포장/ }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("button", { name: "문구 써 주세요" }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(/위에서 하나 이상 고르거나 여기에 적으면/)).toBeTruthy();   // 칸 바로 아래 (재검토 C)
+    expect(screen.getByText(/위에서 하나 이상 고르거나 여기에 적으면/)).toBeTruthy();   // 칸 바로 아래
   });
 
   it("sends picked chips, typed words and segment", async () => {
@@ -420,7 +420,7 @@ describe("② 문구 효능 표현 주의", () => {
     expect(screen.queryByRole("note")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /탈모/ }));
     const note = screen.getByRole("note").textContent!;
-    expect(note).toMatch(/^▲주의 '탈모': 문구에는 '○○이 고민인 분께'처럼만/);   // 할 일 먼저, 법 조항은 [왜 그래요?] 안 (재검토 C)
+    expect(note).toMatch(/^▲주의 '탈모': 문구에는 '○○이 고민인 분께'처럼만/);   // 할 일 먼저, 법 조항은 [왜 그래요?] 안
     expect(note).toContain("식품표시광고법 제8조");
   });
 });

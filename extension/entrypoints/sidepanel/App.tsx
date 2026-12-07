@@ -17,7 +17,7 @@ import { ErrorLine } from "./ui/Coach";
 import { HomeSeat } from "./ui/HomeSeat";
 
 const STAGES: { label: string; steps: Step[] }[] = [
-  { label: "준비", steps: ["prep", "find"] },   // 준비물·상품 찾기 모두 세팅 전 준비 (탭 이름이 중간에 바뀌지 않게, 2026-12-02)
+  { label: "준비", steps: ["prep", "find"] },   // 준비물·상품 찾기 모두 세팅 전 준비 (탭 이름이 중간에 바뀌지 않게)
   { label: "세팅", steps: ["copy", "questions", "guide", "wait"] },
   { label: "분석", steps: ["upload", "plan"] },
 ];
@@ -30,7 +30,7 @@ function appReduce(s: FlowState, a: Action): FlowState {
 
 export default function App() {
   const [state, dispatch] = useReducer(appReduce, undefined, initialState);
-  // 다른 화면으로 넘어가면 맨 위부터 보이게 (2026-12-04 사용자: 문구 화면이 앞 화면 스크롤 위치로 열림)
+  // 다른 화면으로 넘어가면 맨 위부터 보이게 (앞 화면 스크롤 위치로 열리지 않게)
   useEffect(() => { window.scrollTo?.(0, 0); }, [state.step]);
   const loaded = useRef(false);
 
@@ -49,7 +49,7 @@ export default function App() {
   useEffect(() => {
     const onChanged = (changes: Record<string, { newValue?: unknown }>) => {
       const next = changes[STATE_KEY]?.newValue as FlowState | undefined;
-      // 더 옛 차례(rev)의 쓰기가 늦게 도착하면 무시: [처음부터] 직후 배경의 옛 진행이 지운 상태를 되살리지 않게 (재검토 B12)
+      // 더 옛 차례(rev)의 쓰기가 늦게 도착하면 무시: [처음부터] 직후 배경의 옛 진행이 지운 상태를 되살리지 않게
       if (next && (next.rev ?? 0) < (latest.current.rev ?? 0)) return;
       if (next && JSON.stringify(next) !== JSON.stringify(latest.current)) dispatch({ type: "__load", state: next });
     };
@@ -64,12 +64,12 @@ export default function App() {
     if ((state.step === "questions" || state.step === "prep") && !spec) void loadSpec();
   }, [state.step]);
 
-  // 분석 페이지 탭을 보고 있으면 이 패널은 그 페이지 옆 광고 어시스턴트가 된다 (v4.2 AN-COM ④)
+  // 분석 페이지 탭을 보고 있으면 이 패널은 그 페이지 옆 광고 어시스턴트가 된다
   const analysis = useAnalysisTab();
-  // 광고가 끝났으면(종료일 다음 날부터) 기다리기 화면도 ③ 분석 차례로 + ③에 점 (설계서 EX-02 ①, 화면 검토 24)
+  // 광고가 끝났으면(종료일 다음 날부터) 기다리기 화면도 ③ 분석 차례로 + ③에 점
   const end = state.endDate?.slice(0, 10);
   const ended = state.step === "wait" && Boolean(end) && new Date(`${end}T23:59:59`) < new Date();
-  // 분석 탭을 보고 있어도 아직 광고를 안 켰으면(찾기·세팅) 그 단계 그대로 (재검토 B11)
+  // 분석 탭을 보고 있어도 아직 광고를 안 켰으면(찾기·세팅) 그 단계 그대로
   const late = ["wait", "upload", "plan"].includes(state.step);
   const current = (analysis && late) || ended ? 2 : STAGES.findIndex((st) => st.steps.includes(state.step));
 
@@ -94,7 +94,7 @@ export default function App() {
             </button>
           )}
         </div>
-        {/* 진행 표시: 누르는 탭처럼 보이지 않게 알약 대신 밑줄 막대 (처음 쓰는 사람 따라가기 5, 2026-11-27) */}
+        {/* 진행 표시: 누르는 탭처럼 보이지 않게 알약 대신 밑줄 막대 */}
         <ol className="mt-4 flex gap-1.5 text-caption" aria-label="진행 단계">
           {STAGES.map((st, i) => (
             <li

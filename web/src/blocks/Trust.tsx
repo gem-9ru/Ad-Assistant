@@ -1,13 +1,13 @@
 import type { Metric } from "../api";
 import { betterProb, probText, seriesBg, VerdictBadge, won } from "../ui";
 
-/** 지표 하나의 'B가 나을 확률' 막대 (70·90% 점선) + 두 세트 범위. AN-04의 🔎 안에서 CPC·CTR에 쓴다 (v4.2). */
+/** 지표 하나의 'B가 나을 확률' 막대 (70·90% 점선) + 두 세트 범위. 🔎 안에서 CPC·CTR에 쓴다. */
 export function MetricRow({ m }: { m: Metric }) {
   const p = m.prob_b_better;
   const lo = Math.min(m.a_interval[0], m.b_interval[0]), hi = Math.max(m.a_interval[1], m.b_interval[1]);
   const at = (x: number) => `${((x - lo) / (hi - lo || 1)) * 100}%`;
   const fmt = (x: number) => (m.key === "ctr" ? `${(x * 100).toFixed(2)}%` : m.key === "visits_per_1000won" ? `${x.toFixed(1)}명` : won(x));
-  // 추천 쪽 = 바이올렛, 나머지 = 회색 (v4.2)
+  // 추천 쪽 = 바이올렛, 나머지 = 회색
   const tone = (k: "A" | "B") => seriesBg(k === m.better);
   return (
     <li className="flex flex-col gap-2">

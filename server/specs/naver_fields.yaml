@@ -1,5 +1,5 @@
-# 네이버 검색광고 칸 사양 (초안, 개발 작성 11/15 → 팀 리뷰 필요)
-# 근거: data/rag/naver_searchad.md 세팅 카드 (네이버 공식 도움말 요약), 네이버_검색광고_API_종합.md
+# 네이버 검색광고 칸 사양
+# 근거: 네이버 검색광고 공식 도움말
 # kind 뜻은 meta_fields.yaml 맨 위와 같음
 
 media: naver

@@ -3,7 +3,7 @@ import { simulate, type GridRow, type Result, type Simulation } from "../api";
 import { armName, Lead } from "../steps/shared";
 import { AlertMark, band, Button, Card, HowCalculated, won } from "../ui";
 
-/** AN-05 예상 범위 (v4.2): 예산(세트당 총액)과 기간(4일/7일)을 고르면 '보통 ○명 (적게 ○명 ~ 많이 ○명)'.
+/** 예상 범위: 예산(세트당 총액)과 기간(4일/7일)을 고르면 '보통 ○명 (적게 ○명 ~ 많이 ○명)'.
  *  방문자 수 범위는 총액으로 계산하고, 기간은 하루 금액을 바꾼다: 하루에 써 본 적 없는 금액이면 '가설',
  *  메타 하루 최소보다 적으면 ▲ (광고가 안 나갈 수 있어요).
  *  10번 중 8번은 이 안에 들어요(10~90%). 써 본 적 없는 금액은 점선 + '가설'. 보통 값은 진한 보라 점(주황은 주의 색). */
@@ -55,7 +55,7 @@ export function Simulator({ r, onReload, part = "all", budget: fixedBudget, days
   const max = Math.max(...shown.map((s) => s.visits.hi), 1);
   const nt = first?.next_test;
   const who = armName(arm.name, bi);
-  // 아래·위가 같으면 한 값으로 ('1만 원~1만 원' 대신 '1만 원', QA N-04)
+  // 아래·위가 같으면 한 값으로 ('1만 원~1만 원' 대신 '1만 원')
   const perSet = nt ? (nt.per_set_lo === nt.per_set_hi ? won(nt.per_set_lo) : `${won(nt.per_set_lo)}~${won(nt.per_set_hi)}`) : "";
   const roll = nt && (
         <Card title="다음 테스트에 쓸 돈 (Test & Roll)"
@@ -101,7 +101,7 @@ export function Simulator({ r, onReload, part = "all", budget: fixedBudget, days
         <ul className="flex flex-col gap-3" aria-live="polite">
           {budgets.map((b, i) => {
             const s = shown[i];
-            // ③ 슬라이더와 같은 기준: '써 본 금액' = 하루 금액이 써 본 최대 이하 (최종안(1) '하루 2,643원(써 본 최대)'). 따로 볼 땐 총액까지
+            // ③ 슬라이더와 같은 기준: '써 본 금액' = 하루 금액이 써 본 최대 이하. 따로 볼 땐 총액까지
             const tried = compare ? s?.daily_tried ?? true : s?.tried ?? b <= spent;
             const at = (x: number) => `${(x / max) * 100}%`;
             return (

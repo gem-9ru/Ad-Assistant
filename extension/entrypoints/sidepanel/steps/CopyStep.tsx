@@ -95,7 +95,7 @@ export default function CopyStep({ state, dispatch }: Props) {
   }
   // 칩이 있으면 하나는 고르거나 적어야 한다. 칩이 없는 예전 저장본·자료 없음은 비워도 쓸 수 있게 일부러 둔다 (tests/copy.test.tsx 'old state…')
   const blocked = hasMods && all.length === 0;
-  // 효능 말 주의: 문구를 쓰기 전에도, 쓴 뒤 [고른 말 바꾸기]로 넣었을 때도 (QA W-08)
+  // 효능 말 주의: 문구를 쓰기 전에도, 쓴 뒤 [고른 말 바꾸기]로 넣었을 때도
   const healthNote = all.some(isHealth) && (
 <div role="note" className="text-caption text-warn">
               <p><span aria-hidden="true">▲</span><span className="sr-only">주의</span> {all.filter(isHealth).map((w) => `'${w}'`).join(", ")}: 문구에는 '○○이 고민인 분께'처럼만 쓸게요 ('낫는다·좋아진다'는 법에 걸릴 수 있어요).</p>
@@ -142,7 +142,7 @@ export default function CopyStep({ state, dispatch }: Props) {
   // 정하기 버튼은 고른 문구 카드 안에, 고쳐 쓰는 칸 바로 아래 (맨 아래까지 찾아 내려가지 않게)
   const confirmBlock = choice !== null && (
     <div className="flex flex-col gap-2">
-      {/* 왜 안 눌리는지를 버튼보다 먼저 (재검토 C) */}
+      {/* 왜 안 눌리는지를 버튼보다 먼저 */}
       {(!headOk || !textOk) && (draft.headline.length > HEADLINE_MAX || draft.text.length > TEXT_MAX
         ? <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> 제목은 {HEADLINE_MAX}자, 본문은 {TEXT_MAX}자까지 적을 수 있어요 (이 도구가 정한 범위예요)</p>
         : <p className="text-caption text-soft">제목과 본문을 적으면 [이 문구로 할게요]가 눌려요.</p>)}
@@ -228,7 +228,7 @@ export default function CopyStep({ state, dispatch }: Props) {
           className="rounded-button border border-field-line bg-paper px-3 py-2.5 text-body"
         />
         <p id="strengths-help" className="text-caption text-soft">적고 엔터를 누르면 고른 말로 붙어요. 쉼표로 여러 개 적어도 돼요.</p>
-        {blocked && <p className="text-caption text-soft">위에서 하나 이상 고르거나 여기에 적으면 [문구 써 주세요]가 눌려요.</p>}   {/* 아직 안 한 일은 ▲ 경고가 아니라 안내 (2026-12-03 패널 점검) */}
+        {blocked && <p className="text-caption text-soft">위에서 하나 이상 고르거나 여기에 적으면 [문구 써 주세요]가 눌려요.</p>}   {/* 아직 안 한 일은 ▲ 경고가 아니라 안내 */}
         {added.length > 0 && (
           <ul aria-label="직접 적은 말" className="flex flex-wrap gap-2">
             {added.map((w) => (

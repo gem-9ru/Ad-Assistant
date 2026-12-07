@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import type { Alert, Result } from "../api";
 import { AlertMark } from "../ui";
 
-/** 3단계 (축소안 v5): 결론 → 왜 그런지 → 준비하기. 제목은 사장님 질문.
- *  id는 옆 확장 프로그램 패널이 읽는 단계 이름이라 예전 이름을 그대로 쓴다 (② = AN-02~04, ③ = AN-05~06을 합친 화면). */
+/** 3단계: 결론 → 왜 그런지 → 준비하기. 제목은 사장님 질문.
+ *  id는 옆 확장 프로그램 패널이 읽는 단계 이름이라 AN-0n 이름을 그대로 쓴다 (② = AN-02~04, ③ = AN-05~06). */
 export const STEPS = [
   { id: "AN-01", short: "결론", title: "다음엔 이 칸 1개만 바꿔서 테스트해 보세요", parts: ["다음엔 ", "이 칸 1개만", " 바꿔서 테스트해 보세요"] },
   { id: "AN-02", short: "왜 그런지", title: "왜 이 칸이에요?", parts: ["왜 ", "이 칸", "이에요?"] },
   { id: "AN-06", short: "준비하기", title: "이 테스트를 준비해요", parts: ["이 테스트를 ", "준비해요", ""] },
 ] as const;
-/** 알림의 screen·shown_from 순서 비교용 (예전 단계 이름 전부) */
+/** 알림의 screen·shown_from 순서 비교용 (패널·서버가 쓰는 단계 이름 전부) */
 export const SCREEN_ORDER = ["AN-00", "AN-01", "AN-02", "AN-03", "AN-04", "AN-05", "AN-06"];
 
 /** 단계 제목 바로 아래 한 줄 요약(질문의 답, 필수) + 보조 설명 한 줄. */
@@ -38,7 +38,7 @@ export function sameMoney(r: Result): { base: number; counts: number[] } | null 
   return { base, counts: arms.map((a) => Math.round(((a.visits_per_1000won ?? 0) * base) / 1000)) };
 }
 
-/** 신호 (축소안 v5): ✓ 괜찮음 · ↓ 비교 대상이나 기준보다 낮음 · – 아직 몰라요(회색). ▲는 주의 알림 전용이라 신호에 안 씀. */
+/** 신호: ✓ 괜찮음 · ↓ 비교 대상이나 기준보다 낮음 · – 아직 몰라요(회색). ▲는 주의 알림 전용이라 신호에 안 씀. */
 export type SignalKind = "ok" | "worse" | "low" | "unknown";
 export function Signal({ kind }: { kind: SignalKind }) {
   if (kind === "ok") return <AlertMark level="ok" />;

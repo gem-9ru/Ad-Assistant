@@ -1,7 +1,7 @@
 import type { Result } from "../api";
 import { Card, HowCalculated, pct, seriesBg } from "../ui";
 
-/** 5 퍼널: 본 사람 → 누른 사람 → 들어온 사람. 세트별 막대 + 단계 사이 비율(범위). */
+/** 퍼널: 본 사람 → 누른 사람 → 들어온 사람. 세트별 막대 + 단계 사이 비율(범위). */
 export function Funnel({ r }: { r: Result }) {
   const f = r.funnel;
   return (

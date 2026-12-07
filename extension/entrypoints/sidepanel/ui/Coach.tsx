@@ -3,7 +3,7 @@ import wave from "../../../assets/mungchi/wave.png";
 
 /** 광고 어시스턴트가 하는 말 한 덩어리: 손 흔드는 뭉치 + 흰 말풍선 (꾸미기안_뭉치 .say · .bub: 왼쪽 아래만 각진 16px, 굵은 말은 보라).
  *  그림은 장식이라 읽지 않는다. 글자는 꾸미기안 13.5px 대신 본문 토큰(가독성). */
-/** avatar={false}: 바로 아래에 뭉치 말풍선이 또 이어질 때. 그림 자리만 비워 줄을 맞춘다 (같은 화면에 뭉치는 한 번만, 2026-11-27 사용자) */
+/** avatar={false}: 바로 아래에 뭉치 말풍선이 또 이어질 때. 그림 자리만 비워 줄을 맞춘다 (같은 화면에 뭉치는 한 번만) */
 export function Coach({ children, avatar = true }: { children: ReactNode; avatar?: boolean }) {
   return (
     <div className="flex items-end gap-2.5">
@@ -15,11 +15,11 @@ export function Coach({ children, avatar = true }: { children: ReactNode; avatar
   );
 }
 
-/** 글자만 있던 보조 단추를 단추 모양으로 (2026-11-27 사용자: ③ 분석의 밑줄 글자도 단추로). [이전 칸]·[다음 칸]과 같은 테두리 단추 */
+/** 보조 단추: [이전 칸]·[다음 칸]과 같은 테두리 단추 */
 const BUTTON_BASE = "inline-flex min-h-11 items-center justify-center self-start rounded-button border bg-paper px-4 py-2 text-label text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 /** 할 일 단추 (보라 테두리) */
 export const SECONDARY_BUTTON = `${BUTTON_BASE} border-accent font-semibold text-accent-ink`;
-/** 뒤로 가기 (← 다시 고르기 등): 테두리 없는 회색 글자라 앞으로 가는 단추와 한눈에 갈린다. 누르는 영역은 44px 그대로 (2026-12-02 사용자 A안) */
+/** 뒤로 가기 (← 다시 고르기 등): 테두리 없는 회색 글자라 앞으로 가는 단추와 한눈에 갈린다. 누르는 영역은 44px 그대로 */
 export const BACK_BUTTON = "-ml-2 inline-flex min-h-11 items-center self-start rounded-button px-2 text-label text-soft hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 /** 건너뛰기·일찍 누르지 않을 단추 (회색 테두리) */
 export const QUIET_BUTTON = `${BUTTON_BASE} border-line text-soft`;
@@ -53,8 +53,8 @@ export function ErrorLine({ message, onRetry }: { message: string; onRetry?: () 
   );
 }
 
-/** ▲ 주의 한 줄: 막지는 않지만 알고 넘어가야 하는 것 (v4 알림 모양: ▲ = 주의 전용).
- *  v4.2: 이유 → 할 일 → [다시 시도] 순서. */
+/** ▲ 주의 한 줄: 막지는 않지만 알고 넘어가야 하는 것 (▲ = 주의 전용).
+ *  이유 → 할 일 → [다시 시도] 순서. */
 export function WarnLine({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <div role="status" className="flex flex-wrap items-center gap-2 rounded-soft border-[1.5px] border-warn-line bg-warn-bg px-3 py-2 text-caption text-warn">

@@ -3,9 +3,9 @@ import { AlertMark, BigButton, Fold, Folds, josa, spaced, TestTag, VerdictBadge 
 import { Mungchi } from "../ui/Mungchi";
 import { SIGNAL_WORD } from "./shared";
 
-/** ① 결론 (최종안 · 기존 AN-01): 결론 카드 1장(주 버튼 + '왜 이 칸인지 보기' 테두리 단추) + 요약 2장. 접기 없음.
+/** ① 결론: 결론 카드 1장(주 버튼 + '왜 이 칸인지 보기' 테두리 단추) + 요약 2장. 접기 없음.
  *  결론은 돌려 본 적 없는 선택지라 판정 배지 대신 '테스트 제안' 태그. 숫자는 이유 한 줄 속 하나만.
- *  '그대로 두세요' 근거는 아직 확정이 아닌 79%(방문자) 대신 확실한 광고비 범위 (다정 절충안). */
+ *  '그대로 두세요' 근거는 아직 확정이 아닌 79%(방문자) 대신 확실한 광고비 범위. */
 export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void; onWhy: () => void }) {
   const m = r.matrix;
   const c = m.change ?? r.next.change;
@@ -55,7 +55,7 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           </> : <span className="text-soft">이번 결과로는 없어요</span>}
         </li>
         <li className="flex flex-col items-start gap-1 rounded-card border border-line bg-surface px-5 py-4 text-label shadow-card">
-          {/* 시안 ①: 문제보다 할 일을 먼저 ('다음엔 이렇게' + 체크리스트 첫 줄), 이유는 그 아래 */}
+          {/* 문제보다 할 일을 먼저 ('다음엔 이렇게' + 체크리스트 첫 줄), 이유는 그 아래 */}
           <Tag tone="watch">다음엔 이렇게</Tag>
           {c.checklist?.length ? <>
             {/* 체크리스트 첫 줄의 마지막 할 일 ('두 세트를 같은 날 같이 시작, 시작은 하루 여유 있게' → '시작은 하루 여유 있게') */}
@@ -67,7 +67,7 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           </> : <span className="text-soft">이번엔 없어요</span>}
         </li>
       </ul>}
-      {/* 12/1 팀 수정안: 패널에서 뺀 묻기 칸 대신 자주 묻는 것 3개 (답은 패널·확장 안내와 같은 사실) */}
+      {/* 자주 묻는 것 3개 (답은 패널·확장 안내와 같은 사실) */}
       <Folds title="자주 묻는 것">
         {FAQ.map(([q, a], i) => <Fold key={q} label={q} open={i === 0}>{a}</Fold>)}
       </Folds>
@@ -81,7 +81,7 @@ const FAQ = [
   ["돈은 언제 나가요?", "광고 관리자에서 사장님이 직접 '게시'한 뒤, 광고가 나가면서 나가요. 두 세트 모두 정한 총예산까지만 쓰고, 카드에는 부가세 10%가 더 붙을 수 있어요. 이 페이지는 결제·게시를 하지 않아요."],
 ] as const;
 
-const ORDER = ["visit_rate", "frequency", "ctr"];   // ①b 요약 카드 순서 (와이어: 도착 → 본 횟수)
+const ORDER = ["visit_rate", "frequency", "ctr"];   // ①b 요약 카드 순서 (도착 → 본 횟수)
 
 /** 결론 한 줄 답: '세로 소재를 넣은 세트를 하나 더 만들어, 지금 세트와 같이 돌려 보면 돼요' */
 export function oneLine(c: Change, lead = "") {
@@ -91,7 +91,7 @@ export function oneLine(c: Change, lead = "") {
 }
 
 
-/** 결론 카드 제목: '…세트를' 뒤에서 줄을 바꾼다 (최종안(1)). 휴대폰은 저절로 줄바꿈 */
+/** 결론 카드 제목: '…세트를' 뒤에서 줄을 바꾼다. 휴대폰은 저절로 줄바꿈 */
 function lineBreak(s: string) {
   const i = s.indexOf("세트를 ");
   return i < 0 ? s : <>{s.slice(0, i + 4)}<br className="max-sm:hidden" />{s.slice(i + 4)}</>;

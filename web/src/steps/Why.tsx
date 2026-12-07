@@ -7,9 +7,9 @@ import { CostPerCustomer, Method, Places, PlacesLead, short } from "./WhyCompare
 import { armName, SignalTag } from "./shared";
 import { sameMoney } from "./shared";
 
-/** ② 왜 그런지 (최종안 · 기존 AN-02 + AN-03 + AN-04 합침): 이유 3장, 장마다 문장 1줄 + 근거 그래프 1개 + 판정 배지 → '더 자세히' 접기 1개.
+/** ② 왜 그런지: 이유 3장, 장마다 문장 1줄 + 근거 그래프 1개 + 판정 배지 → '더 자세히' 접기 1개.
  *  ① 릴스로 간 돈 ② 방문 1명당 비용(○ 쪽이에요, 날짜별로 굳어지는 한 줄) ③ 광고비 범위(안 겹치면 확실해요) + 메타 권장과 다른 실측 한 줄.
- *  지표 이름(CPM·CTR) 없이 사장님 말로. 기존 화면 내용은 지우지 않고 '더 자세히' 안으로. */
+ *  지표 이름(CPM·CTR) 없이 사장님 말로. 자세한 표는 '더 자세히' 안으로. */
 export function Why({ r }: { r: Result }) {
   const c = r.matrix.change ?? r.next.change;
   const keep = r.matrix.keep[0];
@@ -74,7 +74,7 @@ export function Why({ r }: { r: Result }) {
       </div>
       {act?.status === "skip" && <p className="-mt-1 pl-1 text-label text-soft">들어온 뒤 행동{label && few?.actions != null ? `(${label} ${few.actions}건)` : ""}은 아직 몰라요</p>}
 
-      {/* 최종안: 접기는 '더 자세히' 1개. 열면 단계별 신호 · 노출 위치별 클릭 · 내 세팅 칸별 상태 · 계산 방법 */}
+      {/* 접기는 '더 자세히' 1개. 열면 단계별 신호 · 노출 위치별 클릭 · 내 세팅 칸별 상태 · 계산 방법 */}
       <Folds label="더 자세히">
         <Fold label="더 자세히" preview="단계별 신호 · 노출 위치별 클릭 · 내 세팅 칸별 상태 · 계산 방법">
           <Sub title="어디서 막혔나 · 단계별 신호" note={funnelPreview(r)}><FunnelDetail r={r} /></Sub>
@@ -90,7 +90,7 @@ export function Why({ r }: { r: Result }) {
 
 const paren = (s: string) => (s.includes(" ") ? `${s.replace(" ", "(")})` : s);   // 'B 수동' → 'B(수동)'
 
-/** 이유 1 (최종안): '돈이 인스타 릴스로 갔는데, 세로 소재가 없었어요' (설정을 받았을 때) · 아니면 서버 이유의 첫 문장 */
+/** 이유 1: '돈이 인스타 릴스로 갔는데, 세로 소재가 없었어요' (설정을 받았을 때) · 아니면 서버 이유의 첫 문장 */
 function reasonOne(r: Result): string {
   const c = r.matrix.change ?? r.next.change;
   const top = r.placements[0];
@@ -99,7 +99,6 @@ function reasonOne(r: Result): string {
 }
 
 /** 이유 한 줄: 번호 · 굵은 문장 + 작은 설명 · 끝에 판정 배지(또는 테스트 제안 태그). */
-/** 문장 → 작은 설명 → 근거 그래프 순서 (시안 '문장 1줄 + 근거 그래프 1개 + 판정 배지') */
 function Reason({ n, children, sub, tag, first, graph }: { n: number; children: ReactNode; sub: string; tag?: ReactNode; first?: boolean; graph?: ReactNode }) {
   return (
     // 휴대폰: 번호 · 문장만 한 줄, 배지는 문장 아래, 그래프는 카드 너비 전체 (좁은 칸에 갇히지 않게)

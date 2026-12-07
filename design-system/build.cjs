@@ -211,7 +211,7 @@ const PAIRS = [
   ["semantic.tone.hold", "semantic.tone.surface", "text", "아직 몰라요 글자 (흰 바탕)"],
   ["semantic.tone.on-meta", "semantic.tone.block", "text", "■ 모양 안 ✕"],
   ["semantic.tone.on-meta", "semantic.tone.info", "text", "● 모양 안 i"],
-  ["semantic.tone.on-accent", "semantic.tone.reference", "text", "● 참고만 배지 글자 (ALT-22)"],
+  ["semantic.tone.on-accent", "semantic.tone.reference", "text", "● 참고만 배지 글자"],
   ["semantic.tone.block", "semantic.tone.block-bg", "ui", "■ 차단 모양 (연한 바탕)"],
   ["semantic.tone.info", "semantic.tone.info-bg", "ui", "● 참고 모양 (연한 바탕)"],
   ["semantic.tone.ok", "semantic.tone.ok-bg", "ui", "✓ 정상 모양 (연한 바탕)"],

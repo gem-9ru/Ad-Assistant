@@ -9,8 +9,8 @@ import { Backtest } from "./PrepBacktest";
 import { Evidence } from "./PrepEvidence";
 import { oneLine } from "./Conclusion";
 
-/** ③ 준비하기 (최종안 · 기존 AN-05 + AN-06 합침): 지금 세트 vs 새 세트 → 예산 슬라이더(결과 한 줄) → 광고 관리자에서 할 일 3개 → 보내기.
- *  예산은 칩 대신 슬라이더 1개 (최종안 A: '왜 하필 이 금액?'이 안 나오게). 3,000~30,000원 1,000원 단위 결과표를 서버가 한 번에 계산해 두고,
+/** ③ 준비하기: 지금 세트 vs 새 세트 → 예산 슬라이더(결과 한 줄) → 광고 관리자에서 할 일 3개 → 보내기.
+ *  예산은 칩 대신 슬라이더 1개 ('왜 하필 이 금액?'이 안 나오게). 3,000~30,000원 1,000원 단위 결과표를 서버가 한 번에 계산해 두고,
  *  움직일 때마다 '방문자 보통 ○명 (적게 ~ 많이)' 한 줄만 바뀐다. 처음 위치는 추천 금액(서버 per_set, 하루 최소를 넘는 가장 작은 금액).
  *  이 페이지는 결제·게시를 하지 않는다. */
 export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (budget: number, days: number) => void; onReload?: () => void; onBack?: () => void }) {
@@ -28,13 +28,13 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
   const who = armsAll[bi] ? armName(armsAll[bi]!.name, bi) : "지금 세트";
   const rows = grid ?? [];
   const lo = rows[0]?.budget ?? 3000, hi = rows[rows.length - 1]?.budget ?? 100000;
-  // 눈금 자리: 3만 원까지 왼쪽 절반, 그 위 10만 원까지 오른쪽 절반 (최종안(1) — 작은 금액을 자세히)
+  // 눈금 자리: 3만 원까지 왼쪽 절반, 그 위 10만 원까지 오른쪽 절반 (작은 금액을 자세히)
   const at = (b: number) => (b <= mid ? ((b - lo) / (mid - lo || 1)) * 50 : 50 + ((b - mid) / (hi - mid || 1)) * 50);
   const row = rows.find((x) => x.budget === budget);
   const idx = Math.max(0, rows.findIndex((x) => x.budget === budget));
   const tested = Math.max(lo, ...rows.filter((x) => x.daily_tried).map((x) => x.budget));       // 써 본 범위 (하루 최대 × 기간)
   // 추천 = 서버 금액(per_set) 이상이면서 고른 기간에 하루 최소를 넘는 가장 작은 칸 (7일이면 더 커진다). 범위 밖이면 끝 칸
-  // + 판정할 만큼 모이는 금액(hard 아님)부터: 추천이 ▲ '아직 몰라요' 구간에 들어가지 않게 (예산 위험 수정안의 '걸리는 점')
+  // + 판정할 만큼 모이는 금액(hard 아님)부터: 추천이 ▲ '아직 몰라요' 구간에 들어가지 않게
   const start = rows.find((x) => x.budget >= perSet && !x.below_daily_min && !x.hard)?.budget
     ?? rows.find((x) => x.budget >= perSet && !x.below_daily_min)?.budget ?? rows[rows.length - 1]?.budget ?? perSet;
   // 결과표가 오거나 기간이 바뀌면: 안 움직였으면 추천으로, 움직였는데 표에 없는 금액이면 가장 가까운 칸으로
@@ -44,11 +44,11 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
     else if (!rows.some((x) => x.budget === budget)) setBudget(rows.reduce((a, x) => (Math.abs(x.budget - budget) < Math.abs(a.budget - budget) ? x : a)).budget);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grid, start]);
-  // 끄는 동안의 손잡이 자리(0~1000): 손잡이·보라 막대·금액 말풍선은 손을 그대로 따라가고 금액만 가까운 칸으로 (떼면 그 칸에 붙음, 2026-12-02 사용자 '부드럽지 않아')
+  // 끄는 동안의 손잡이 자리(0~1000): 손잡이·보라 막대·금액 말풍선은 손을 그대로 따라가고 금액만 가까운 칸으로 (떼면 그 칸에 붙음)
   const [drag, setDrag] = useState<number | null>(null);
   const dragging = useRef(false);
   const shown = drag !== null ? drag / 10 : at(budget);
-  // 예산 위험 구간 (2026-12-02 수정안): 기준은 서버 결과표 그대로 — ■ 하루 최소 미만(below_daily_min), ▲ 두 세트 합쳐 클릭 30번이 모일 가능성 80% 미만(hard, rules.yaml judge_min),
+  // 예산 위험 구간: 기준은 서버 결과표 그대로 — ■ 하루 최소 미만(below_daily_min), ▲ 두 세트 합쳐 클릭 30번이 모일 가능성 80% 미만(hard, rules.yaml judge_min),
   // ● 써 본 적 없는 금액(daily_tried 아님), ▲ 반복 노출(rules.yaml many_from 위)
   const minOk = rows.find((x) => !x.below_daily_min)?.budget ?? hi;        // 이 금액부터 하루 최소를 넘는다
   const judgeOk = rows.find((x) => !x.hard && x.budget >= minOk)?.budget ?? hi;   // 하루 최소를 넘는 금액 중 판정할 만큼 모이는 첫 금액 (최소 아래 금액은 세지 않음)
@@ -62,7 +62,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
   // 옆 광고 어시스턴트(확장 프로그램 패널)로 보낸다. 패널이 안 열려 있을 때를 위해 코드도 복사해 둔다.
   // 보낸 결과는 버튼 아래에 남긴다 (코드는 패널이 안 열려 있을 때 꼭 필요해서 잠깐 뜨는 알림에만 두지 않음)
   const [sent, setSent] = useState<{ budget: number; copied: boolean } | null>(null);
-  // ■·▲ 금액이면 '알고 보낼게요'를 체크해야 보낸다 (2026-12-02 수정안). 금액·기간을 바꾸면 다시 체크
+  // ■·▲ 금액이면 '알고 보낼게요'를 체크해야 보낸다. 금액·기간을 바꾸면 다시 체크
   const [ack, setAck] = useState("");
   const risky = zone === "min" || zone === "few" || zone === "repeat";
   const ackKey = `${budget}·${days}`;
@@ -102,7 +102,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
             <span aria-hidden="true" className="absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-l-badge bg-line" style={{ width: `${at(tested)}%` }} />
             <span aria-hidden="true" className="rail-guess absolute top-1/2 right-0 h-3 -translate-y-1/2 rounded-r-badge" style={{ left: `${at(tested)}%` }} />
             <span aria-hidden="true" className="absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-badge bg-linear-90 from-accent-line to-accent" style={{ width: `${shown}%` }} />
-            {/* 기준선 (수정안): ■ 하루 최소(빨간 실선) · ▲ 판정(주황 점선) · 써 본 범위(배 색) · ▲ 반복 노출(주황 점점선). 뜻은 아래 구간 설명 */}
+            {/* 기준선: ■ 하루 최소(빨간 실선) · ▲ 판정(주황 점선) · 써 본 범위(배 색) · ▲ 반복 노출(주황 점점선). 뜻은 아래 구간 설명 */}
             <span aria-hidden="true" className="hatch-block absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-l-badge" style={{ width: `${at(minOk)}%` }} />
             {judgeOk > minOk && <span aria-hidden="true" className="hatch-warn absolute top-1/2 h-3 -translate-y-1/2" style={{ left: `${at(minOk)}%`, width: `${at(judgeOk) - at(minOk)}%` }} />}
             {manyFrom < hi && <span aria-hidden="true" className="rail-repeat absolute top-1/2 right-0 h-3 -translate-y-1/2 rounded-r-badge" style={{ left: `${at(manyFrom)}%` }} />}
@@ -143,7 +143,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
         </p>}
         {grid && <p className="text-caption text-soft">{(mid / 10000).toLocaleString()}만 원까지는 1,000원씩, 그 위는 5,000원씩 움직여요</p>}
         {grid && (
-          // 구간 설명 (수정안): 금액은 고른 기간(4일·7일)에 맞춰 서버 결과표에서
+          // 구간 설명: 금액은 고른 기간(4일·7일)에 맞춰 서버 결과표에서
           <ul aria-label="구간 설명" className="flex flex-col gap-1 rounded-soft bg-sunk px-3 py-2.5 text-caption text-soft">
             <li><span aria-hidden="true" className="hatch-block mr-1.5 inline-block h-2 w-5 rounded-badge align-middle" /><b className="text-block-ink">■</b> {plain(minOk)} 미만 · 안 나갈 수 있음</li>
             {judgeOk > minOk && <li><span aria-hidden="true" className="hatch-warn mr-1.5 inline-block h-2 w-5 rounded-badge align-middle" /><b className="text-warn">▲</b> {plain(judgeOk)} 미만 · 판정하기엔 적음</li>}
@@ -169,12 +169,12 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
               <span className="text-soft">(적게 {Math.round(row.visits.lo)}명 ~ 많이 {Math.round(row.visits.hi)}명)</span>
               {!row.daily_tried && <span className="rounded-badge border-[1.5px] border-dashed border-disabled-line bg-hold-bg px-2 text-caption font-bold text-hold">가설</span>}</p>
             <p className="text-caption text-soft">지금 세팅({who})으로 계산 · 10번 중 8번은 이 안에 들어요{c.what ? ` · ${c.what} 효과는 아직 재 본 적 없어요` : ""}</p>
-            {/* 지금 구간 한 줄 (수정안: ■ 빨강 · ▲ 주황 · ● 참고 · ✓ 괜찮아요) */}
+            {/* 지금 구간 한 줄 (■ 빨강 · ▲ 주황 · ● 참고 · ✓ 괜찮아요) */}
             <p role="status" className={`flex items-start gap-2 rounded-soft border-[1.5px] px-4 py-2.5 text-label ${ZONE[zone].box}`}>
               <span aria-hidden="true" className="font-bold">{ZONE[zone].sign}</span>
               <span><b>{ZONE[zone].title}</b> {zoneLine(zone, { daily, dailyMin: won(row.daily_min ?? 0), minOk: plain(minOk), judgeOk: plain(judgeOk), judge: Math.round(row.judge * 100), days })}</span>
             </p>
-            {/* 금액 점검 4줄 (수정안): 걸리는 줄만 강조 */}
+            {/* 금액 점검 4줄: 걸리는 줄만 강조 */}
             <ul aria-label="금액 점검" className="flex flex-col gap-1.5 border-t border-dashed border-line pt-3 text-label">
               <li className="text-caption font-bold text-soft">금액 점검</li>
               {([
@@ -202,7 +202,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
         </p>
       </section>
 
-      {/* 12/1 팀 수정안: 체크리스트를 광고 관리자 순서 3단계 한 상자로. 패널(assistant.py AN-06)도 '할 일 3개'라고 말한다 */}
+      {/* 체크리스트는 광고 관리자 순서 3단계 한 상자. 패널도 '할 일 3개'라고 말한다 */}
       <section aria-labelledby="check-title" className="flex flex-col gap-3 rounded-card border-2 border-accent bg-surface p-card shadow-card">
         <h2 id="check-title" className="text-body font-extrabold"><span aria-hidden="true">📝 </span>광고 관리자에서 할 일 3개</h2>
         <ol className="overflow-hidden rounded-card border border-line">
@@ -234,7 +234,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
 
 
       {row && (
-        // 보내기 전 확인 (수정안): 지금 고른 금액을 다시 보여 주고, 위험 구간이면 이유 한 줄 + 체크
+        // 보내기 전 확인: 지금 고른 금액을 다시 보여 주고, 위험 구간이면 이유 한 줄 + 체크
         <section aria-label="보내기 전 확인" className={`flex flex-col gap-2 rounded-soft border-2 px-4 py-3.5 print:hidden ${zone === "min" ? "border-block-line bg-block-bg" : risky ? "border-warn-line bg-warn-bg" : "border-accent-line bg-accent-soft"}`}>
           <p className="text-body font-extrabold">이 금액으로 보낼까요?</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-label">
@@ -268,7 +268,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
           <span className="text-soft">패널이 닫혀 있었다면 받지 못했어요 → 확장 프로그램 아이콘을 눌러 패널을 열고, ③ 분석 › [코드 6자리로 넣기]에 이 코드를 넣어 주세요</span>
         </p>
       )}
-      {/* 최종안: 접기는 '더 자세히' 1개. 보내기 전 확인이 할 일 3개 바로 아래·보내기 단추 바로 위에 오게 단추 아래로 (예산 위험 수정안) */}
+      {/* 접기는 '더 자세히' 1개. 보내기 전 확인이 보내기 단추 바로 위에 오게 단추 아래로 */}
       <Folds label="더 자세히">
         <Fold label="더 자세히" preview="전체 예산으로 정하기 (Test & Roll) · 예측이 맞았나 · 근거">
           <Sub title="전체 예산으로 정하기" note="Test & Roll: 전체의 약 8~20%"><Simulator r={r} onReload={onReload} part="roll" budget={budget} days={days} /></Sub>
@@ -283,7 +283,7 @@ export function Prep({ r, onSend, onReload, onBack }: { r: Result; onSend?: (bud
 /** 금액 말풍선이 양 끝에서 카드 밖으로 나가지 않게: 왼쪽 끝은 왼쪽 맞춤, 오른쪽 끝은 오른쪽 맞춤 */
 const edge = (pos: number) => (pos < 6 ? "-translate-x-[0.75rem]" : pos > 94 ? "-translate-x-[calc(100%-0.75rem)]" : "-translate-x-1/2");
 
-/** '돌리는 동안' 줄의 '딱 하루만'은 굵게 (최종안: '될 때까지 늘린 것 아니냐'는 질문을 막는 규칙이라 눈에 띄게) */
+/** '돌리는 동안' 줄의 '딱 하루만'은 굵게 ('될 때까지 늘린 것 아니냐'는 질문을 막는 규칙이라 눈에 띄게) */
 function boldOnce(t: string) {
   const i = t.indexOf("딱 하루만");
   return i < 0 ? t : <>{t.slice(0, i)}<b>딱 하루만</b>{t.slice(i + 5)}</>;
@@ -337,7 +337,7 @@ function zoneLine(z: Zone, v: { daily: string; dailyMin: string; minOk: string; 
   return "하루 최소를 넘고, 써 본 범위 안이에요.";
 }
 
-/** 보내기 전 확인의 이유 한 문장 (수정안 그대로: 할 일은 위 구간 줄에 있으니 여기선 왜인지만) */
+/** 보내기 전 확인의 이유 한 문장 (할 일은 위 구간 줄에 있으니 여기선 왜인지만) */
 function whyLine(z: Zone, v: { daily: string; dailyMin: string; judge: number; many: string }): string {
   if (z === "min") return `■ 하루 ${v.daily}은 메타 하루 최소(약 ${v.dailyMin})보다 적어서 광고가 안 나갈 수 있어요.`;
   if (z === "few") return `▲ 두 세트 합쳐 클릭 30번이 모일 가능성이 ${v.judge}%라 결론이 '아직 몰라요'로 끝날 수 있어요.`;
@@ -346,7 +346,7 @@ function whyLine(z: Zone, v: { daily: string; dailyMin: string; judge: number; m
 }
 
 /** 내 컴퓨터(localhost)에서만: 주소에 ?demo=few면 하루 최소를 넘는 첫 4칸을 '클릭 30번 가능성 60%'로 바꿔 ▲ 판정 구간을 보여 준다.
- *  예시 데이터엔 이 구간이 없어서 화면 확인용 (2026-12-03 사용자). 공개 페이지(ad-report)에서는 아무 일도 안 한다 */
+ *  예시 데이터엔 이 구간이 없어서 화면 확인용. 공개 페이지(ad-report)에서는 아무 일도 안 한다 */
 function demoFew(rows: GridRow[] | null): GridRow[] | null {
   if (!rows || typeof location === "undefined" || location.hostname !== "localhost" || new URLSearchParams(location.search).get("demo") !== "few") return rows;
   const from = rows.findIndex((x) => !x.below_daily_min);
