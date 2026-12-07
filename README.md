@@ -180,7 +180,7 @@ python3 -m venv .venv && .venv/bin/pip install -r server/requirements.txt
 
 - Node 버전은 `mise.toml`을 따름 (`mise install`)
 - 테스트: 서버 `.venv/bin/python -m pytest -q` (336개), 확장 `cd extension && npx vitest run` (592개), 웹 `cd web && npx vitest run` (41개)
-- 기획 단계의 Streamlit 버전(v0.4~v2)은 [Tags](https://github.com/gem-9ru/Ad-Assistant/tags)와 `release/*` 브랜치에 있음
+- 기획 단계의 Streamlit 버전(v0.4~v2)은 [Tags](https://github.com/gem-9ru/Ad-Assistant/tags)에 있음
 
 ## Team
 
