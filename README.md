@@ -1,8 +1,23 @@
 # Ad Assistant: 초보 광고주를 위한 메타 광고 세팅·분석 서비스
 
+> 메타 광고를 처음 하는 사장님이 결과 파일 하나로 **"다음엔 이 칸 하나만 바꿔 보세요"**를 받는 서비스
+> BOAZ 27기 데이터 시각화 부문 2차 프로젝트 · 윤다정 · 황희수 · 유제명 · 2026.11 ~ 2026.12
+
+| 바로가기 | |
+|---|---|
+| 발표자료 | [광고어시스턴트_최종발표.pdf](발표자료/광고어시스턴트_최종발표.pdf) |
+| 크롬 확장 프로그램 | [zip 받기](https://github.com/gem-9ru/Ad-Assistant/releases/latest/download/ad-assistant-chrome-extension.zip) · [설치 방법](https://github.com/gem-9ru/Ad-Assistant/releases/latest) |
+| 분석 페이지 | 공개 서버는 발표 뒤 종료. [Getting Started](#getting-started)로 서버를 띄운 뒤 `localhost:8000/analysis` → '베이커리 실험 1 예시' |
+
+## TL;DR
+
+- 지출 한도 **11,000원**으로 메타 광고 A/B 실험을 직접 두 차례 집행
+- 노출 위치를 수동으로 고르면 자동보다 노출 단가(CPM)가 **15% 저렴** (95% 구간이 겹치지 않음, 메타 공식 A/B에서는 36%)
+- "B가 나을 확률"이 하루씩 쌓을 때 **26% → 65% → 79%**로 뒤집혀, 판정을 3단계(확실해요 · B 쪽이에요 · 아직 몰라요)로 나누고 최소 4일 유지를 안내
+
 ## Overview
 
-메타 광고를 처음 하는 소상공인이 결과를 보고 **"다음엔 이 칸 하나만 바꿔 보세요"**를 받을 수 있도록, 직접 돌린 광고 실험을 근거로 세팅과 분석을 한 흐름으로 잇는 서비스 「광고 어시스턴트」를 만듦.
+네이버 검색 데이터로 타깃을 찾고(① 찾기), 메타 광고 관리자 위에서 칸마다 안내하고(② 세팅), 결과 파일로 바꿀 칸 1개를 알려 주는(③ 분석) 흐름을 한 서비스로 이음.
 
 | 분석 질문 | 내용 |
 |---|---|
@@ -11,11 +26,7 @@
 | Q3 | 어느 세팅이 나은가 (같은 기간 A/B 비교) |
 | Q4 | 다음 테스트에 얼마를 써야 하는가 (예상 방문자 범위) |
 
-- 타깃은 네이버 검색 데이터에서 찾고, 광고는 메타(인스타그램·페이스북)에서 집행
-- 가상 상점 '수제 쿠키'로 메타 광고 A/B 실험을 두 차례 직접 집행 (계정 지출 한도 11,000원, 결제·개인정보 수집 없음)
-- 공개 서버는 발표 뒤 종료함. 서버를 내 컴퓨터에서 띄우면 분석 페이지(`localhost:8000/analysis`)의 '베이커리 실험 1 예시'로 결과를 볼 수 있음 ([Getting Started](#getting-started))
-- 크롬 확장 프로그램(내 컴퓨터 서버에 연결): [zip 받기](https://github.com/gem-9ru/Ad-Assistant/releases/latest/download/ad-assistant-chrome-extension.zip) · [설치 방법](https://github.com/gem-9ru/Ad-Assistant/releases/latest)
-- 발표자료: [광고어시스턴트_최종발표.pdf](발표자료/광고어시스턴트_최종발표.pdf)
+- 가상 상점 '수제 쿠키'로 실험 (결제 · 개인정보 수집 없음)
 
 <p align="center">
   <img src="docs/images/ad_assistant_hero.png" width="90%" alt="광고 어시스턴트: 크롬 확장 프로그램과 분석 페이지">
@@ -57,8 +68,11 @@
 
 2. **결과 파일 전처리**
    - 205행 × 8열, 8개 구역이 섞인 메타 원본을 일별 표(4일 × 2세트)와 노출 위치 표(11칸)로 정리
-   - 예외 규칙 7개: UTF-8 · CP949 둘 다 읽기, 영문·한글 머리글 통일, 합계 행 제외, 도달은 더하지 않기, 링크 클릭 열 확인, 일자별 합과 기간 합이 1% 넘게 다르면 분석 중단, 노출 0인 날은 판정에서 제외
-   - 이 규칙이 그대로 분석 페이지의 '이상 알림'이 됨
+   - 예외 규칙 7개를 두고, 이 규칙이 그대로 분석 페이지의 '이상 알림'이 됨
+     <details><summary>예외 규칙 7개 보기</summary>
+
+     UTF-8 · CP949 둘 다 읽기, 영문·한글 머리글 통일, 합계 행 제외, 도달은 더하지 않기, 링크 클릭 열 확인, 일자별 합과 기간 합이 1% 넘게 다르면 분석 중단, 노출 0인 날은 판정에서 제외
+     </details>
 
 3. **판정 방법**
    - 노출 단가(CPM): 감마-포아송 사후분포 **40만 번** 샘플링으로 95% 구간 계산
@@ -160,10 +174,11 @@ flowchart LR
 cp .env.example .env                                   # 네이버 · Claude 키 넣기 (없으면 COACH_OFFLINE=1로 예시만)
 python3 -m venv .venv && .venv/bin/pip install -r server/requirements.txt
 .venv/bin/uvicorn server.app:app --port 8000
-cd web && npm install && npm run build                 # 서버가 /analysis로 띄움
-cd extension && npm install && npx wxt build           # 크롬에서 .output/chrome-mv3 로드
+(cd web && npm install && npm run build)               # 서버가 /analysis로 띄움
+(cd extension && npm install && npx wxt build)         # 크롬 확장 관리에서 extension/.output/chrome-mv3 로드
 ```
 
+- Node 버전은 `mise.toml`을 따름 (`mise install`)
 - 테스트: 서버 `.venv/bin/python -m pytest -q` (336개), 확장 `cd extension && npx vitest run` (592개), 웹 `cd web && npx vitest run` (41개)
 - 기획 단계의 Streamlit 버전(v0.4~v2)은 [Tags](https://github.com/gem-9ru/Ad-Assistant/tags)와 `release/*` 브랜치에 있음
 
