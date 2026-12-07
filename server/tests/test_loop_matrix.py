@@ -75,3 +75,27 @@ def test_tested_field_is_read_from_set_names():
     assert matrix.tested_field(["A_20대", "B_30대"]) == "meta.adset.age_gender"
     assert matrix.tested_field(["A_문구1", "B_문구2"]) == "meta.creative.copy"
     assert matrix.tested_field(["세트1", "세트2"]) is None
+
+
+def test_empty_day_that_is_not_the_first_says_its_date():
+    """예시 1(모닝빈)은 11/18이 비었다: '첫날'·'시작은 하루 여유'라고 하지 않는다."""
+    r = loop_run.run(read_export("server/data/demo/모닝빈_메타AB_20261117-20261120.csv"))
+    shorts = [w["short"] for w in r["matrix"]["watch"]]
+    assert "11/18이 비었고" in shorts and "첫날이 비었고" not in shorts
+    assert r["matrix"]["change"]["checklist"][0] == "두 세트를 같은 날 같이 시작, 끝날 때까지 둘 다 켜 두기"
+    assert "첫날" not in next(a["todo"] for a in r["alerts"] if a["kind"] == "no_delivery")
+    o = oven()
+    assert "첫날이 비었고" in [w["short"] for w in o["matrix"]["watch"]]
+
+
+def test_budget_blocked_change_also_sends_next_field_to_compare():
+    """'총예산 넉넉하게'는 두 세트 모두 하는 조치 → 비교할 다음 추천 칸(alt)도 보낸다 (2026-12-04 사용자: 두 세트가 같으면 비교할 게 없음)."""
+    b = read_export(OVEN)
+    df = b.tables["meta_daily"].df
+    days = sorted(df["date"].unique())
+    for col in ("spend", "impressions", "link_clicks", "landing_page_views"):
+        df.loc[df["date"].isin(days[:3]), col] = 0
+    c = loop_run.run(b)["matrix"]["change"]
+    assert c["row"] == "0" and c["field_id"] == "meta.adset.daily_budget"
+    assert c["alt"]["field_id"] != "meta.adset.daily_budget" and c["alt"]["label"] and c["alt"]["what"]
+    assert "alt" not in oven()["matrix"]["change"]

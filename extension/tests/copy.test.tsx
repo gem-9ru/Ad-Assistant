@@ -53,7 +53,7 @@ describe("CopyStep", () => {
     expect(screen.queryByText("배송")).toBeNull();
     expect(screen.getByRole("button", { name: /개별포장/ }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByRole("button", { name: "문구 써 주세요" }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(/위에서 하나 이상 고르거나 여기에 적어 주세요/)).toBeTruthy();   // 칸 바로 아래 (재검토 C)
+    expect(screen.getByText(/위에서 하나 이상 고르거나 여기에 적으면/)).toBeTruthy();   // 칸 바로 아래 (재검토 C)
   });
 
   it("sends picked chips, typed words and segment", async () => {
@@ -91,7 +91,7 @@ describe("CopyStep", () => {
     render(<CopyStep state={withMods()} dispatch={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /개별포장/ }));
     fireEvent.click(screen.getByRole("button", { name: "문구 써 주세요" }));
-    await waitFor(() => expect(screen.getAllByText("이 문구에 쓴 말: 개별포장 · 선물로 찾는 손님")).toHaveLength(3));
+    await waitFor(() => expect(screen.getAllByText("이 문구에 쓴 말: 개별포장")).toHaveLength(3));   // 손님 무리 이름은 위 카드에 있어 뺌
   });
 
   it("change customer goes back to find", () => {
@@ -343,7 +343,7 @@ describe("② 문구 기억 · 자리별 미리 보기 · 틀 문장 알림", ()
     await waitFor(() => screen.getByRole("radio", { name: "1안: 제목 1" }));
     fireEvent.click(screen.getByRole("radio", { name: "1안: 제목 1" }));
     expect((screen.getByRole("radio", { name: "인스타 피드" }) as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText(/인스타 피드는 제목 40자, 본문 125자가 권장돼요/)).toBeTruthy();
+    expect(screen.getByText(/제목이 실제로 보이는 자리는 광고 관리자/)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "스토리" }));
     expect(screen.getByText(/스토리는 9:16 세로 사진이 권장돼요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "페이스북 피드" }));

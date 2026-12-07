@@ -1,4 +1,4 @@
-"""이상 알림 3단계 (v4 6장, 문구는 v4.2 AN-ALT·AN-TXT): ■ 차단 · ▲ 주의 · ● 참고.
+"""이상 알림 3단계 (v4 6장, 문구는 v4.2 AN-ALT·AN-TXT): ■ 차단 · ▲ 주의 · ⓘ 참고 (참고는 판정 배지 ●와 겹치지 않게 ⓘ, 2026-11-28).
 
 이상한 데이터로 잘못된 결론을 내지 않게, 결론보다 먼저 계산한다. 기준값은 rules.yaml loop.alerts.
 색만으로 구분하지 않게 모양(mark)을 같이 준다 (WCAG 1.4.1). ▲는 주의 전용.
@@ -9,9 +9,8 @@ from typing import Dict, List, Optional
 from ..specs import loop as _loop
 from .words import won as _won
 
-MARK = {"block": "■", "warn": "▲", "info": "●"}
+MARK = {"block": "■", "warn": "▲", "info": "ⓘ"}
 ORDER = {"block": 0, "warn": 1, "info": 2}
-REQUIRED = {"spend": "지출 금액", "impressions": "노출", "link_clicks": "링크 클릭", "landing_page_views": "랜딩 페이지 조회"}
 
 
 def parse_won(text) -> float:
@@ -32,16 +31,8 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
     daily = bundle.tables["meta_daily"].df
     out: List[Dict] = []
 
-    # ■ 차단: 필수 열 · 합계 불일치
-    missing = [k for k in REQUIRED if k not in daily.columns]
+    # ■ 차단: 빈 도착 칸 · 합계 불일치 (빠진 열은 올릴 때 서버가 400으로 막는다: meta_export.MUST)
     no_visits = "landing_page_views" not in daily.columns or float(daily["landing_page_views"].sum()) == 0
-    if "meta_placement" not in bundle.tables:
-        missing.append("placement")
-    for k in missing:
-        name = "노출 위치(분석 데이터)" if k == "placement" else REQUIRED[k]
-        text = "노출 위치별로 나눠서 다시 내보내 주세요." if k == "placement" else f"'{name}' 열이 없어요."
-        out.append(_a("block", "missing_column", text,
-                      f"광고 관리자 › 광고 세트 탭 › 표 위 '분석 데이터'에서 '일 · 노출 위치'에 체크하고 '{name}' 열이 보이게 해서 다시 내보내 주세요.", "AN-00"))
     if no_visits and "landing_page_views" in daily.columns:
         # 열은 있는데 칸이 다 비었으면 다시 내보내도 같다: 웹사이트에 픽셀이 없거나 성과 목표가 랜딩 페이지 조회가 아닌 경우
         out.append(_a("block", "missing_column", "'랜딩 페이지 조회' 칸이 다 비어 있어요.",
@@ -66,10 +57,13 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
     # ▲ 주의
     for w in check.get("warnings", []):
         if w["kind"] == "no_delivery":
-            extra = {"date": w.get("date")}
+            extra = {"date": w.get("date"), "first": w.get("date") == (check.get("period") or {}).get("first")}
             if w.get("later"):
                 extra["later"] = w["later"]   # 다음 화면 알림 바: '11/17은 광고가 안 나가서 비교에서 뺐어요'
-            out.append(_a("warn", "no_delivery", w["text"], "첫날은 심사로 늦게 나갈 수 있어요. 다음엔 시작 시간을 하루 여유 있게 잡아 주세요. 이 날은 비교에서 뺐어요.", "AN-01", **extra))
+            # '비교에서 뺐어요'는 알림 글(text)에 이미 있다 → 할 일만 (패널에서 둘을 이어 붙이면 같은 말이 두 번 나왔음, 2026-12-03)
+            todo = ("첫날은 심사로 늦게 나갈 수 있어요. 다음엔 시작 시간을 하루 여유 있게 잡아 주세요."
+                    if extra["first"] else "다음엔 끝날 때까지 두 세트를 다 켜 두세요.")
+            out.append(_a("warn", "no_delivery", w["text"], todo, "AN-01", **extra))
         elif w["kind"] == "placement_skew":
             out.append(_a("warn", "an_skew", w["text"], "노출 위치를 직접 고르기(수동)로 바꿔 Audience Network를 빼 보세요.", "AN-04"))
 
@@ -122,7 +116,7 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
 
     from .matrix import differing_fields
     differ = differing_fields(arms)
-    # ● 참고: 메타 추천 ≠ 실측 (메타는 자동 노출 위치를 권장)
+    # ⓘ 참고: 메타 추천 ≠ 실측 (메타는 자동 노출 위치를 권장)
     auto = [a for a in arms if "자동" in a["name"]]
     manual = [a for a in arms if "자동" not in a["name"]]
     if len(arms) >= 2 and auto and manual and auto[0].get("cpm") and manual[0].get("cpm") and manual[0]["cpm"] < auto[0]["cpm"]:
@@ -135,19 +129,19 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
             out.append(_a("info", "meta_vs_measured", f"메타는 '노출 위치 자동'을 권하지만, 우리가 돌려 본 결과에선 '직접 고르기(수동)'가 광고비가 {pct:.0%} 쌌어요.",
                           "지금은 수동을 유지하세요. 메타 추천은 참고로만 봐요.", "AN-03", saving=pct))
 
-    # ● 참고: 여러 칸이 함께 다름 (ALT-23) — 세트 이름으로 보면 두 칸 이상이 다르게 설정됨
+    # ⓘ 참고: 여러 칸이 함께 다름 (ALT-23) — 세트 이름으로 보면 두 칸 이상이 다르게 설정됨
     if len(arms) >= 2:
         if len(differ) >= 2:
             out.append(_a("info", "many_fields", f"{' · '.join(differ[:3])}이 같이 달라서 어느 칸 덕인지는 몰라요.",
                           "다음엔 칸 1개만 다르게 두 세트를 만들어 주세요.", "AN-04", fields=differ))
 
-    # ● 참고: 세트가 3개 이상이면 이름 순 앞 두 세트만 A·B로 비교
+    # ⓘ 참고: 세트가 3개 이상이면 이름 순 앞 두 세트만 A·B로 비교
     if len(arms) > 2:
         out.append(_a("info", "extra_sets", f"세트가 {len(arms)}개예요. 이름 순으로 앞 두 세트(A {arms[0]['name']} · B {arms[1]['name']})만 비교했어요. "
                       f"빠진 세트: {', '.join(a['name'] for a in arms[2:])}",
                       "다른 세트끼리 보려면 비교할 두 세트만 골라 다시 내보내 주세요.", "AN-01"))
 
-    # ● 참고: 써 본 적 없는 금액 (AN-05 예산 슬라이더) — 그보다 큰 금액은 가설
+    # ⓘ 참고: 써 본 적 없는 금액 (AN-05 예산 슬라이더) — 그보다 큰 금액은 가설
     if arms and spend > 0:
         most = max(a["spend"] for a in arms)
         out.append(_a("info", "untried_budget", f"세트당 {_won(most)}까지만 써 봤어요. 그 이상은 가설이라 범위가 넓어요.",

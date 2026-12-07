@@ -43,7 +43,7 @@ def test_wrong_file_is_friendly(tmp_path):
     p = tmp_path / "bad.csv"
     p.write_text("이름,나이\n철수,3\n", encoding="utf-8")
     r = _post(p)
-    assert r.status_code == 400 and "열이 없어요" in r.json()["error"]
+    assert r.status_code == 400 and "열 6개가 없어요" in r.json()["error"] and "일" in r.json()["missing"]
 
 
 def test_empty_file_is_friendly(tmp_path):

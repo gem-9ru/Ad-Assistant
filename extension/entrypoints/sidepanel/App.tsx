@@ -17,7 +17,7 @@ import { ErrorLine } from "./ui/Coach";
 import { HomeSeat } from "./ui/HomeSeat";
 
 const STAGES: { label: string; steps: Step[] }[] = [
-  { label: "찾기", steps: ["prep", "find"] },
+  { label: "준비", steps: ["prep", "find"] },   // 준비물·상품 찾기 모두 세팅 전 준비 (탭 이름이 중간에 바뀌지 않게, 2026-12-02)
   { label: "세팅", steps: ["copy", "questions", "guide", "wait"] },
   { label: "분석", steps: ["upload", "plan"] },
 ];
@@ -30,6 +30,8 @@ function appReduce(s: FlowState, a: Action): FlowState {
 
 export default function App() {
   const [state, dispatch] = useReducer(appReduce, undefined, initialState);
+  // 다른 화면으로 넘어가면 맨 위부터 보이게 (2026-12-04 사용자: 문구 화면이 앞 화면 스크롤 위치로 열림)
+  useEffect(() => { window.scrollTo?.(0, 0); }, [state.step]);
   const loaded = useRef(false);
 
   useEffect(() => {
@@ -100,8 +102,7 @@ export default function App() {
               aria-current={i === current ? "step" : undefined}
               className={`flex-1 border-b-[3px] pb-1.5 text-center ${i === current ? "border-on-accent font-bold" : i < current ? "border-on-accent/60 font-semibold" : "border-on-accent/25 font-medium"}`}
             >
-              {/* 준비물을 묻는 동안은 '준비' (찾기 탭에서 준비물을 묻는 것처럼 보였음, 따라가기 8) */}
-              {i < current ? `✓ ${st.label}` : `${"①②③"[i]} ${i === 0 && state.step === "prep" ? "준비" : st.label}`}
+              {i < current ? `✓ ${st.label}` : `${"①②③"[i]} ${st.label}`}
               {i === 2 && ended && <><span aria-hidden="true" className="ml-1 text-warn-mark">●</span><span className="sr-only"> 결과를 볼 때예요</span></>}
             </li>
           ))}
@@ -110,8 +111,9 @@ export default function App() {
       <div className="flex flex-col gap-6 px-4">
       {analysis && <AnalysisAssistant tab={analysis} dispatch={dispatch} handled={state.planSent} plan={state.plan} flowStep={state.step} />}
       {!analysis && <>
-      {state.guide && state.step !== "prep" && <GuideStep state={state} dispatch={dispatch} />}
-      {!state.guide && state.step === "wait" && <WaitStep state={state} dispatch={dispatch} />}
+      {/* 기다리기 중 결과 내보내기 안내는 기다리기 화면 안에서 (WaitStep이 GuideStep을 품는다) */}
+      {state.guide && state.step !== "prep" && !(state.step === "wait" && state.guide.mode === "export") && <GuideStep state={state} dispatch={dispatch} />}
+      {(!state.guide || state.guide.mode === "export") && state.step === "wait" && <WaitStep state={state} dispatch={dispatch} />}
       {state.step === "find" && <FindStep state={state} dispatch={dispatch} />}
       {!state.guide && state.step === "upload" && <CodeStep state={state} dispatch={dispatch} />}
       {state.step === "plan" && <PlanStep state={state} dispatch={dispatch} />}

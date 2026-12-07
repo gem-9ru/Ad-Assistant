@@ -1,17 +1,21 @@
 import { josa } from "../../../lib/josa";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { groupOf, guideSignature, nextTestSteps, stepsFor, type GuideMsg, type GuideStepItem, shownDates } from "../../../lib/guide";
 import { ADS_MANAGER_URL, GUIDE } from "../../../lib/guideList";
 import { sendWithRetry } from "../../../lib/progress";
-import { Coach, PrimaryButton, WarnLine } from "../ui/Coach";
+import { BACK_BUTTON, Coach, PrimaryButton, SECONDARY_BUTTON, WarnLine } from "../ui/Coach";
 
 interface Props {
   state: FlowState;
   dispatch: (ev: FlowEvent) => void;
+  /** 기다리기 화면 안에 넣을 때: 소개 말풍선·'파일을 받았어요' 없이 목록과 단추만 (2026-12-03 사용자: 따로 뜨는 화면이 불필요) */
+  embedded?: boolean;
+  /** 안내를 아직 시작하지 않았을 때 보여 줄 목록 (기다리기 화면: 처음부터 내보내기 목록) */
+  idle?: "export";
 }
 
-import { META_DAILY_MIN, minBudget, parseWon } from "../../../lib/settings";
+import { META_DAILY_MIN, minBudget, parseWon, withNames } from "../../../lib/settings";
 export { META_DAILY_MIN };
 const BUDGET = "meta.adset.lifetime_budget";
 /** 게시 직전에 비어 있으면 안 되는 칸 */
@@ -66,13 +70,16 @@ async function adsTab() {
 }
 
 /** ② 안내 / ③ 바꾸기 / 결과 내보내기: 광고 관리자 탭에 캐릭터를 부른다. 진행은 배경 스크립트가 저장소에 쓰고 패널이 따라간다. */
-export default function GuideStep({ state, dispatch }: Props) {
-  const mode = state.guide?.mode ?? "create";
+export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
+  const mode = state.guide?.mode ?? idle ?? "create";
   // 바꿀 칸: 분석 페이지에서 코드로 받은 것 하나
   const changes = state.plan ? [state.plan.change] : [];
   // EX-03 [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
-  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, state.settings, state.guide.next) : null;
-  const shown = next ? next.all : stepsFor(mode, GUIDE, state.settings, changes);
+  // 이름 칸이 생기기 전에 저장한 세팅도 캠페인·광고 세트 이름을 채워 뭉치가 넣게
+  const settings = withNames(state.settings, state.product);
+  const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, settings, state.guide.next,
+    state.guide.keep !== undefined ? [{ fieldId: state.guide.next, label: "", value: state.guide.keep }] : state.beforeNext?.settings, state.product) : null;
+  const shown = next ? next.all : stepsFor(mode, GUIDE, settings, changes);
   const steps = next ? next.send : shown;
   const index = state.guide?.index ?? 0;
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +97,7 @@ export default function GuideStep({ state, dispatch }: Props) {
       setLogin(false);
       setBusy(false);
       dispatch({ type: "guideClosed" });   // 뭉치가 못 나갔다 → 집으로 (화면 검토 10)
-      setError(`광고 관리자 화면이 뜨지 않았어요 → 로그인한 뒤 '${away ? "어시스턴트 다시 부르기" : "광고 관리자 열기"}'를 다시 눌러 주세요.`);
+      setError(`광고 관리자 화면이 뜨지 않았어요 → 로그인한 뒤 '${away ? "뭉치 다시 부르기" : "광고 관리자 열기"}'를 다시 눌러 주세요.`);
       return;
     }
     setLogin(false);
@@ -98,27 +105,38 @@ export default function GuideStep({ state, dispatch }: Props) {
     // 광고 관리자가 뜬 뒤에야 '나가 있음' (로그인 기다리는 동안엔 [광고 관리자 열기]가 '기다리는 중'으로 남게, 재검토 A3)
     // sig: 이번에 보내는 안내 표시 — 예전 뭉치의 진행은 배경이 버린다 (재검토 B9)
     const sig = `${guideSignature(steps)}@${Date.now()}`;
+    if (!state.guide && idle) dispatch({ type: "startExport" });   // 기다리기 화면에서 바로 누름 → 이때 안내를 연다
     dispatch({ type: "guideOpened", sig });   // 뭉치가 집을 나선다
     // fromNest: 집에 있던 뭉치가 지금 막 둥지를 나섰을 때만 (이미 나가 있었거나 새로고침 뒤 다시 부를 땐 기다리지 않음)
     let fromNest = !away;
     const send = () => browser.tabs.sendMessage(tab.id!, { type: "guide:start", steps, startIndex: index, sig, ...(next ? { focus: true } : {}), ...(fromNest ? { fromNest: true } : {}) } satisfies GuideMsg);
-    let ok = await sendWithRetry(send, 2, 800);
+    let ok = await sendWithRetry(send, 4, 1000);   // 방금 뜬 탭은 뭉치 스크립트가 붙기까지 몇 초 걸린다 (1.6초면 다 뜬 탭도 괜히 새로고침했음)
     if (!ok && tab.id) {
       // 확장을 다시 불러오기 전에 열린 탭은 뭉치 스크립트가 없다 → 새로고침해서 넣고 다시 부른다
       let reloaded = false;
       try { await browser.tabs.reload(tab.id); reloaded = true; } catch { /* 새로고침 못 함 → 아래 ▲ 안내 */ }
       fromNest = false;
-      if (reloaded) ok = await sendWithRetry(send);
+      // 새로고침한 광고 관리자가 다 뜬 뒤부터 다시 부른다: 무거워서 9초(6번×1.5초) 안에 안 뜨면 '못 불렀어요' → 사장님이 한 번 더 눌러야 했다 (2026-12-02 사용자)
+      if (reloaded) {
+        await new Promise((r) => setTimeout(r, 500));   // 새로고침이 시작돼 'loading'이 될 틈
+        await waitForAds(tab, () => {});
+        ok = await sendWithRetry(send, 10);
+      }
     }
     setBusy(false);
     if (!ok) setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요.");
   }
 
+  // '짚어 주기'로 왔으면 바로 뭉치를 보낸다 (안내 화면에서 [광고 관리자 열기]를 또 누르지 않게)
+  useEffect(() => { if (state.guide?.go && !away) void open(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+
   // 목록에서 지난 칸을 누르면 뭉치를 그 칸으로 (설계서 EX-01 ②)
-  async function goTo(i: number) {
+  /** quiet: 뭉치가 나가 있지 않을 때도 광고 관리자 탭에 뭉치가 있으면 옮긴다 (없으면 조용히 넘김) */
+  async function goTo(i: number, quiet = false) {
     const tab = await findAdsTab();
-    if (!tab?.id) { setError("광고 관리자 탭이 닫혔어요 → '어시스턴트 다시 부르기'를 눌러 주세요."); return; }
-    await browser.tabs.sendMessage(tab.id, { type: "guide:goto", index: i } satisfies GuideMsg).catch(() => setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요."));
+    if (!tab?.id) { if (!quiet) setError("광고 관리자 탭이 닫혔어요 → '뭉치 다시 부르기'를 눌러 주세요."); return; }
+    await browser.tabs.sendMessage(tab.id, { type: "guide:goto", index: i } satisfies GuideMsg)
+      .catch(() => { if (!quiet) setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요."); });
   }
 
   // [이전 칸] [다음 칸]: 광고 관리자 탭의 캐릭터를 움직인다 (진행은 배경 스크립트가 저장소에 쓴다).
@@ -129,7 +147,7 @@ export default function GuideStep({ state, dispatch }: Props) {
       return;
     }
     const tab = await findAdsTab();
-    if (!tab?.id) { setError("광고 관리자 탭이 닫혔어요 → '어시스턴트 다시 부르기'를 눌러 주세요."); return; }
+    if (!tab?.id) { setError("광고 관리자 탭이 닫혔어요 → '뭉치 다시 부르기'를 눌러 주세요."); return; }
     await browser.tabs.sendMessage(tab.id, { type: "guide:move", delta } satisfies GuideMsg).catch(() => setError("뭉치를 부르지 못했어요 → 광고 관리자 화면이 다 뜬 뒤 다시 시도해 주세요."));
   }
 
@@ -137,9 +155,13 @@ export default function GuideStep({ state, dispatch }: Props) {
   const targetLabel = target ? state.settings.find((x) => x.fieldId === target.entry.id)?.label ?? target.entry.fallback.text : "";
   const val = (id: string) => state.settings.find((x) => x.fieldId === id)?.value ?? "";
   const money = shownDates(`${val("meta.adset.lifetime_budget")} · ${val("meta.adset.start_date")} ~ ${val("meta.adset.end_date")}`);
+  // '그대로' 세트 금액·날짜: 분석이 바꾸라고 한 칸이 총예산·날짜면 그 칸은 지난번 값 (nextTestSteps의 '그대로' 세트 값)
+  const keepMoney = shownDates(next?.send.find((s) => s.entry.id === "next.keep_set")?.value ?? "");
   const intro = {
     create: next
-      ? `다음 테스트 세팅이에요. 지난 광고는 끝났으니 ① 지난 광고 세트를 복제해 새 세트 2개를 만들어요 (하나는 지난번 그대로, 하나는 바꿀 세트). ② 바꿀 세트에서 '${targetLabel}' 칸만 바꿔요. ③ 두 세트 모두 총예산 ${money} 로 맞춰요 (돈이 정한 만큼만 나가게). 그 밖의 칸은 지난번 값 그대로예요. 뭉치가 차례로 짚고, '그대로' 세트의 금액·날짜는 사장님이 직접 맞춰요. '동의하고 게시'는 마지막에 직접 눌러 주세요.`
+      ? state.guide?.keep !== undefined
+        ? `지난번엔 광고가 덜 나가서 판단을 못 했어요. 같은 비교를 다시 해요: 지난 '그대로'(A) 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, 두 세트 모두 ${money}로 맞춰요. 게시는 직접 눌러 주세요.`
+        : `다음 테스트예요. 지난 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, ${!keepMoney || keepMoney === money ? `두 세트 모두 ${money}` : `바꿀 세트는 ${money}, '그대로' 세트는 ${keepMoney}`}로 맞춰요. 나머지는 지난번 그대로, 게시는 직접 눌러 주세요.`   // 한 문단 6문장 → 2문장 (2026-12-03 패널 점검)
       : "광고 관리자를 열면 뭉치가 칸마다 무엇을 넣을지 알려 드려요. '동의하고 게시' 버튼은 마지막에 직접 눌러 주세요.",
     edit: "바꿀 칸만 뭉치가 짚어 드려요. 광고 관리자에서 지난번 광고 세트나 광고를 열어 수정하세요.",
     export: "광고 관리자에서 결과를 내보내는 곳을 뭉치가 짚어 드려요.",
@@ -148,7 +170,7 @@ export default function GuideStep({ state, dispatch }: Props) {
   const total = steps.length;
   return (
     <section className="flex flex-col gap-5">
-      <Coach>{intro}</Coach>
+      {!embedded && <Coach>{intro}</Coach>}
       {total > 0 && (
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between text-caption font-bold">
@@ -171,23 +193,24 @@ export default function GuideStep({ state, dispatch }: Props) {
           const now = i >= 0 && i === index;
           const group = groupOf(s.entry.id);
           const newGroup = group && group !== groupOf(shown[n - 1]?.entry.id);
-          const label = state.settings.find((x) => x.fieldId === s.entry.id)?.label ?? s.entry.fallback.text;
+          const label = settings.find((x) => x.fieldId === s.entry.id)?.label ?? s.entry.fallback.text;
           const publish = Boolean(s.entry.publish);
+          const no = next ? i + 1 : n + 1;   // 다음 테스트: 뭉치가 짚는 칸만 1~N (위 'n / N'과 같은 번호, 2026-12-03 패널 점검)
           return (
             <li key={`${s.entry.id}${s.entry.mode}${n}`} aria-current={now ? "step" : undefined} className="flex flex-col">   {/* 다음 테스트는 돈 확인 칸이 두 번 들어간다 (화면 검토 26) */}
               {newGroup && <p aria-hidden="true" className="mt-2 mb-1 flex items-center gap-1.5 px-0.5 text-small font-bold text-soft after:h-px after:flex-1 after:bg-line">{group}</p>}
               <div className={`flex items-center gap-2.5 rounded-button text-caption ${now ? "border-2 border-accent bg-paper p-2.5 shadow-raised" : publish ? "mt-1 border-2 border-dashed border-warn-mark/60 bg-warn-bg px-2.5 py-1.5" : "px-2.5 py-1"}`}>
                 {publish && !done
                   ? <span aria-hidden="true" className="inline-grid size-5.5 shrink-0 place-items-center pt-1 text-mark font-bold text-on-accent bg-warn-mark [clip-path:polygon(50%_0,100%_100%,0_100%)]">!</span>
-                  : <span aria-hidden="true" className={`inline-grid size-5.5 shrink-0 place-items-center rounded-badge border-2 text-small font-bold ${done ? "border-ok bg-ok text-on-accent" : now ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-soft"}`}>{done ? "✓" : n + 1}</span>}
+                  : <span aria-hidden="true" className={`inline-grid size-5.5 shrink-0 place-items-center rounded-badge border-2 text-small font-bold ${done ? "border-ok bg-ok text-on-accent" : now ? "border-accent bg-accent text-on-accent" : "border-line bg-paper text-soft"}`}>{done ? "✓" : no}</span>}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-center gap-1.5">
                     {away && i >= 0 && i < index
                       ? <button type="button" onClick={() => void goTo(i)} className="min-h-11 text-left text-soft underline decoration-dotted" aria-label={`${label}: 뭉치를 이 칸으로 보내기`}>{label}<span className="sr-only"> (끝남)</span></button>
-                      : <span className={publish ? "font-semibold text-warn" : now ? "font-bold text-ink" : done && i >= 0 ? "text-soft line-through" : "text-soft"}>{publish && !done ? `${n + 1} · ${label}` : label}{done && <span className="sr-only"> (끝남)</span>}</span>}
+                      : <span className={publish ? "font-semibold text-warn" : now ? "font-bold text-ink" : done && i >= 0 ? "text-soft line-through" : "text-soft"}>{publish && !done ? `${no} · ${label}` : label}{done && <span className="sr-only"> (끝남)</span>}</span>}
                     {now && !publish && <span className="rounded-badge bg-accent px-1.5 text-small font-bold text-on-accent">지금</span>}
                     {!done && isOwnerStep(steps.find((x) => x.entry.id === s.entry.id) ?? s) && <span className="rounded-badge border border-accent px-1.5 text-small text-accent-ink">직접</span>}
-                    {s.value && <span className={`ml-auto max-w-48 truncate text-right font-semibold ${now ? "text-accent" : "text-ink"}`}>{shownDates(s.value)}</span>}
+                    {s.value && <span className={`ml-auto max-w-48 truncate text-right font-semibold ${now ? "text-accent" : "text-ink"}`}>{s.entry.id === "meta.pre.fb_page" ? "가게 페이지" : shownDates(s.value)}</span>}   {/* 페이지 칸 값은 준비 답(있어요)이라 넣을 것으로 바꿔 보여 줌 (뭉치 카드와 같게) */}
                   </span>
                   {mode === "create" && !done && <InlineNotice id={s.entry.id} publish={publish} state={state} />}
                 </span>
@@ -207,13 +230,13 @@ export default function GuideStep({ state, dispatch }: Props) {
         <div role="status" className="flex flex-col gap-2 rounded-soft border-[1.5px] border-warn-line bg-warn-bg px-3 py-2 text-caption text-warn">
           <span><span aria-hidden="true" className="font-bold">▲ </span><span className="sr-only">주의 </span>
             {state.prepMissing!.join(" · ")}{josa(state.prepMissing![state.prepMissing!.length - 1]!, "이", "가")} 아직 없어요 → 없으면 광고를 낼 수 없어요. 준비한 뒤 광고 관리자를 열어 주세요.</span>
-          <button type="button" onClick={() => dispatch({ type: "openPrep" })} className="self-start font-semibold underline">준비물 다시 보기</button>
+          <button type="button" onClick={() => dispatch({ type: "openPrep" })} className={SECONDARY_BUTTON}>준비물 다시 보기</button>
         </div>
       )}
       {away && <p className="text-small text-soft">지난 칸 이름을 누르면 뭉치가 그 칸으로 가요.</p>}
       {/* 설계서 EX-01 ⑥: 뭉치가 광고 관리자에 나가 있으면 [이전 칸][다음 칸], 아니면 [광고 관리자 열기] 하나만.
           긴 칸 목록 아래로 밀려 안 보이지 않게 패널 아래에 붙여 둔다 */}
-      <div className="sticky bottom-0 z-10 flex flex-col gap-2 bg-cream py-2">
+      <div className={embedded ? "flex flex-col gap-2" : "sticky bottom-0 z-10 flex flex-col gap-2 bg-cream py-2"}>
         {!away ? <>
           {/* 버튼이 꺼진 이유를 버튼 바로 위에 (목록 끝 ▲는 스크롤해야 보임, QA 목록 밖) */}
           {mode === "create" && (state.prepMissing?.length ?? 0) > 0 && (
@@ -221,9 +244,9 @@ export default function GuideStep({ state, dispatch }: Props) {
           )}
           {/* 로그인을 기다리는 동안은 다시 누르지 못하게: 기다림이 두 번 돌면 뭉치를 두 번 부르거나 늦게 오류가 뜬다 (화면 검토 10) */}
           <PrimaryButton onClick={open} busy={busy} disabled={login || (mode === "create" && (state.prepMissing?.length ?? 0) > 0)}>
-            {login ? "로그인을 기다리는 중…" : <>광고 관리자 열기 <span aria-hidden="true" className="opacity-80">↗</span></>}
+            {login ? "로그인을 기다리는 중…" : embedded ? "광고 관리자에서 짚어 주기" : <>광고 관리자 열기 <span aria-hidden="true" className="opacity-80">↗</span></>}
           </PrimaryButton>
-          <p className="text-center text-small text-soft">어시스턴트는 결제·게시를 대신 누르지 않아요</p>
+          {!embedded && <p className="text-center text-small text-soft">어시스턴트는 결제·게시를 대신 누르지 않아요</p>}
         </> : <div className="flex gap-2">
           <button type="button" onClick={() => void move(-1)} disabled={index === 0}
             className="min-h-11 flex-1 rounded-button border border-line bg-paper py-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-disabled-line disabled:bg-disabled-bg disabled:text-disabled-fg disabled:shadow-none">이전 칸</button>
@@ -231,27 +254,27 @@ export default function GuideStep({ state, dispatch }: Props) {
             className="min-h-11 flex-1 rounded-button border border-accent bg-paper py-2 text-body font-semibold text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-disabled-line disabled:bg-disabled-bg disabled:text-disabled-fg disabled:shadow-none">다음 칸</button>
         </div>}
       </div>
-      {mode === "export" && (
+      {mode === "export" && !embedded && (
         // 뭉치 없이 파일을 받았거나 뭉치를 닫았어도 다음 화면(분석 페이지 열기·코드 넣기)으로 갈 수 있게 (화면 검토 22)
-        <button type="button" onClick={() => dispatch({ type: "closeExport" })} className="min-h-11 self-start text-label text-accent-ink underline">← 파일을 받았어요 · 돌아가기</button>
+        <button type="button" onClick={() => dispatch({ type: "closeExport" })} className={BACK_BUTTON}>← 파일을 받았어요 · 돌아가기</button>
       )}
       {next && state.beforeNext && (
         // 다음 테스트를 누른 뒤 마음이 바뀌면: 지난 세팅·날짜·금액으로 되돌리고 결과 화면으로
-        <button type="button" onClick={() => dispatch({ type: "backToPlan" })} className="min-h-11 self-start text-label text-accent-ink underline">← 결과 화면으로 돌아가기</button>
+        <button type="button" onClick={() => dispatch({ type: "backToPlan" })} className={BACK_BUTTON}>← 결과 화면으로 돌아가기</button>
       )}
       {/* 다른 할 일: 밑줄 링크 3개를 한 묶음 목록 카드로 (줄마다 아이콘·이름·짧은 설명, 44px) */}
       {(away || index > 0 || (mode === "create" && !next)) && (
         <ul aria-label="다른 할 일" className="flex flex-col divide-y divide-line rounded-card border border-line bg-paper">
           {away && (
             // 탭을 닫았거나 뭉치가 안 보이면 다시 부른다
-            <MoreRow id="more-call" icon="↻" title={login ? "로그인을 기다리는 중…" : "어시스턴트 다시 부르기"} desc="어시스턴트가 안 보이면 눌러요"
+            <MoreRow id="more-call" icon="↻" title={login ? "로그인을 기다리는 중…" : "뭉치 다시 부르기"} desc="뭉치가 안 보이면 눌러요"
               onClick={open} disabled={busy || login} />
           )}
           {index > 0 && (
             // 초안을 지웠거나 다시 만들 때: 1번 칸으로 (뭉치는 [광고 관리자 열기]로 다시 부른다)
             // 뭉치가 나가 있으면 뭉치에게도 1번 칸으로 가라고 알린다 (패널 번호만 바꾸면 다음 움직임에 되돌아감, 재검토 A7)
             <MoreRow id="more-restart" icon="⟲" title="1번 칸부터 다시 안내" desc="넣은 답은 그대로예요"
-              onClick={() => { dispatch({ type: "guideProgress", index: 0 }); if (away) void goTo(0); }} />
+              onClick={() => { dispatch({ type: "guideProgress", index: 0 }); void goTo(0, !away); }} />
           )}
           {mode === "create" && !next && (
             // 기간·금액·지역·클릭 주소를 바꾸려면 ② 질문으로 (① 찾기·문구·준비물 답은 그대로, 날짜는 오늘 기준으로 다시, 화면 검토 9)
@@ -290,6 +313,12 @@ function isOwnerStep(s: GuideStepItem): boolean {
  *  - 종료 날짜: 총예산이 '하루 최소 × 기간'보다 적으면 광고가 안 나갈 수 있어요 (오븐로그 11/17)
  *  - 게시 직전 확인: 꼭 채워야 할 칸이 비어 있으면 ▲ */
 function InlineNotice({ id, publish, state }: { id: string; publish: boolean; state: FlowState }) {
+  if (id === "meta.adset.age_gender" && state.answers["meta.campaign.special_category"] === "네") return (
+    <span role="status" className="flex gap-1.5 rounded-soft border-[1.5px] border-warn-line bg-warn-bg px-2 py-1 text-warn">
+      <span aria-hidden="true" className="font-bold">▲</span><span className="sr-only">주의</span>
+      <span>특별 광고 카테고리를 '네'로 했어요 → 나이·성별은 메타가 막을 수 있어요. 이 값 대신 광고 관리자가 허용하는 범위로 두세요.</span>
+    </span>
+  );
   if (id === "meta.adset.end_date" || id === BUDGET) {
     // 기간은 시작일부터 (예약 광고면 시작일, 아니면 오늘)
     const start = /^(\d{4})-(\d{2})-(\d{2})$/.exec(state.startDate ?? "");

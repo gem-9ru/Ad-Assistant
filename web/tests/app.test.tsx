@@ -14,14 +14,14 @@ const JUDGE: Record<number, number> = { 5000: 0.69, 6000: 0.89, 10000: 0.9995 };
 
 afterEach(() => { vi.unstubAllGlobals(); window.history.replaceState(null, "", "/"); });
 
-function show(result: unknown = oven) {
+function show(result: unknown = oven, hardBelow = 6000) {   // hardBelow: 이 금액 미만은 두 세트 클릭 30번이 모일 가능성 80% 미만
   const f = vi.fn((url: string, init?: RequestInit) => {
     if (String(url).includes("/simulate/grid")) {
       const days = JSON.parse(init!.body as string).days as number;
       const budgets = [...Array.from({ length: 28 }, (_, i) => 3000 + i * 1000), ...Array.from({ length: 14 }, (_, i) => 35000 + i * 5000)];
       const rows = budgets.map((b) => ({ budget: b,
         visits: { median: (b * 16) / 6000, lo: (b * 11) / 6000, hi: (b * 22) / 6000 }, judge: b >= 10000 ? 0.999 : b >= 6000 ? 0.89 : 0.69,
-        hard: b < 6000, tried: b <= 5308, daily_tried: b / days <= 2643, below_daily_min: b / days < 1336, daily_min: 1336, daily_max: 2643 }));
+        hard: b < hardBelow, tried: b <= 5308, daily_tried: b / days <= 2643, below_daily_min: b / days < 1336, daily_min: 1336, daily_max: 2643 }));
       return ok({ arm: "B", days, rows, mid: 30000, many_from: 50000 });
     }
     if (String(url).includes("/simulate")) {
@@ -63,7 +63,7 @@ describe("⓪ 업로드", () => {
     vi.stubGlobal("fetch", f);
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "내 광고 설정 5개만 직접 입력하기 ▸" }));
-    for (const g of ["캠페인 목표", "세트당 하루 예산", "연령", "노출 위치", "소재 형식"]) expect(screen.getByRole("group", { name: g })).toBeTruthy();
+    for (const g of ["캠페인 목표", "세트당 총예산", "연령", "노출 위치", "소재 형식"]) expect(screen.getByRole("group", { name: g })).toBeTruthy();
     fireEvent.click(screen.getByLabelText("트래픽"));
     upload();
     await waitFor(() => expect(f.mock.calls.some(([u, o]) => String(u).endsWith("/analysis") && JSON.parse(String((o?.body as FormData).get("settings"))).hasOwnProperty("meta.campaign.objective"))).toBe(true));
@@ -120,6 +120,24 @@ describe("⓪ 업로드", () => {
     expect(screen.getByLabelText("광고 결과 파일 (CSV)").getAttribute("aria-describedby")).toBe(alert.id);
   });
 
+  it("missing columns: an error card lists them with the 3 fix steps, writes #miss for the panel, and a good file clears it", async () => {
+    const bad = () => Promise.resolve(new Response(JSON.stringify({ error: "이 파일엔 열 2개가 없어요", missing: ["일", "노출 위치"] }), { status: 400 }));
+    vi.stubGlobal("fetch", vi.fn(bad));
+    render(<App />);
+    upload();
+    const card = await screen.findByRole("alert");
+    expect(within(card).getByText("이 파일엔 열 2개가 없어요")).toBeTruthy();
+    expect(within(card).getByText("일 · 노출 위치")).toBeTruthy();
+    expect(within(card).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["광고 관리자 › 광고 세트 탭", "표 위 '분석 데이터'에서 일, 노출 위치 체크", "내보내기로 다시 받기"]);
+    expect(within(card).getByRole("button", { name: "다시 올리기" })).toBeTruthy();
+    expect(screen.getByLabelText("광고 결과 파일 (CSV)").getAttribute("aria-describedby")).toBe(card.id);
+    expect(new URLSearchParams(window.location.hash.slice(1)).get("miss")).toBe("일,노출 위치");
+    vi.stubGlobal("fetch", vi.fn(() => ok(oven)));
+    upload();
+    expect(await screen.findByText(/✓ x\.csv · \d+줄 확인/)).toBeTruthy();
+    expect(window.location.hash).not.toContain("miss");
+  });
+
   it("the not-yet checklist inside 도움말 counts what is left", () => {
     render(<App />);
     open("도움말");
@@ -143,7 +161,7 @@ describe("⓪ 업로드", () => {
 });
 
 describe("① 결론", () => {
-  it("one conclusion card (button + text link), two summary cards, no folds", async () => {
+  it("one conclusion card (button + text link), two summary cards, and only the 자주 묻는 것 folds", async () => {
     show();
     expect(await h1("다음엔 이 칸 1개만 바꿔서 테스트해 보세요")).toBeTruthy();
     expect(screen.getByText("나머지 칸은 그대로 둬야 무엇 덕분인지 알 수 있어요")).toBeTruthy();
@@ -157,12 +175,16 @@ describe("① 결론", () => {
     const rest = screen.getByRole("list", { name: "나머지 칸" });
     expect(within(rest).getByText("✓ 그대로 두세요")).toBeTruthy();
     expect(within(rest).getByText("노출 위치 = 직접 고르기(수동)")).toBeTruthy();
-    expect(within(rest).getByText("광고비가 확실히 쌌어요")).toBeTruthy();   // 79%(방문자) 대신 확실한 근거
+    expect(within(rest).getByText("광고비가 쌌어요")).toBeTruthy();   // 79%(방문자) 대신 확실한 근거
     expect(within(rest).getByText("확실해요")).toBeTruthy();
     expect(within(rest).getByText("다음엔 이렇게")).toBeTruthy();
     expect(within(rest).getByText("시작은 하루 여유 있게")).toBeTruthy();
     expect(within(rest).getByText("첫날이 비었고, 알림 신청은 1건뿐이라 행동은 아직 몰라요")).toBeTruthy();
-    expect(document.querySelector("main details")).toBeNull();
+    // 12/1 팀 수정안: 패널의 묻기 칸 대신 자주 묻는 것 3개 (첫 질문만 펼침)
+    const faq = screen.getByRole("region", { name: "자주 묻는 것" });
+    expect([...faq.querySelectorAll("summary")].map((x) => x.textContent?.slice(1))).toEqual(["왜 한 칸만 바꿔요?", "지금 세트는 꺼요?", "돈은 언제 나가요?"]);
+    expect(within(faq).getByText(/한 칸만 달라야, 결과가 달라진 게 그 칸 때문인지/)).toBeTruthy();
+    expect(document.querySelectorAll("main details").length).toBe(3);
     expect(document.querySelector("main")!.textContent).not.toMatch(/손님|₩|유력|보류|채택/);
   });
 
@@ -178,7 +200,7 @@ describe("① 결론", () => {
   it("alert bar: only the most important line (no counts, no [모두 보기]); none on ③", async () => {
     show();
     const bar = await screen.findByRole("region", { name: "알림" });
-    expect(within(bar).getByText(/11\/17은 광고가 안 나가서 그날은 빼고 봤어요/)).toBeTruthy();
+    expect(within(bar).getByText(/11\/17은 비교에서 뺐어요/)).toBeTruthy();
     expect(within(bar).queryByRole("button")).toBeNull();
     expect(bar.textContent).not.toMatch(/주의 2|참고 1/);
     await click("이 테스트 준비하기 →");
@@ -264,17 +286,25 @@ describe("② 왜 그런지", () => {
     expect(screen.getByText("이유 3가지와 그 근거 숫자예요. 위에서부터 읽으면 돼요")).toBeTruthy();
     const reasons = [...document.querySelectorAll("main section")].filter((x) => x.querySelector("figure"));
     expect(reasons.map((x) => x.querySelector("p")!.firstChild!.textContent)).toEqual([
-      "돈이 인스타 릴스로 갔는데, 세로 소재가 없었어요", "같은 돈으로 방문자를 B(수동)가 더 데려왔어요", "광고비 자체는 확실히 B가 쌌어요"]);
+      "돈이 인스타 릴스로 갔는데, 세로 소재가 없었어요", "같은 돈으로 방문자를 B(수동)가 더 데려왔어요", "광고비 자체는 B가 쌌어요"]);
     expect(screen.getByText("세트당 5,308원으로 방문자 A 10명 · B 14명")).toBeTruthy();
-    expect(screen.getByText(/B가 나을 확률/).textContent).toMatch(/B가 나을 확률 79% · 날짜가 쌓일수록 26% → 65% → 79%로 B 쪽으로 굳어지는 중/);
+    expect(screen.getByText(/B가 나을 확률/).textContent).toMatch(/B가 나을 확률 79% · 날짜별 26% → 65% → 79% \(B 쪽으로 굳어지는 중\)/);
     expect(screen.getByText("광고 1,000번 보여 주는 데 드는 돈 · 두 범위가 안 겹쳐요")).toBeTruthy();
     expect(screen.getByText(/^A 적게 [\d,]+원 ~ 많이 [\d,]+원 · B 적게/)).toBeTruthy();
-    expect(screen.getByText(/메타는 '자동'을 권했지만, 우리가 돌려 본 2번 모두 수동이 쌌어요 \(베이커리 실험 1은 36%\) → 노출 위치는 지금처럼 그대로/)).toBeTruthy();
+    expect(screen.getByText(/메타는 '자동'을 권했지만, 우리가 돌려 본 2번 모두 수동이 쌌어요 → 노출 위치는 지금처럼 그대로/)).toBeTruthy();
     expect(screen.getByText("확실해요")).toBeTruthy();
     expect(screen.getByText("B 쪽이에요")).toBeTruthy();
     expect(screen.getByText("들어온 뒤 행동(알림 신청 1건)은 아직 몰라요")).toBeTruthy();
     expect(screen.getAllByText("더 자세히", { selector: "summary span" }).length).toBe(1);
     expect(screen.getByText("단계별 신호 · 노출 위치별 클릭 · 내 세팅 칸별 상태 · 계산 방법")).toBeTruthy();
+  });
+
+  it("'아직 몰라요'이거나 확률이 오르내리면 '굳어지는 중'이라고 하지 않는다 (예시 1 모순)", async () => {
+    const r = structuredClone(oven) as typeof oven;
+    r.verdict!.badge.word = "아직 몰라요";
+    r.replay = r.replay.map((d, i) => ({ ...d, prob: [0.6, 0.65, 0.63, 0.74][i] ?? d.prob }));
+    await why(r);
+    expect(screen.getByText(/B가 나을 확률/).textContent).toMatch(/날짜별 60% → 65% → 63%.*\(아직 오락가락해요\)/);
   });
 
   it("with settings that lack a vertical creative, reason 1 says so and names the creative", async () => {
@@ -310,8 +340,8 @@ describe("② 왜 그런지", () => {
 });
 
 describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
-  async function prep(result: unknown = oven) {
-    const f = show(result);
+  async function prep(result: unknown = oven, hardBelow?: number) {
+    const f = show(result, hardBelow);
     await click("이 테스트 준비하기 →");
     await h1("이 테스트를 준비해요");
     return f;
@@ -346,7 +376,7 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getAllByText("가설").length).toBeGreaterThan(0);   // 하루 3,000원 > 써 본 최대 2,643원
     key(s, "End");
     expect(s.getAttribute("aria-valuetext")).toBe("100,000원");
-    expect(screen.getByText("금액이 커지면 같은 사람에게 여러 번 보여서, 방문자가 금액만큼 늘지 않을 수 있어요")).toBeTruthy();
+    expect(screen.getByText("반복 노출 주의 · 가설").closest("p")!.textContent).toContain("같은 사람에게 여러 번 보여서, 방문자가 금액만큼 늘지 않을 수 있어요");   // ▲ 반복 노출 구간 (rules.yaml many_from)
     key(s, "ArrowLeft");
     expect(s.getAttribute("aria-valuetext")).toBe("95,000원");   // 3만 원 위는 5,000원씩
     expect(f.mock.calls.filter(([u]) => String(u).includes("/simulate/grid")).length).toBe(1);   // 결과표는 기간마다 한 번
@@ -354,15 +384,32 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     await waitFor(() => expect(f.mock.calls.filter(([u]) => String(u).includes("/simulate/grid")).length).toBe(2));
   });
 
+  it("dragging follows the pointer smoothly (no jumping to the next amount) and snaps on release (2026-12-02 사용자)", async () => {
+    await prep();
+    const s = await slider();
+    fireEvent.pointerDown(s);
+    const amounts: string[] = [];
+    for (const v of [300, 302, 304, 306, 308, 310]) {   // 손가락을 조금씩 오른쪽으로
+      fireEvent.change(s, { target: { value: String(v) } });
+      expect(s.value).toBe(String(v));   // 손잡이는 끄는 자리 그대로
+      amounts.push(s.getAttribute("aria-valuetext")!);
+    }
+    const order = amounts.map((t) => Number(t.replace(/[^0-9]/g, "")));
+    expect(order).toEqual([...order].sort((a, b) => a - b));   // 오른쪽으로만 끌면 금액이 뒤로 가지 않는다
+    fireEvent.pointerUp(s);
+    expect(Number(s.value)).not.toBe(310);   // 떼면 고른 금액 칸에 붙는다
+  });
+
   it("under Meta's daily minimum warns with what to do; an amount the owner picked stays, but 7 days shows the warning for it", async () => {
     await prep();
     const s = await slider();
     key(s, "ArrowLeft");   // 5,000원
-    expect(screen.getByText(/하루 1,250원은 메타 하루 최소\(약 1,336원\)보다 적어요 → 광고가 안 나갈 수 있어요\. 기간을 줄이거나 총예산을 늘려 주세요/)).toBeTruthy();
+    expect(screen.getAllByText(/하루 1,250원은 메타 하루 최소\(약 1,336원\)보다 적어요\. 세트당 [\d,]+원 이상으로 올려 주세요/).length).toBe(1);   // 슬라이더 아래 (확인 상자는 이유만 한 문장)   // ■ 구간 한 줄 (이유 → 할 일)
     key(s, "ArrowRight");   // 6,000원 → 4일이면 괜찮음
-    expect(screen.queryByText(/하루 최소/)).toBeNull();
+    expect(screen.queryByText(/메타 하루 최소.*보다 적어요/)).toBeNull();
     fireEvent.click(screen.getByRole("radio", { name: "7일" }));
-    expect(await screen.findByText(/하루 860원은 메타 하루 최소/)).toBeTruthy();   // 사장님이 고른 금액은 그대로
+    expect((await screen.findAllByText(/하루 860원은 메타 하루 최소/)).length).toBeGreaterThan(0);   // 사장님이 고른 금액은 그대로
+    expect(screen.getAllByText(/기간을 4일로 줄이거나/).length).toBeGreaterThan(0);   // 7일이면 기간 줄이기도 할 일로
   });
 
   it("untouched slider follows the recommendation: 7일 moves it to the smallest amount over the daily minimum; checklist says 7일", async () => {
@@ -376,13 +423,67 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getByText("7일 동안 그대로 두기")).toBeTruthy();
   });
 
+  it("budget risk zones (2026-12-02 수정안): rail lines, legend, bubble colour/mark, one zone line and the 4 checks follow the server table", async () => {
+    await prep();
+    const s = await slider();
+    const legend = screen.getByRole("list", { name: "구간 설명" });
+    expect(legend.textContent).toMatch(/■ [\d,]+원 미만 · 안 나갈 수 있음/);
+    expect(legend.textContent).toMatch(/50,000원 넘으면 · 반복 노출/);   // rules.yaml many_from
+    const checks = () => within(screen.getByRole("list", { name: "금액 점검" })).getAllByRole("listitem").slice(1).map((li) => li.textContent);
+    expect(checks()).toHaveLength(4);
+    key(s, "Home");   // 3,000원: 하루 최소 미만
+    const bubble = screen.getByText(/3,000원$/, { selector: "span.absolute" });
+    expect(bubble.textContent).toBe("■ 3,000원");
+    expect(bubble.className).toContain("bg-block");
+    expect(s.style.getPropertyValue("--knob-color")).toBe("var(--tone-block)");
+    expect(screen.getByText("광고가 안 나갈 수 있어요").closest("p")!.className).toContain("bg-block-bg");
+    expect(checks()[0]).toMatch(/^■주의하루 최소보다 적음/);
+    key(s, "End");   // 100,000원: 반복 노출
+    expect(screen.getByText(/100,000원$/, { selector: "span.absolute" }).textContent).toBe("▲ 100,000원");
+    expect(checks()[0]).toMatch(/^✓괜찮음하루 최소 넘김/);
+    expect(checks()[3]).toMatch(/50,000원 넘음 → 반복 노출 주의/);
+  });
+
+  it("▲ 판정하기엔 적음: counts only amounts over the daily minimum (2026-12-02: '3,000원 이상이면'이라고 했던 버그)", async () => {
+    await prep(oven, 9000);   // 4일: 6,000원부터 하루 최소를 넘지만 9,000원부터 판정할 만큼 모임
+    const s = await slider();
+    await waitFor(() => expect(s.getAttribute("aria-valuetext")).toBe("9,000원 (추천)"));   // 추천은 ▲ 구간을 건너뛴다
+    key(s, "ArrowLeft", 3);   // 6,000원: ▲
+    expect(screen.getByRole("list", { name: "구간 설명" }).textContent).toContain("▲ 9,000원 미만 · 판정하기엔 적음");
+    const line = screen.getByText("결론이 '아직 몰라요'로 끝날 수 있어요").closest("p")!;
+    expect(line.textContent).toContain("세트당 9,000원 이상이면 판단할 만큼 모일 가능성이 커요");
+    expect(screen.getByText(/6,000원$/, { selector: "span.absolute" }).textContent).toBe("▲ 6,000원");
+    expect(screen.getByRole("region", { name: "보내기 전 확인" }).textContent).toContain("▲ 두 세트 합쳐 클릭 30번이 모일 가능성이 89%라 결론이 '아직 몰라요'로 끝날 수 있어요.");
+    key(s, "ArrowRight", 3);   // 9,000원 → 괜찮음
+    expect(screen.queryByText("결론이 '아직 몰라요'로 끝날 수 있어요")).toBeNull();
+  });
+
+  it("보내기 전 확인 (2026-12-02 수정안): amount on the button, summary box, and risky amounts need '알고 보낼게요' (reset when the amount changes)", async () => {
+    await prep();
+    const s = await slider();
+    const box = () => screen.getByRole("region", { name: "보내기 전 확인" });
+    expect(box().textContent).toContain("세트당6,000원 · 4일 (하루 약 1,500원)");
+    expect(box().textContent).toContain("두 세트 합계12,000원");
+    expect(box().textContent).toMatch(/예상 방문자세트당 보통 16명/);
+    expect((screen.getByRole("button", { name: "6,000원 · 4일로 보내기 →" }) as HTMLButtonElement).disabled).toBe(false);
+    key(s, "ArrowLeft");   // 5,000원: ■ 하루 최소 미만
+    const go = screen.getByRole("button", { name: "그래도 이 금액으로 보내기 →" }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    expect(box().className).toContain("bg-block-bg");
+    expect(box().textContent).toContain("■ 하루 1,250원은 메타 하루 최소(약 1,336원)보다 적어서 광고가 안 나갈 수 있어요.");   // 수정안 그대로 이유 한 문장
+    fireEvent.click(within(box()).getByRole("checkbox", { name: "위 내용을 알고 이 금액으로 보낼게요" }));
+    expect(go.disabled).toBe(false);
+    key(s, "ArrowLeft");   // 금액을 또 바꾸면 다시 체크
+    expect((screen.getByRole("button", { name: "그래도 이 금액으로 보내기 →" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("the price bubble stays inside the card at both ends", async () => {
     await prep();
     const s = await slider();
     key(s, "Home");
-    expect(screen.getByText("3,000원", { selector: "span.absolute" }).className).toMatch(/translate-x-\[0\.75rem\]/);
+    expect(screen.getByText(/3,000원$/, { selector: "span.absolute" }).className).toMatch(/translate-x-\[0\.75rem\]/);
     key(s, "End");
-    expect(screen.getByText("100,000원", { selector: "span.absolute" }).className).toMatch(/calc\(100%-0\.75rem\)/);
+    expect(screen.getByText(/100,000원$/, { selector: "span.absolute" }).className).toMatch(/calc\(100%-0\.75rem\)/);
   });
 
   it("🔎 inside the budget box compares 2x and 4x of the picked amount with solid/dotted lines, from the result table (no extra server calls)", async () => {
@@ -391,7 +492,7 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getByText("금액 2배·4배 비교 · 실선/점선 뜻 · 계산 방법")).toBeTruthy();
     open("이 숫자는 어떻게 나왔나요?");
     expect(await screen.findByRole("heading", { name: "금액을 2배·4배로 하면" })).toBeTruthy();
-    expect(await screen.findByText("12,000원")).toBeTruthy();
+    expect((await screen.findAllByText("12,000원")).length).toBeGreaterThan(0);   // 확인 상자 '두 세트 합계'에도 12,000원
     expect(screen.getByText(/실선 = 써 본 금액 · 점선 = 써 본 적 없는 금액/)).toBeTruthy();
     expect(screen.getAllByText("이 숫자는 어떻게 나왔나요?").length).toBe(1);
     expect(screen.getByText("보통 16명 (적게 11명 ~ 많이 22명)")).toBeTruthy();   // 6,000원 · 써 본 금액 (하루 1,500원)
@@ -403,18 +504,34 @@ describe("③ 준비하기 (예산 슬라이더, 최종안(1))", () => {
     expect(screen.getByText("계산 방법")).toBeTruthy();
   });
 
-  it("the 4-item checklist (final wording) and send with the picked budget; the code stays on screen", async () => {
+  it("광고 관리자에서 할 일 3개 (+ 돌리는 동안 줄) and send with the picked budget; the code stays on screen; ④ 보내기 gets ✓", async () => {
     await prep();
-    expect(screen.getByRole("heading", { name: /돌리기 전에 4가지만/ })).toBeTruthy();
-    for (const t of ["두 세트를 같은 날 같이 시작, 시작은 하루 여유 있게", "바꾸는 칸은 형식 · 미디어 1개만", "4일 동안 그대로 두기"]) expect(screen.getByText(t)).toBeTruthy();
+    const box = screen.getByRole("region", { name: "광고 관리자에서 할 일 3개" });
+    const items = within(box).getAllByRole("listitem");
+    expect(items.slice(0, 3).map((x) => x.textContent)).toEqual([
+      "1광고 세트 탭 › 복제지난 세트를 복제해 2개 (그대로 · 바꿀 세트)",
+      `2광고 › 형식 · 미디어${oven.matrix.change.new_short ?? oven.matrix.change.new}바꾸는 칸은 이것 하나만테스트 제안`,
+      "3두 세트 모두 › 예산 및 일정총예산 6,000원 · 4일두 세트 똑같이 · 같은 날 시작, 하루 여유 있게"]);
+    expect(within(box).getByText("4일 동안 그대로 두기")).toBeTruthy();   // 3단계에 안 들어가는 줄은 '돌리는 동안'으로
+    expect(within(box).queryByText(/같은 날 같이 시작|형식 · 미디어 1개만/)).toBeNull();   // 3단계와 겹치는 줄은 빼고
     expect(screen.getByText("딱 하루만").tagName).toBe("B");
+    expect(screen.getByText("④ 보내기")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/ALT-/);
     key(await slider(), "ArrowRight", 4);
     vi.stubGlobal("navigator", { clipboard: { writeText: () => Promise.resolve() } });
-    fireEvent.click(screen.getByRole("button", { name: "확장 프로그램으로 보내기 →" }));
-    expect(await screen.findByText(/오른쪽 광고 어시스턴트 패널로 보냈어요/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /일로 보내기 →$/ }));
     expect(new URLSearchParams(window.location.hash.slice(1)).get("budget")).toBe("10000");
     expect((await screen.findByText(/패널로 보냈어요 · 세트당 10,000원 · 코드/)).textContent).toContain(oven.code);
+    expect(screen.getByText("✓ 보내기")).toBeTruthy();
+    expect(within(box).getByText("총예산 10,000원 · 4일")).toBeTruthy();
+  });
+
+  it("③ 할 일 3번: 첫날이 아닌 날이 비었으면 '하루 여유' 대신 '끝날 때까지 둘 다 켜 두기' (예시 1)", async () => {
+    const r = structuredClone(oven) as typeof oven;
+    r.alerts = r.alerts.map((a) => (a.kind === "no_delivery" ? { ...a, first: false } : a));
+    show(r);
+    await click("이 테스트 준비하기 →");
+    expect(await screen.findByText("두 세트 똑같이 · 같은 날 시작, 끝날 때까지 둘 다 켜 두기")).toBeTruthy();
   });
 
   it("one 더 자세히 fold: Test & Roll, backtest and evidence (6 virtual cases not used for the verdict)", async () => {

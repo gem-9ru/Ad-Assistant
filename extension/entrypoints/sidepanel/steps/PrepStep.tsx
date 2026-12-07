@@ -2,7 +2,7 @@ import { josa } from "../../../lib/josa";
 import type { Field } from "../../../lib/api";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
 import { prepFields, prepMissing } from "../../../lib/settings";
-import { Coach, PrimaryButton } from "../ui/Coach";
+import { Coach, PrimaryButton, QUIET_BUTTON } from "../ui/Coach";
 import { useState } from "react";
 import { Question, TEXT_BUTTON } from "./QuestionStep";
 
@@ -11,7 +11,9 @@ import { Question, TEXT_BUTTON } from "./QuestionStep";
  *  꼭 필요한 것이 빠져도 ① 찾기·② 문구는 할 수 있고, [광고 관리자 열기]만 막는다. */
 export default function PrepStep({ state, dispatch, fields }: { state: FlowState; dispatch: (ev: FlowEvent) => void; fields: Field[] }) {
   const items = prepFields(fields);
-  const next = items.find((f) => !(f.id in state.answers));
+  // 페이스북 계정이 없으면 페이지는 묻지 않는다 (계정을 만든 뒤에 만들 수 있음)
+  const noAccount = (f: Field) => f.id === "meta.pre.fb_page" && state.answers["meta.pre.fb_login"] === "계정이 없어요";
+  const next = items.find((f) => !(f.id in state.answers) && !noAccount(f));
   const index = next ? items.indexOf(next) : items.length;
   const missing = prepMissing(fields, state.answers);
   const back = state.settings.length > 0;   // 세팅 목록에서 다시 보러 옴
@@ -19,7 +21,7 @@ export default function PrepStep({ state, dispatch, fields }: { state: FlowState
 
   return (
     <section className="flex flex-col gap-5">
-      {index === 0 && (
+      {index === 0 && !items.some((f) => f.id in state.answers || f.id in (state.prevAnswers ?? {})) && (   // 처음 한 번만 (다시 답할 땐 인사 없이)
         <Coach avatar={false}>안녕하세요, 광고 세팅을 같이 할 뭉치예요. 시작하기 전에 준비물을 확인할게요 (2분). 없는 게 있으면 만드는 방법을 바로 알려 드려요. 예산과 기간은 뒤에서 같이 정해요.</Coach>
       )}
       {next ? (
@@ -30,7 +32,7 @@ export default function PrepStep({ state, dispatch, fields }: { state: FlowState
               ← 이전 준비물
             </button>
           )}
-          <Question key={next.id} field={next} startHelp={helpFirst?.id === next.id ? helpFirst.answer : undefined} answers={state.answers} keywords={state.keywords} checked={state.checks?.[next.id] ?? []}
+          <Question key={next.id} field={next} prev={state.prevAnswers} startHelp={helpFirst?.id === next.id ? helpFirst.answer : undefined} answers={state.answers} keywords={state.keywords} checked={state.checks?.[next.id] ?? []}
             onCheck={(i) => dispatch({ type: "toggleCheck", key: next.id, index: i })}
             onAnswer={(value, extra = {}) => {
               dispatch({ type: "answer", id: next.id, value });
@@ -45,20 +47,25 @@ export default function PrepStep({ state, dispatch, fields }: { state: FlowState
             : `${missing.join(" · ")}${josa(missing[missing.length - 1]!, "은", "는")} 광고 관리자에 들어가기 전에 꼭 있어야 해요. ${back ? "준비한 뒤 세팅 목록에서 광고 관리자를 열어 주세요." : "상품 찾기와 문구는 먼저 해 두실 수 있어요."}`}</Coach>
           <ul className="flex flex-col gap-2">
             {items.map((f) => {
-              const ok = state.answers[f.id] === f.options?.[0] || (f.options == null && Boolean(state.answers[f.id]));
+              const to = f.then_ask && typeof f.then_ask.field !== "string" ? f.then_ask.field[state.answers[f.id] ?? ""] : undefined;
+              // 스토어 대신 인스타그램 프로필로 보내기로 했으면 준비된 것 (빠진 것처럼 '·'로 두지 않음, 2026-12-02)
+              // 글로 받는 칸(인스타 아이디)은 비워 두는 것도 답 (없으면 비워 두라고 안내함)
+              const ok = state.answers[f.id] === f.options?.[0] || (f.options == null && f.id in state.answers) || Boolean(to && state.answers[to]);
+              // 꼭 필요하진 않아도 뭉치가 못 움직이는 것 (한국어가 아닌 화면)은 ▲로
+              const strong = f.required || f.id === "meta.pre.language";
               return (
                 <li key={f.id} className="flex items-start justify-between gap-3 rounded-button bg-paper px-3 py-2 text-body">
                   <span>
-                    <span aria-hidden className={ok ? "text-accent-ink" : f.required ? "text-warn" : "text-soft"}>{ok ? "✓ " : f.required ? "▲ " : "· "}</span>
-                    <span className="sr-only">{ok ? "됨" : f.required ? "꼭 필요한데 아직 안 됨" : "아직 안 됨"} </span>
+                    <span aria-hidden className={ok ? "text-accent-ink" : strong ? "text-warn" : "text-soft"}>{ok ? "✓ " : strong ? "▲ " : "· "}</span>
+                    <span className="sr-only">{ok ? "됨" : f.required ? "꼭 필요한데 아직 안 됨" : strong ? "아직 안 됨, 이대로면 뭉치가 칸을 못 찾아요" : "아직 안 됨"} </span>
                     {f.label}
-                    <span className="block text-caption text-soft">{state.answers[f.id] || "비워 둠"}</span>
+                    <span className="block text-caption text-soft">{noAccount(f) ? "페이스북 계정을 만든 뒤 만들어요" : state.answers[f.id] || "비워 둠"}</span>
                   </span>
-                  {!ok && f.required && f.help?.[state.answers[f.id] ?? ""] ? (
+                  {noAccount(f) ? null : !ok && strong && f.help?.[state.answers[f.id] ?? ""] ? (
                     <button type="button" onClick={() => { setHelpFirst({ id: f.id, answer: state.answers[f.id]! }); dispatch({ type: "unanswer", id: f.id }); }}
                       className="inline-flex min-h-11 shrink-0 items-center rounded-button border border-accent px-3 text-caption font-semibold text-accent-ink">만드는 법 보기</button>
                   ) : (
-                    <button type="button" onClick={() => dispatch({ type: "unanswer", id: f.id })} className={`shrink-0 ${TEXT_BUTTON}`}>다시 답하기</button>
+                    <button type="button" onClick={() => dispatch({ type: "unanswer", id: f.id })} className={`shrink-0 ${QUIET_BUTTON}`}>다시 답하기</button>
                   )}
                 </li>
               );

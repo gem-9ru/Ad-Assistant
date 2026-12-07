@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Category } from "../../../../lib/api";
+import { euro, josa } from "../../../../lib/josa";
 
 /** 쇼핑인사이트 큰 분야 12개 (서버가 categories를 안 줄 때 씀) */
 export const CATEGORIES: Category[] = [
@@ -65,7 +66,7 @@ export default function CategoryPick({ product, category, categories, candidates
       <span className="text-caption font-semibold text-soft">분야</span>
       <div className="flex items-center justify-between gap-3 rounded-button bg-sunk px-3 py-2">
         <p className="text-caption">
-          '{product}'는 '{category.name}'(으)로 볼게요.{category.guessed ? " 맞나요?" : ""}
+          '{product}'{josa(product, "은", "는")} '{category.name}'{euro(category.name)} 볼게요.{category.guessed ? " 맞나요?" : ""}
         </p>
         <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}
           className="shrink-0 rounded-button border border-line bg-paper min-h-11 px-3 py-1 text-caption font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">

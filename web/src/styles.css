@@ -113,10 +113,14 @@ body { background: radial-gradient(circle at 100% 18%, var(--tone-accent-soft), 
   -webkit-appearance: none; appearance: none; background: transparent; width: 100%; height: var(--track); margin: 0; cursor: pointer; }
 .budget-range::-webkit-slider-runnable-track { background: transparent; height: var(--track); }
 .budget-range::-moz-range-track { background: transparent; }
-.budget-range::-webkit-slider-thumb { -webkit-appearance: none; width: var(--knob); height: var(--knob); margin-top: calc((var(--track) - var(--knob)) / 2); border-radius: var(--primitive-radius-full); background: var(--tone-surface); border: var(--ring) solid var(--tone-accent); box-shadow: var(--elevation-press-sm); }
-.budget-range::-moz-range-thumb { width: calc(var(--knob) - var(--ring) * 2); height: calc(var(--knob) - var(--ring) * 2); border-radius: var(--primitive-radius-full); background: var(--tone-surface); border: var(--ring) solid var(--tone-accent); box-shadow: var(--elevation-press-sm); }
+.budget-range::-webkit-slider-thumb { -webkit-appearance: none; width: var(--knob); height: var(--knob); margin-top: calc((var(--track) - var(--knob)) / 2); border-radius: var(--primitive-radius-full); background: var(--tone-surface); border: var(--ring) solid var(--knob-color, var(--tone-accent)); box-shadow: var(--elevation-press-sm); }
+.budget-range::-moz-range-thumb { width: calc(var(--knob) - var(--ring) * 2); height: calc(var(--knob) - var(--ring) * 2); border-radius: var(--primitive-radius-full); background: var(--tone-surface); border: var(--ring) solid var(--knob-color, var(--tone-accent)); box-shadow: var(--elevation-press-sm); }
 .budget-range:focus-visible { outline: none; }
 .budget-range:focus-visible::-webkit-slider-thumb { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+/* ■ 하루 최소보다 적은 금액(광고가 안 나갈 수 있음): 빨간 빗금 (2026-12-02 예산 위험 구간 수정안) */
+.hatch-block { background: repeating-linear-gradient(135deg, var(--tone-block-line) 0 var(--primitive-size-1), var(--tone-block-bg) var(--primitive-size-1) var(--primitive-size-2)); }
+/* ▲ 반복 노출 구간(rules.yaml many_from 위): 주황 점선 */
+.rail-repeat { background: repeating-linear-gradient(90deg, var(--tone-warn-line) 0 var(--primitive-size-2), transparent var(--primitive-size-2) calc(var(--primitive-size-3) + var(--primitive-size-1) / 2)); }
 .hatch-warn { background: repeating-linear-gradient(135deg, var(--tone-warn-line) 0 var(--primitive-size-1), var(--tone-warn-bg) var(--primitive-size-1) var(--primitive-size-2)); }
 /* 써 본 적 없는 금액(가설) 구간의 길: 점선 */
 .rail-guess { background: repeating-linear-gradient(90deg, var(--tone-accent-line) 0 var(--primitive-size-2), transparent var(--primitive-size-2) calc(var(--primitive-size-3) + var(--primitive-size-1) / 2)); opacity: 0.6; }

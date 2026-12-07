@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { euro } from "../../../lib/josa";
 import { bannedIn, isHealth } from "../../../lib/copyRules";
 import { copies as fetchCopies, type Copy } from "../../../lib/api";
 import { compact } from "../../../lib/format";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
-import { Coach, ErrorLine, PrimaryButton } from "../ui/Coach";
+import { BACK_BUTTON, Coach, ErrorLine, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
 import FeedPreview, { HEAD_REC, PREVIEW_LABEL, TEXT_REC_MIN, type PreviewKind } from "./copy/FeedPreview";
 import { targetLine } from "./find/TargetPick";
 
@@ -142,7 +143,9 @@ export default function CopyStep({ state, dispatch }: Props) {
   const confirmBlock = choice !== null && (
     <div className="flex flex-col gap-2">
       {/* 왜 안 눌리는지를 버튼보다 먼저 (재검토 C) */}
-      {(!headOk || !textOk) && <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> 제목은 1~{HEADLINE_MAX}자, 본문은 1~{TEXT_MAX}자로 적어 주세요 (이 도구가 정한 범위예요)</p>}
+      {(!headOk || !textOk) && (draft.headline.length > HEADLINE_MAX || draft.text.length > TEXT_MAX
+        ? <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> 제목은 {HEADLINE_MAX}자, 본문은 {TEXT_MAX}자까지 적을 수 있어요 (이 도구가 정한 범위예요)</p>
+        : <p className="text-caption text-soft">제목과 본문을 적으면 [이 문구로 할게요]가 눌려요.</p>)}
       <PrimaryButton onClick={confirm} disabled={!headOk || !textOk || banned.length > 0}>이 문구로 할게요</PrimaryButton>
       <p className="text-small text-soft">다음: 광고 설정 질문 몇 개에 답하면, 광고 관리자에 넣을 값을 만들어 드려요.</p>
     </div>
@@ -163,7 +166,7 @@ export default function CopyStep({ state, dispatch }: Props) {
         {on
           ? <Preview name={shop} draft={draft} photo={photo} setPhoto={setPhoto} view={view} setView={setView} />
           : <p className="line-clamp-2 text-caption text-soft">{c.primary_text}</p>}
-        {c.basis && c.basis.length > 0 && <p className="text-caption text-soft">이 문구에 쓴 말: {c.basis.join(" · ")}</p>}
+        {(() => { const used = (c.basis ?? []).filter((w) => w !== seg?.label); return used.length > 0 && <p className="text-caption text-soft">이 문구에 쓴 말: {used.join(" · ")}</p>; })()}   {/* 손님 무리 이름은 위 카드에 있어 빼요 */}
         {on && <Editor draft={draft} setDraft={setDraft} banned={banned} product={state.product ?? ""} original={{ headline: c.headline, text: c.primary_text }} />}
         {on && confirmBlock}
       </div>
@@ -225,7 +228,7 @@ export default function CopyStep({ state, dispatch }: Props) {
           className="rounded-button border border-field-line bg-paper px-3 py-2.5 text-body"
         />
         <p id="strengths-help" className="text-caption text-soft">적고 엔터를 누르면 고른 말로 붙어요. 쉼표로 여러 개 적어도 돼요.</p>
-        {blocked && <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> 위에서 하나 이상 고르거나 여기에 적어 주세요 (그래야 [문구 써 주세요]가 눌려요)</p>}
+        {blocked && <p className="text-caption text-soft">위에서 하나 이상 고르거나 여기에 적으면 [문구 써 주세요]가 눌려요.</p>}   {/* 아직 안 한 일은 ▲ 경고가 아니라 안내 (2026-12-03 패널 점검) */}
         {added.length > 0 && (
           <ul aria-label="직접 적은 말" className="flex flex-wrap gap-2">
             {added.map((w) => (
@@ -280,7 +283,7 @@ export default function CopyStep({ state, dispatch }: Props) {
           )}
           <PrimaryButton onClick={write} busy={busy} disabled={blocked}>문구 써 주세요</PrimaryButton>
           <button type="button" onClick={() => choose("own")}
-            className="inline-flex min-h-11 items-center self-start text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            className={QUIET_BUTTON}>
             문구를 직접 쓸게요
           </button>
         </div>
@@ -339,12 +342,12 @@ export default function CopyStep({ state, dispatch }: Props) {
           <Preview name={shop} draft={draft} photo={photo} setPhoto={setPhoto} view={view} setView={setView} />
           <Editor draft={draft} setDraft={setDraft} banned={banned} product={state.product ?? ""} />
           {confirmBlock}
-          <button type="button" onClick={() => setChoice(null)} className="inline-flex min-h-11 items-center self-start text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">← 문구를 써 달라고 할게요</button>
+          <button type="button" onClick={() => setChoice(null)} className={BACK_BUTTON}>← 문구를 써 달라고 할게요</button>
         </div>
       )}
       {list && healthNote}
       {list && (
-        <button type="button" onClick={write} disabled={busy || blocked} className="inline-flex min-h-11 items-center self-start text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-(--state-disabled-opacity)">
+        <button type="button" onClick={write} disabled={busy || blocked} className={`${QUIET_BUTTON} disabled:opacity-(--state-disabled-opacity)`}>
           {busy ? "다시 쓰는 중…" : "다른 문구로 다시 써 주세요"}
         </button>
       )}
@@ -355,14 +358,6 @@ export default function CopyStep({ state, dispatch }: Props) {
 }
 
 /** 고른 문구 고치기: 제목·본문 + 글자 수 (메타 기준을 넘으면 경고색). */
-/** '로/으로': 받침이 있으면(ㄹ 받침 빼고) '으로' */
-function euro(word: string): string {
-  const c = word.charCodeAt(word.length - 1) - 0xac00;
-  if (c < 0 || c > 11171) return "(으)로";
-  const jong = c % 28;
-  return jong === 0 || jong === 8 ? "로" : "으로";
-}
-
 function Editor({ draft, setDraft, banned, original, product }: {
   draft: { headline: string; text: string }; setDraft: (d: { headline: string; text: string }) => void; banned: string[];
   product: string;
@@ -416,7 +411,7 @@ function Editor({ draft, setDraft, banned, original, product }: {
           복사
         </button>
         {edited && (
-          <button type="button" onClick={() => setDraft(original!)} className="inline-flex min-h-11 items-center text-caption text-soft underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">원래 문구로</button>
+          <button type="button" onClick={() => setDraft(original!)} className={QUIET_BUTTON}>원래 문구로</button>
         )}
         {copied && <span role="status" className="text-small text-soft">{copied === "ok" ? "제목과 본문을 복사했어요." : "복사하지 못했어요. 직접 골라 복사해 주세요."}</span>}
       </div>
@@ -462,10 +457,10 @@ function Preview({ name, draft, photo, setPhoto, view, setView }: {
           </label>
         ))}
       </div>
-      {view !== "fb" && <p className="text-caption text-soft">{view === "ig" ? "인스타 피드는 제목 40자, 본문 125자가 권장돼요 (메타 광고 가이드). 본문 칸의 150자는 페이스북 피드 권장 길이예요. 제목이 실제로 보이는 자리는 광고 관리자 '광고 미리 보기'에서 확인하세요." : "스토리는 9:16 세로 사진이 권장돼요. 위 14%·아래 35%는 버튼에 가려질 수 있어 글자를 넣지 마세요 (메타 광고 가이드). 본문 줄 수는 휴대폰마다 달라요 (메타 도움말)."}</p>}
+      {view !== "fb" && <p className="text-caption text-soft">{view === "ig" ? "제목이 실제로 보이는 자리는 광고 관리자 '광고 미리 보기'에서 확인하세요. (권장 길이는 넘을 때만 아래에 알려 드려요)" : "스토리는 9:16 세로 사진이 권장돼요. 위 14%·아래 35%는 버튼에 가려질 수 있어 글자를 넣지 마세요 (메타 광고 가이드). 본문 줄 수는 휴대폰마다 달라요 (메타 도움말)."}</p>}
       <FeedPreview name={name} headline={draft.headline} text={draft.text} photo={photo} kind={view} />
       <div className="flex items-center justify-between gap-2">
-        <label className="inline-flex min-h-11 cursor-pointer items-center text-caption font-semibold text-accent-ink underline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+        <label className={`${SECONDARY_BUTTON} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}>
           {photo ? "사진 바꾸기" : "내 상품 사진 넣어 보기"}
           <input type="file" accept="image/*" className="sr-only"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); }} />

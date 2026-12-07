@@ -8,12 +8,15 @@ import json
 import logging
 import os
 import secrets
+import sqlite3
+import threading
 import time
 from collections import OrderedDict
 from typing import Annotated, Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -284,17 +287,61 @@ EXAMPLES = {"ovenlog": DEMO_CSV,
 
 MAX_PLANS = 200          # 서버 메모리에 남기는 분석 결과 수 (넘으면 가장 오래된 것부터 지움)
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024   # 메타 결과 CSV는 보통 수십 KB
-_PLANS: "OrderedDict[str, dict]" = OrderedDict()   # 코드 → 분석 결과 (시연용, 서버 메모리에만)
 _CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # 헷갈리는 O·0·I·1 제외
+
+# 결과·세팅값은 메모리에 두고 파일(sqlite)에도 적어 둔다: 배포로 서버를 다시 켜도 패널 코드·새로고침이 이어지게.
+# server/data/cache/는 배포(rsync)가 덮거나 지우지 않는 곳
+_DB_PATH = os.environ.get("COACH_DB") or os.path.join(os.path.dirname(__file__), "data", "cache", "kept.sqlite")
+_DB_LOCK = threading.Lock()   # 분석은 여러 스레드에서 돈다
+
+
+def _open_db() -> Optional[sqlite3.Connection]:
+    try:
+        os.makedirs(os.path.dirname(_DB_PATH), exist_ok=True)
+        con = sqlite3.connect(_DB_PATH, check_same_thread=False)
+        con.execute("CREATE TABLE IF NOT EXISTS kept (kind TEXT, key TEXT, value TEXT, at REAL, PRIMARY KEY (kind, key))")
+        return con
+    except sqlite3.Error as e:
+        log.warning("kept db off: %s", e)   # 파일을 못 열어도 서버는 메모리만으로 돈다
+        return None
+
+
+_DB = _open_db()
+
+
+def _load(kind: str) -> "OrderedDict[str, dict]":
+    if _DB is None:
+        return OrderedDict()
+    with _DB_LOCK:
+        rows = _DB.execute("SELECT key, value FROM kept WHERE kind = ? ORDER BY at", (kind,)).fetchall()
+    return OrderedDict((k, json.loads(v)) for k, v in rows[-MAX_PLANS:])
+
+
+def _keep(kind: str, store: "OrderedDict[str, dict]", key: str, value: dict) -> None:
+    """보관함에 넣고, MAX_PLANS를 넘으면 가장 오래 안 쓴 것부터 지운다 (파일에서도)."""
+    store[key] = value
+    store.move_to_end(key)
+    gone = []
+    while len(store) > MAX_PLANS:
+        gone.append(store.popitem(last=False)[0])
+    if _DB is None:
+        return
+    try:
+        with _DB_LOCK, _DB:
+            _DB.execute("INSERT OR REPLACE INTO kept VALUES (?, ?, ?, ?)", (kind, key, json.dumps(jsonable_encoder(value)), time.time()))
+            _DB.executemany("DELETE FROM kept WHERE kind = ? AND key = ?", [(kind, k) for k in gone])
+    except sqlite3.Error as e:
+        log.warning("kept db write failed: %s", e)   # 적지 못해도 지금 요청은 메모리로 이어 간다
+
+
+_PLANS = _load("plan")   # 코드 → 분석 결과
 
 
 def _store(result: dict) -> dict:
     code = "".join(secrets.choice(_CODE_CHARS) for _ in range(6))
     while code in _PLANS:
         code = "".join(secrets.choice(_CODE_CHARS) for _ in range(6))
-    _PLANS[code] = result
-    while len(_PLANS) > MAX_PLANS:
-        _PLANS.popitem(last=False)
+    _keep("plan", _PLANS, code, result)
     return {**result, "code": code}
 
 
@@ -303,11 +350,32 @@ EXAMPLE_SETTINGS: Dict[str, Dict[str, str]] = {"ovenlog": {"meta.ad.media": "정
 _EXAMPLE_PLANS: Dict[str, dict] = {}   # 예시 결과: 정해진 코드로 따로 둔다 (예시를 여러 번 눌러도 사장님 결과가 밀려 지워지지 않게, 감사 10)
 
 
+def _example_code(name: str) -> str:
+    return "EXAM" + str(sorted(EXAMPLES).index(name) + 1).zfill(2)   # EXAM01·EXAM02: 확장 칸과 같은 6자리, 보통 코드엔 0·1이 없어 안 겹침
+
+
+def _example_plan(name: str) -> dict:
+    """예시 결과는 처음 찾을 때 만든다 (서버를 다시 켠 뒤 패널에 EXAM01을 넣어도 찾게)."""
+    code = _example_code(name)
+    if code not in _EXAMPLE_PLANS:
+        _EXAMPLE_PLANS[code] = loop_run.run(read_export(EXAMPLES[name]), settings=EXAMPLE_SETTINGS.get(name))
+    return _EXAMPLE_PLANS[code]
+
+
 def _plan(code: str) -> Optional[dict]:
-    return _PLANS.get(code.upper()) or _EXAMPLE_PLANS.get(code.upper())
+    code = code.upper()
+    if code in _PLANS:
+        _PLANS.move_to_end(code)   # 쓰고 있는 결과는 밀려 지워지지 않게 (메모리 안 순서만, 파일은 넣은 순서)
+        return _PLANS[code]
+    name = next((n for n in EXAMPLES if _example_code(n) == code), None)
+    return _example_plan(name) if name else None
 
 
 def _loop(bundle, settings=None):
+    if bundle.missing:   # 분석 페이지가 빠진 열 이름을 오류 카드에 늘어놓는다
+        names = " · ".join(bundle.missing)
+        return JSONResponse(status_code=400, content={"error": f"이 파일엔 열 {len(bundle.missing)}개가 없어요: {names}. 광고 관리자 표 위 '열'은 '성과 및 클릭'으로, '분석 데이터'에서 일·노출 위치에 체크해 다시 내보내 주세요.",
+                                                      "missing": bundle.missing})
     if "meta_daily" not in bundle.tables:
         msg = " ".join(bundle.problems) or "메타 결과를 읽지 못했어요. 광고 관리자에서 일·노출 위치 기준으로 내보내 주세요."
         return JSONResponse(status_code=400, content={"error": msg})
@@ -343,14 +411,11 @@ def analysis_example(settings_key: Optional[str] = None, name: str = "ovenlog"):
     given = _SETTINGS.get(settings_key or "")
     if given:   # 사장님 세팅값을 넣은 예시는 결과가 사람마다 달라 따로 보관
         return _loop(read_export(EXAMPLES[name]), given)
-    code = "EX" + str(sorted(EXAMPLES).index(name) + 1).zfill(2)   # EX01, EX02 (보통 코드에 없는 모양: 숫자 0·1은 안 씀)
-    if code not in _EXAMPLE_PLANS:
-        _EXAMPLE_PLANS[code] = loop_run.run(read_export(EXAMPLES[name]), settings=EXAMPLE_SETTINGS.get(name))
-    return {**_EXAMPLE_PLANS[code], "code": code}
+    return {**_example_plan(name), "code": _example_code(name)}
 
 
 # ── 세팅값 넘기기 (v4 8장): 확장 프로그램 → 분석 페이지. 값은 URL에 넣지 않고, 서버가 보관하고 키만 넘긴다 ──
-_SETTINGS: "OrderedDict[str, dict]" = OrderedDict()
+_SETTINGS = _load("settings")
 
 
 class SettingsIn(BaseModel):
@@ -362,9 +427,7 @@ def keep_settings(body: SettingsIn):
     if len(body.settings) > 60 or any(len(str(k)) > 80 or len(str(v)) > 300 for k, v in body.settings.items()):
         return JSONResponse(status_code=400, content={"error": "세팅값이 너무 많거나 길어요."})
     key = secrets.token_urlsafe(12)
-    _SETTINGS[key] = {str(k): str(v) for k, v in body.settings.items() if v not in (None, "")}
-    while len(_SETTINGS) > MAX_PLANS:
-        _SETTINGS.popitem(last=False)
+    _keep("settings", _SETTINGS, key, {str(k): str(v) for k, v in body.settings.items() if v not in (None, "")})
     return {"key": key, "count": len(_SETTINGS[key])}
 
 
@@ -436,6 +499,7 @@ class AssistantIn(BaseModel):
     code: str = Field(max_length=8)
     step: str = Field(max_length=20)
     question: Optional[str] = Field(None, max_length=300)
+    budget: Optional[int] = Field(None, ge=1000, le=10_000_000)   # AN-05 예상 방문자: 패널이 받은 세트당 금액
 
 
 @app.post("/assistant")
@@ -446,7 +510,7 @@ def assistant_reply(body: AssistantIn):
     if p is None:
         raise HTTPException(status_code=404, detail="분석 결과를 찾지 못했어요. 파일을 다시 올려 주세요.")
     if not body.question:
-        return assistant.opening(p, body.step)
+        return assistant.opening(p, body.step, body.budget)
     return assistant.answer(p, body.step, body.question, client=copywriter.make_client())
 
 

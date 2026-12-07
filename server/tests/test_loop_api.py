@@ -63,6 +63,28 @@ def test_stored_results_are_capped_oldest_first(monkeypatch):
     assert codes[0] not in appmod._PLANS and codes[-1] in appmod._PLANS
 
 
+def test_used_result_is_not_pushed_out_and_survives_restart(monkeypatch):
+    """감사: 쓰고 있는 결과는 밀려 지워지지 않고, 서버를 다시 켜도(파일에서 다시 읽어도) 코드로 찾는다."""
+    from server import app as appmod
+    monkeypatch.setattr(appmod, "MAX_PLANS", 3)
+    appmod._PLANS.clear()
+    first = appmod._store({"next": {}, "verdict": None})["code"]
+    for _ in range(2):
+        appmod._store({"next": {}, "verdict": None})
+    appmod._plan(first)                                   # 방금 씀
+    appmod._store({"next": {}, "verdict": None})
+    assert first in appmod._PLANS
+    c = TestClient(appmod.app)
+    plan = c.post("/analysis", files={"file": ("a.csv", open(OVEN, "rb"), "text/csv")}).json()
+    key = c.post("/settings", json={"settings": {"meta.ad.media": "정사각 1장"}}).json()["key"]
+    monkeypatch.setattr(appmod, "_PLANS", appmod._load("plan"))      # 서버를 다시 켠 것처럼
+    monkeypatch.setattr(appmod, "_SETTINGS", appmod._load("settings"))
+    assert c.get(f"/plan/{plan['code']}").status_code == 200
+    arm = plan["summary"]["arms"][0]["name"]
+    assert c.post("/simulate/grid", json={"code": plan["code"], "arm": arm}).status_code == 200
+    assert c.get(f"/settings/{key}").json()["settings"] == {"meta.ad.media": "정사각 1장"}
+
+
 def test_too_big_upload_is_refused_with_a_fix(monkeypatch):
     from server import app as appmod
     monkeypatch.setattr(appmod, "MAX_UPLOAD_BYTES", 1000)
@@ -73,7 +95,7 @@ def test_too_big_upload_is_refused_with_a_fix(monkeypatch):
 def test_analysis_has_v4_blocks_alerts_matrix_backtest():
     r = c.get("/analysis/example").json()
     assert r["blocked"] is False
-    assert [a["mark"] for a in r["alerts"]][0] in ("▲", "●")
+    assert [a["mark"] for a in r["alerts"]][0] in ("▲", "ⓘ")
     assert r["matrix"]["change"]["path"] == "광고 › 형식·미디어"
     assert r["backtest"]["ok"] is True
 

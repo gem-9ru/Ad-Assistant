@@ -187,16 +187,20 @@ describe("[다음 칸] = 페이지에서 대신 고르기·넣기·누르기 (�
     expect(seen).toEqual([1]);
   });
 
-  it("a text field gets the value typed in (React가 알아채게 input·change 이벤트) and moves on", () => {
+  it("a text field gets the value typed in (React가 알아채게 input·change 이벤트) and moves on", async () => {
     document.body.innerHTML = `<input id="u" aria-label="웹사이트 URL">`;
     const u = document.getElementById("u") as HTMLInputElement;
     const events: string[] = [];
     u.addEventListener("input", () => events.push("input"));
+    u.addEventListener("blur", () => events.push("blur"));
     const seen: number[] = [];
     const g = new Guide(document, [step("meta.ad.website_url", [{ aria: "웹사이트 URL" }], {}, "https://shop.example"), step("next", [{ aria: "없음" }])], 0, (i) => seen.push(i), 0);
     g.apply();
     expect(u.value).toBe("https://shop.example");
     expect(events).toContain("input");
+    expect(seen).toEqual([]);   // 우리가 보낸 change로 바로 넘어가지 않는다 (메타는 칸을 떠날 때 값을 받음, 게시 때 링크 비어 있음 오류)
+    await new Promise((r) => setTimeout(r, 1600));
+    expect(events).toContain("blur");
     expect(seen).toEqual([1]);
   });
 
@@ -243,7 +247,7 @@ describe("자동 진행 (창 넘기기 · 칸 채우기 · 스크롤하며 찾�
     expect(locate(document, [{ role: "button", textPattern: "^연령\\d" }])?.id).toBe("age");
   });
 
-  it("walks a whole screen by itself: clicks the hint, picks the choice, types the text", () => {
+  it("walks a whole screen by itself: clicks the hint, picks the choice, types the text", async () => {
     document.body.innerHTML = `<div role="button" id="mk">만들기</div>`;
     document.getElementById("mk")!.addEventListener("click", () => {
       document.body.insertAdjacentHTML("beforeend", `<span id="t">트래픽</span><input type="radio" id="r" aria-labelledby="t"><input id="u" aria-label="웹사이트 URL">`);
@@ -257,6 +261,7 @@ describe("자동 진행 (창 넘기기 · 칸 채우기 · 스크롤하며 찾�
     g.setAuto(true);
     let now = 0;
     for (let i = 0; i < 12; i++) { now += 3000; g.tick(); g.autoStep(now); }
+    await new Promise((r) => setTimeout(r, 1600));
     expect((document.getElementById("r") as HTMLInputElement).checked).toBe(true);
     expect((document.getElementById("u") as HTMLInputElement).value).toBe("https://shop.example");
     expect(seen).toEqual([1, 2]);
@@ -582,6 +587,18 @@ describe("열린 창(크리에이티브 설정 등)이 있을 때", () => {
     expect(g.view().index).toBe(0);
   });
 
+  it("창의 '다음'이 꺼져 있으면(사진을 안 고름) 누르지 않고 사진을 먼저 고르라고 한다 (2026-12-03 실제 화면)", () => {
+    document.body.innerHTML = `<div role="dialog" id="dlg"><div role="button" id="d-next" aria-disabled="true">다음</div></div>`;
+    let nexts = 0;
+    document.getElementById("d-next")!.addEventListener("click", () => nexts++);
+    const g = new Guide(document, [step("meta.ad.website_url", [{ aria: "웹사이트 URL" }], { auto: "type", level: "ad", outsideDialog: true }, "https://x")], 0, () => {}, 0);
+    g.setAuto(true);
+    for (let i = 1; i <= 10; i++) { g.autoStep(i * 5000); g.tick(); }
+    expect(nexts).toBe(0);
+    expect(g.view().waiting).toBe("owner");
+    expect(g.view().text).toMatch(/사진을 먼저 골라/);
+  });
+
   it("a field inside the dialog is found normally", () => {
     document.body.innerHTML = `<div role="dialog"><span id="h">제목</span><input id="head" aria-labelledby="h"></div>`;
     const g = new Guide(document, [step("meta.creative.copy.headline", [{ labelledBy: "제목" }], { auto: "type" }, "수제 쿠키")], 0, () => {}, 0);
@@ -597,7 +614,7 @@ describe("글 편집기(문구)에 넣기", () => {
     const seen: number[] = [];
     const g = new Guide(document, [step("meta.creative.copy.text", [{ aria: "간단하게 광고를 소개하세요" }], { auto: "type" }, "바삭한 수제 쿠키"), step("n", [{ aria: "없음" }])], 0, (i) => seen.push(i), 0);
     g.apply();
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1600));
     expect(document.getElementById("ed")!.textContent).toBe("바삭한 수제 쿠키");
     expect(seen).toEqual([1]);
   });
@@ -611,7 +628,7 @@ describe("글 편집기(문구)에 넣기", () => {
     const seen: number[] = [];
     const g = new Guide(document, [step("meta.creative.copy.text", [{ aria: "간단하게 광고를 소개하세요" }], { auto: "type" }, "바삭한 수제 쿠키"), step("n", [{ aria: "없음" }])], 0, (i) => seen.push(i), 0);
     g.apply();
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1600));
     expect(seen).toEqual([]);
     expect(copied).toBe("바삭한 수제 쿠키");
     expect(g.view()).toMatchObject({ waiting: "owner" });
@@ -714,5 +731,15 @@ describe("말풍선이 펼쳐진 목록을 덮지 않게 (실제 화면 2026-11-
     expect(avoidBox({ left: 920, top: 180, right: 1090, bottom: 206 })).toEqual({ left: 900, top: 180, right: 1090, bottom: 640, width: 190, height: 460 });
     m.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON() {} }) as DOMRect;   // 닫힌 목록은 무시
     expect(avoidBox({ left: 920, top: 180, right: 1090, bottom: 206 }).bottom).toBe(206);
+  });
+
+  it("사진 고르는 창 안의 칸이면 그 창의 사진 묶음까지 피한다 (2026-12-03 계정 사진을 덮었음)", async () => {
+    const { avoidBox } = await import("../entrypoints/adsmanager.content/Character");
+    document.body.innerHTML = `<div role="dialog" id="d">${"<img>".repeat(5)}</div>`;
+    const R = (l: number, t: number, r: number, b: number) => () => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t, x: l, y: t, toJSON() {} }) as DOMRect;
+    document.getElementById("d")!.getBoundingClientRect = R(290, 20, 1135, 840);
+    document.querySelectorAll("img").forEach((img, i) => { img.getBoundingClientRect = R(300 + i * 70, 150, 355 + i * 70, 440); });
+    expect(avoidBox({ left: 400, top: 88, right: 456, bottom: 112 }).bottom).toBe(440);   // '업로드' 단추 + 사진 묶음
+    expect(avoidBox({ left: 1200, top: 88, right: 1250, bottom: 112 }).bottom).toBe(112);   // 창 밖 칸은 그대로
   });
 });

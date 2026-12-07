@@ -1,8 +1,9 @@
 // 돈 안전 (2026-11-26 사장님: "돈이 설정한 대로 잘 나가는지, 추가 지출은 없는지가 제일 중요"):
+import { GUIDE } from "../lib/guideList";
 // 캠페인 예산 → 광고 세트 예산, 총예산 종류·금액 넣고 다시 읽기, 게시 앞 돈 확인. 맞을 때만 다음 칸 ([다 했어요]로도 못 건너뜀).
 // 화면 구조는 2026-11-26 실제 광고 관리자(광고 세트 편집)에서 읽은 것을 그대로 본떴다.
 import { beforeEach, describe, expect, it } from "vitest";
-import { moneyProblems, readBudget, setEndDate, setLifetimeBudget, useAdsetBudget } from "../entrypoints/adsmanager.content/actions";
+import { extraAds, moneyProblems, moneySpot, readBudget, setEndDate, setLifetimeBudget, useAdsetBudget } from "../entrypoints/adsmanager.content/actions";
 import { Guide } from "../entrypoints/adsmanager.content/guideRunner";
 import type { GuideStepItem } from "../lib/guide";
 
@@ -195,8 +196,8 @@ describe("Guide runner: 돈 칸은 맞을 때만 넘어간다", () => {
     await wait();
     expect(g.view().index).toBe(0);
     expect(g.view().waiting).toBe("owner");
-    expect(g.view().text).toContain("▲ 돈 확인");
-    expect(g.view().text).toContain("'총예산'으로");
+    expect(g.view().failed).toContain("'총예산'으로");   // 빨간 한 줄 (12/1 팀 수정안: 긴 실패 문단 대신)
+    expect(g.view().failed).not.toContain("다시 확인할게요");
     g.apply();   // [다 했어요]를 눌러도 화면이 그대로면 그대로
     await wait();
     expect(g.view().index).toBe(0);
@@ -223,7 +224,7 @@ describe("Guide runner: 돈 칸은 맞을 때만 넘어간다", () => {
     g.apply();
     await flush();
     expect(g.view().index).toBe(0);
-    expect(g.view().text).toContain("끄지 못했어요 → 캠페인 화면 '예산'에서 직접 맞춰 주세요");
+    expect(g.view().failed).toBe("예산 칸이 아직 위 값과 달라요");   // 12/1 수정안: 사정 말고 지금 상태만
   });
 });
 
@@ -232,6 +233,12 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     campaign(false);
     document.querySelector("input[type=checkbox]")!.remove();
     expect(await useAdsetBudget(document, fast)).toBe("unseen");   // '껐다'(true)가 아니라 '못 봄' → 사장님 확인
+  });
+
+  it("예산 공유 칸 이름이 aria-labelledby로 붙어 있어도 읽는다 (2026-12-04 실제 화면: aria-label 없음, 꺼짐·눌리지 않음)", async () => {
+    campaign(true);
+    document.querySelector("input[type=checkbox]")!.outerHTML = `<span id="js_d3">예산 일부를 다른 광고 세트와 공유하기</span><input type="checkbox" aria-labelledby="js_d3" disabled>`;
+    expect(await useAdsetBudget(document, fast)).toBe(true);
   });
 
   it("두 세트 돈 확인: 두 번째 확인이 첫 번째와 같은 세트(주소의 광고 세트 id)면 통과하지 않는다", async () => {
@@ -245,9 +252,94 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     expect(g.view().index).toBe(1);   // 첫 세트 통과
     g.apply(); await settle(); await settle();
     expect(g.view().index).toBe(1);   // 같은 세트를 또 읽음 → 멈춤
-    expect(g.view().text).toMatch(/아까 확인한 세트/);
+    expect(g.view().text).toMatch(/지금 세트는 아까 확인했어요 → 왼쪽 목록에서 바꾼 세트 말고 다른 세트를/);
     history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=222");   // '그대로' 세트를 엶
     g.apply(); await settle(); await settle();
     expect(g.view().index).toBe(2);
+  });
+
+  it("뭉치를 다시 불러도(새 runner) 이미 확인한 세트를 '그대로' 세트로 통과시키지 않는다 (2026-12-02)", async () => {
+    lifetime({ amount: "30,000", end: "2026년 12월 26일" });
+    sessionStorage.clear();
+    history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=111");
+    const money = { entry: { id: "meta.money_check", mode: "create", page: { urlIncludes: "" }, find: [{ heading: "예산 및 일정" }], say: "돈 확인",
+      done: "manual", fallback: { image: "", text: "" }, auto: "moneyCheck", level: "adset" }, value: "3만 원" } as GuideStepItem;
+    const steps = [money, { ...money }, { ...money, entry: { ...money.entry, id: "end", find: [{ aria: "없음" }] } }];
+    const settle = () => new Promise((r) => setTimeout(r, 500));
+    const first = new Guide(document, steps, 0, () => {}, 0);
+    first.remember("k");
+    first.apply(); await settle(); await settle();
+    expect(first.view().index).toBe(1);   // 111 통과
+    first.kill();
+    const again = new Guide(document, steps, 1, () => {}, 0);   // '뭉치 다시 부르기'
+    again.remember("k");
+    again.apply(); await settle(); await settle();
+    expect(again.view().index).toBe(1);   // 같은 111 → 멈춤
+    expect(again.view().text).toMatch(/아까 확인했어요/);
+    sessionStorage.clear();
+  });
+
+  it("사본을 1개만 만들어도: 열 세트를 왼쪽 목록 이름으로 짚고, 그 세트를 열면 [다 했어요] 없이 다시 확인한다 (2026-12-02 실제 화면)", async () => {
+    lifetime({ amount: "30,000", end: "2026년 12월 26일" });
+    // 실제 왼쪽 목록: 바꾼 세트(사본) + 지난 세트 (줄 글자에 '복제'·'작업 메뉴' 아이콘 글이 붙어 있다)
+    document.body.insertAdjacentHTML("afterbegin", `<div role="grid">
+      <div role="rowheader" aria-label="광고 세트" data-id="111">새 트래픽 광고 세트 - 사본복제\u200b작업 메뉴\u200b</div>
+      <div role="rowheader" aria-label="광고 세트" data-id="222">새 트래픽 광고 세트복제\u200b작업 메뉴\u200b</div></div>`);
+    history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=111");
+    const money = { entry: { id: "meta.money_check", mode: "create", page: { urlIncludes: "" }, find: [{ heading: "예산 및 일정" }], say: "돈 확인",
+      done: "manual", fallback: { image: "", text: "" }, auto: "moneyCheck", level: "adset" }, value: "3만 원" } as GuideStepItem;
+    const g = new Guide(document, [money, { ...money }, { ...money, entry: { ...money.entry, id: "end", find: [{ aria: "없음" }] } }], 0, () => {}, 0);
+    const settle = () => new Promise((r) => setTimeout(r, 500));
+    g.apply(); await settle(); await settle();
+    g.apply(); await settle(); await settle();
+    expect(g.view().text).toBe("지금 세트는 아까 확인했어요 → 왼쪽 목록에서 '새 트래픽 광고 세트'를 눌러 주세요 (지난번 그대로 둘 세트)");
+    history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=222");   // 사장님이 그 줄을 누름
+    g.tick(); await settle(); await settle();
+    expect(g.view().index).toBe(2);   // [다 했어요]를 또 누르지 않아도 그 세트를 읽어 통과
+  });
+});
+
+describe("두 세트 광고 수 (2026-12-04 실제 화면: 세트 B에만 '- 사본' 광고)", () => {
+  const tree = (bAds: string[]) => {
+    const row = (kind: string, name: string) => `<div role="rowheader" aria-label="${kind}">${name}<span role="button">복제\u200b</span></div>`;
+    document.body.innerHTML = [row("캠페인", "수제쿠키_트래픽_2612"), row("광고 세트", "수제쿠키_B_총예산_1205"), ...bAds.map((a) => row("광고", a)),
+      row("광고 세트", "수제쿠키_A_그대로_1205"), row("광고", "새 트래픽 광고")].join("");
+  };
+  it("세트 B에 광고가 하나 더 있으면 그 광고 이름을 말한다", () => {
+    tree(["새 트래픽 광고", "새 트래픽 광고 - 사본"]);
+    expect(extraAds(document)).toContain("'수제쿠키_B_총예산_1205'에 광고가 하나 더 있어요('새 트래픽 광고 - 사본')");
+  });
+  it("광고 수가 같거나, 한 세트의 광고 줄이 안 보이면 말하지 않는다", () => {
+    tree(["새 트래픽 광고"]);
+    expect(extraAds(document)).toBeNull();
+    tree([]);
+    expect(extraAds(document)).toBeNull();
+  });
+});
+
+describe("돈 확인에서 멈추면 무엇을 할지 말한다 (2026-12-04 사용자: '직접'인데 안내가 없음)", () => {
+  it("when 뭉치 can't find the budget section, the bubble says what to set", () => {
+    document.documentElement.lang = "ko";
+    document.body.innerHTML = `<div>다른 화면</div>`;
+    const entry = GUIDE.find((e) => e.id === "meta.money_check")!;
+    const g = new Guide(document, [{ entry, value: "50,000원" }], 0, () => {}, 0);
+    g.skipSurvey();
+    g.setAuto(true);
+    for (let i = 1; i < 30; i++) { g.tick(); g.autoStep(i * 5000); }
+    const v = g.view();
+    expect(v.waiting).toBe("owner");
+    expect(v.text).toContain("금액은 50,000원");
+    expect(v.text).toContain("'다 했어요'");
+  });
+});
+
+describe("돈 확인이 멈추면 뭉치가 고칠 칸을 가리킨다 (2026-12-04 사용자: 무엇을 조작할지 모름)", () => {
+  it("wrong amount → the amount box", () => {
+    lifetime({ amount: "30,000" });
+    expect(moneySpot(document, "금액이 30,000원이에요 → 50,000원으로 넣어 주세요")?.getAttribute("placeholder")).toBe("금액을 입력하세요");
+  });
+  it("extra ad → that ad's row in the left list", () => {
+    document.body.innerHTML = `<div role="rowheader" aria-label="광고 세트">B</div><div role="rowheader" aria-label="광고" id="x">새 트래픽 광고 - 사본<span>복제</span></div>`;
+    expect(moneySpot(document, "'B'에 광고가 하나 더 있어요('새 트래픽 광고 - 사본') → …")?.id).toBe("x");
   });
 });

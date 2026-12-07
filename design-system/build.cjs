@@ -218,6 +218,7 @@ const PAIRS = [
   ["semantic.tone.on-meta", "semantic.tone.ok", "ui", "✓ 모양 안 체크"],
   ["semantic.tone.on-meta", "semantic.tone.warn-mark", "ui", "▲ 모양 안 !"],
   ["component.coach.note-fg", "component.coach.bubble-bg", "text", "오버레이 안내 글자"],
+  ["component.coach.block-fg", "component.coach.bubble-bg", "text", "말풍선 빨간 '직접'·실패 한 줄"],
   ["component.coach.button-fg", "component.coach.button-bg", "text", "오버레이 보조 버튼"],
   ["component.coach.primary-fg", "component.coach.primary-bg", "text", "오버레이 주 버튼"],
   ["semantic.tone.on-accent", "semantic.tone.accent", "text", "메인 바탕 위 흰 글자"],

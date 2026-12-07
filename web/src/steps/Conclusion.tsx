@@ -1,9 +1,9 @@
 import type { Change, Result } from "../api";
-import { AlertMark, BigButton, josa, spaced, TestTag, VerdictBadge } from "../ui";
+import { AlertMark, BigButton, Fold, Folds, josa, spaced, TestTag, VerdictBadge } from "../ui";
 import { Mungchi } from "../ui/Mungchi";
 import { SIGNAL_WORD } from "./shared";
 
-/** ① 결론 (최종안 · 기존 AN-01): 결론 카드 1장(주 버튼 + '왜 이 칸인지 보기' 글자 링크) + 요약 2장. 접기 없음.
+/** ① 결론 (최종안 · 기존 AN-01): 결론 카드 1장(주 버튼 + '왜 이 칸인지 보기' 테두리 단추) + 요약 2장. 접기 없음.
  *  결론은 돌려 본 적 없는 선택지라 판정 배지 대신 '테스트 제안' 태그. 숫자는 이유 한 줄 속 하나만.
  *  '그대로 두세요' 근거는 아직 확정이 아닌 79%(방문자) 대신 확실한 광고비 범위 (다정 절충안). */
 export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void; onWhy: () => void }) {
@@ -27,7 +27,7 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           : c.unknown && <p className="text-label text-soft">{c.unknown}</p>}
         <div className="flex flex-wrap items-center gap-4 pt-3">
           <BigButton onClick={onPrep}>이 테스트 준비하기 →</BigButton>
-          <button type="button" onClick={onWhy} className="min-h-11 text-label font-semibold text-accent-ink underline">왜 이 칸인지 보기</button>
+          <button type="button" onClick={onWhy} className="inline-flex min-h-11 items-center rounded-button border-[1.5px] border-accent bg-surface px-4 text-label font-semibold text-accent-ink hover:bg-accent-soft">왜 이 칸인지 보기</button>
         </div>
       </section>
       {one && base.length > 0 && <>
@@ -51,7 +51,7 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           <Tag tone="keep">✓ 그대로 두세요</Tag>
           {keep ? <>
             <b className="mt-1.5 text-body">{keep.title ?? `${keep.path.split(" › ").pop()} = ${keep.value.split(",")[0]!.trim()}`}</b>
-            <span className="flex flex-wrap items-center gap-1.5">{keepBadge === "확실해요" ? "광고비가 확실히 쌌어요" : (keepWord ?? "").replace("광고비 ", "광고비가 ").replace("싸요", "쌌어요")}{keepBadge && <VerdictBadge word={keepBadge} small />}</span>
+            <span className="flex flex-wrap items-center gap-1.5">{keepBadge === "확실해요" ? "광고비가 쌌어요" : (keepWord ?? "").replace("광고비 ", "광고비가 ").replace("싸요", "쌌어요")}{keepBadge && <VerdictBadge word={keepBadge} small />}</span>
           </> : <span className="text-soft">이번 결과로는 없어요</span>}
         </li>
         <li className="flex flex-col items-start gap-1 rounded-card border border-line bg-surface px-5 py-4 text-label shadow-card">
@@ -67,9 +67,19 @@ export function Conclusion({ r, onPrep, onWhy }: { r: Result; onPrep: () => void
           </> : <span className="text-soft">이번엔 없어요</span>}
         </li>
       </ul>}
+      {/* 12/1 팀 수정안: 패널에서 뺀 묻기 칸 대신 자주 묻는 것 3개 (답은 패널·확장 안내와 같은 사실) */}
+      <Folds title="자주 묻는 것">
+        {FAQ.map(([q, a], i) => <Fold key={q} label={q} open={i === 0}>{a}</Fold>)}
+      </Folds>
     </>
   );
 }
+
+const FAQ = [
+  ["왜 한 칸만 바꿔요?", "두 세트가 한 칸만 달라야, 결과가 달라진 게 그 칸 때문인지 알 수 있어요."],
+  ["지금 세트는 꺼요?", "지난 세트는 손대지 않아도 돼요. 그 세트를 복제해 '그대로' 세트와 '바꿀 세트' 2개를 새로 만들고, 같은 날 같이 돌려요."],
+  ["돈은 언제 나가요?", "광고 관리자에서 사장님이 직접 '게시'한 뒤, 광고가 나가면서 나가요. 두 세트 모두 정한 총예산까지만 쓰고, 카드에는 부가세 10%가 더 붙을 수 있어요. 이 페이지는 결제·게시를 하지 않아요."],
+] as const;
 
 const ORDER = ["visit_rate", "frequency", "ctr"];   // ①b 요약 카드 순서 (와이어: 도착 → 본 횟수)
 

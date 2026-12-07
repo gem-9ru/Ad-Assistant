@@ -35,9 +35,9 @@ describe("guide list", () => {
 describe("stepsFor", () => {
   it("create carries each setting's value, publish has none", () => {
     const steps = stepsFor("create", entries, settings, []);
-    expect(steps).toHaveLength(18);
+    expect(steps).toHaveLength(20);   // + 캠페인 이름 · 광고 세트 이름
     expect(steps[0]!.value).toBe("값-meta.campaign.objective");
-    expect(steps[17]!.value).toBeUndefined();   // 게시
+    expect(steps.at(-1)!.value).toBeUndefined();   // 게시
   });
 
   it("edit returns only entries for the changed fields, with the new value", () => {
@@ -46,8 +46,8 @@ describe("stepsFor", () => {
     expect(steps[0]!.value).toBe("Audience Network 제외");
   });
 
-  it("export returns the three export entries", () => {
-    expect(stepsFor("export", entries, [], []).map((s) => s.entry.mode)).toEqual(["export", "export", "export"]);
+  it("export returns the export entries in order (열 '성과 및 클릭' before 분석 데이터, 2026-12-02 실제 화면)", () => {
+    expect(stepsFor("export", entries, [], []).map((s) => s.entry.id)).toEqual(["export.open", "export.columns", "export.breakdown", "export.download"]);
   });
 });
 

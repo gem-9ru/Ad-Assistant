@@ -40,11 +40,34 @@ describe("2. 기다리기: 돈이 얼마까지만 나가는지", () => {
   });
 });
 
+describe("2-0. [광고 관리자에서 짚어 주기]는 따로 화면을 띄우지 않고 기다리기 화면 안에서 (2026-12-03 사용자)", () => {
+  it("keeps the wait message and turns the same list into the live guide list", () => {
+    vi.stubGlobal("browser", { tabs: { query: async () => [], create: async () => ({ id: 1 }), update: async () => ({}), sendMessage: async () => ({}), onUpdated: { addListener() {}, removeListener() {} }, onActivated: { addListener() {}, removeListener() {} } },
+      runtime: { onMessage: { addListener() {}, removeListener() {} } }, storage: { onChanged: { addListener() {}, removeListener() {} } } });
+    try {
+      render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2099-12-06", settings: budget, guide: { mode: "export", index: 0 } }} dispatch={() => {}} />);
+      expect(screen.getByText(/세트 하나에 총 10,000원까지만 나가요/)).toBeTruthy();   // 기다리기 말은 그대로
+      const box = screen.getByRole("region", { name: "결과 받는 법" });
+      expect(box.querySelector("[aria-current=step]")?.textContent).toMatch(/광고 세트/);   // 같은 자리 목록에 '지금'
+      expect(screen.queryByText("광고 관리자에서 결과를 내보내는 곳을 뭉치가 짚어 드려요.")).toBeNull();   // 따로 뜨던 화면의 말풍선 없음
+      expect(screen.queryByRole("button", { name: /파일을 받았어요/ })).toBeNull();
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("starts with the live list right away (no plain-list step before the button)", () => {
+    render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2099-12-06", settings: budget }} dispatch={() => {}} />);
+    const box = screen.getByRole("region", { name: "결과 받는 법" });
+    expect(box.textContent).toContain("지금 짚는 곳");
+    expect(box.querySelector("[aria-current=step]")?.textContent).toMatch(/광고 세트/);
+    expect(screen.getByRole("button", { name: "광고 관리자에서 짚어 주기" })).toBeTruthy();
+  });
+});
+
 describe("2-1. 광고가 끝난 뒤 기다리기 화면은 할 일 하나", () => {
   it("hides the 'will spend / will stop' box and the export link once the ad has ended", () => {
     render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2020-01-01", settings: budget }} dispatch={() => {}} />);
     expect(screen.queryByText(/까지만 나가요/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "결과 내보내는 법 보기" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "결과 받는 법" })).toBeNull();   // 끝난 뒤엔 다음 화면에 [광고 관리자에서 짚어 주기]
     expect(screen.getByRole("button", { name: "결과 분석하기" })).toBeTruthy();
   });
 });
@@ -64,7 +87,8 @@ describe("4. 누르는 곳은 44px 이상", () => {
   const tall = (el: HTMLElement) => expect(el.className).toMatch(/min-h-11|min-h-12|py-3/);
   it("small text buttons, chips, ask button and checklist rows", async () => {
     render(<WaitStep state={{ ...initialState(), step: "wait" }} dispatch={() => {}} />);
-    tall(screen.getByRole("button", { name: "결과 내보내는 법 보기" }));
+    expect(screen.getByRole("region", { name: "결과 받는 법" }).textContent).toMatch(/분석 데이터.*일.*노출 위치/);   // 받는 법을 바로 알려 주고
+    tall(screen.getByRole("button", { name: "광고 관리자에서 짚어 주기" }));   // 뭉치가 짚게도 (2026-12-02)
     render(<CodeStep state={{ ...initialState(), step: "upload" }} dispatch={() => {}} />);
     tall(screen.getByRole("button", { name: "내보내기 버튼 짚어 주기" }));
     tall(screen.getByRole("button", { name: "분석 페이지 열기 (새 창)" }));
@@ -79,8 +103,8 @@ describe("4. 누르는 곳은 44px 이상", () => {
 describe("5. 광고가 끝나기 전에는 [결과 분석하기]를 작게", () => {
   it("before the end it is a plain button with 'from' date; after the end it is the big button", () => {
     const { unmount } = render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2099-12-06" }} dispatch={() => {}} />);
-    expect(screen.getByRole("button", { name: "그래도 지금 결과 분석하기" }).className).not.toContain("bg-accent");
-    expect(screen.getByText(/12월 7일부터 눌러 주세요/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "지금 결과 분석하기" }).className).not.toContain("bg-accent");
+    expect(screen.getByRole("region", { name: "결과 받는 법" }).textContent).toMatch(/12월 7일부터 결과 파일을 이렇게 받아요.*기간 끝까지 돈 뒤에 받아야/);
     unmount();
     render(<WaitStep state={{ ...initialState(), step: "wait", endDate: "2020-01-01" }} dispatch={() => {}} />);
     expect(screen.getByRole("button", { name: "결과 분석하기" }).className).toContain("bg-accent");
@@ -140,7 +164,7 @@ describe("9. 묻기 칸 이름이 보인다", () => {
 describe("화면 확인(2026-11-26, 400px)에서 본 것", () => {
   it("the ask box hint is short enough to show whole in a narrow panel", () => {
     render(<PlanStep state={{ ...initialState(), step: "plan", plan }} dispatch={() => {}} />);
-    expect((document.getElementById("ex-ask") as HTMLInputElement).placeholder).toBe("예: CPM이 뭐예요?");
+    expect((document.getElementById("ex-ask") as HTMLInputElement).placeholder).toBe("예: 왜 이 칸을 바꿔요?");
   });
 
   it("the change card does not stick to the top while scrolling (it hid a fifth of the panel)", () => {

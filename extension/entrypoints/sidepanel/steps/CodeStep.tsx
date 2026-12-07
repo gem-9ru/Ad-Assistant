@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { analysisPageUrl, plan as fetchPlan } from "../../../lib/api";
 import type { FlowEvent, FlowState } from "../../../lib/flow";
-import { Coach, ErrorLine, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
+import { BACK_BUTTON, Coach, ErrorLine, PrimaryButton, SECONDARY_BUTTON } from "../ui/Coach";
 
 /** 6자리로 맞춘다: 공백을 빼고 대문자로 (분석 페이지는 헷갈리는 O·0·I·1을 쓰지 않는다). */
 export function tidyCode(raw: string): string {
@@ -23,7 +23,7 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
   async function load() {
     const c = tidyCode(code);
     if (c.length !== 6) {
-      setError("코드는 6자리예요. 분석 페이지 ③ 준비하기에서 [확장 프로그램으로 보내기]를 누르면 나오는 글자 6개예요.");
+      setError("코드는 6자리예요. 분석 페이지 ③ 준비하기에서 [○원 · ○일로 보내기]를 누르면 나오는 글자 6개예요.");
       return;
     }
     setBusy(true);
@@ -63,17 +63,17 @@ export default function CodeStep({ state, dispatch }: { state: FlowState; dispat
       <Coach>{ended ? `광고가 끝났어요${period}. ` : ""}결과 파일을 받아서 다음에 바꿀 칸 1개를 찾아볼까요?</Coach>
       {!ended && state.endDate && (
         // 광고가 아직 안 끝났으면 기다리기로 돌아갈 길 (QA 목록 밖)
-        <button type="button" onClick={() => dispatch({ type: "backToWait" })} className={QUIET_BUTTON}>← 기다리기 화면으로</button>
+        <button type="button" onClick={() => dispatch({ type: "backToWait" })} className={BACK_BUTTON}>← 기다리기 화면으로</button>
       )}
       <ol className="flex flex-col gap-3 text-body">
         <li className="flex gap-2"><Num i={0} />
           <span>광고 관리자에서 결과 파일 받기
-            <span className="block text-label text-soft">내보내기 전에 표 위 [분석 데이터]에서 <b>일 · 노출 위치</b>에 꼭 체크해요. 광고가 끝난 뒤 받아야 기간 합계가 맞아요.</span>
-            <button type="button" onClick={() => { mark(EXPORTING); dispatch({ type: "startExport" }); }} className={`mt-2 ${SECONDARY_BUTTON}`}>내보내기 버튼 짚어 주기</button>
+            <span className="block text-label text-soft">내보내기 전에 표 위 [열]은 <b>성과 및 클릭</b>으로, [분석 데이터]에서 <b>일 · 노출 위치</b>에 꼭 체크해요. 광고가 끝난 뒤 받아야 기간 합계가 맞아요.</span>
+            <button type="button" onClick={() => { mark(EXPORTING); dispatch({ type: "startExport", go: true }); }} className={`mt-2 ${SECONDARY_BUTTON}`}>내보내기 버튼 짚어 주기</button>
           </span></li>
         <li className="flex gap-2"><Num i={1} />
           <span>분석 페이지에 파일 올리기
-            <span className="block text-label text-soft">끝까지 보고 [확장 프로그램으로 보내기]를 누르면 바꿀 칸이 이 패널로 와요.</span>
+            <span className="block text-label text-soft">끝까지 보고 [○원 · ○일로 보내기]를 누르면 바꿀 칸이 이 패널로 와요.</span>
           </span></li>
       </ol>
       {(summary || media) && (

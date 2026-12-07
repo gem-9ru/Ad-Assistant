@@ -2,6 +2,7 @@
 // 메타 광고 관리자는 화면 구조가 자주 바뀌므로 '어디를 짚을지'는 코드가 아니라 이 목록에서 고친다.
 import type { Change } from "./api";
 import type { Setting } from "./flow";
+import { mmdd, nameWord } from "./settings";
 
 /** 찾는 방법. say가 있으면 '힌트': 진짜 칸이 아직 없을 때 그 전 단계(버튼·구역)를 짚고 이 말을 한다. */
 export type FindStrategy = (
@@ -19,6 +20,8 @@ export type FindStrategy = (
   inDialog?: boolean;
   /** 창이 없을 때만 찾는다 (예: '크리에이티브 설정' 버튼. 창 안 위쪽 단계 이름을 눌러 단계를 건너뛰지 않게) */
   pageOnly?: boolean;
+  /** 지금 주소(pathname)가 이 정규식에 맞을 때만 쓰는 방법 (예: 광고 세트 목록 탭에서만 '복제') */
+  whenPath?: string;
   /** 세팅값에 이 글자(정규식)가 있을 때만 쓰는 방법 (예: 형식 '여러 장 (슬라이드)' → '슬라이드' 선택지) */
   whenValue?: string;
 };
@@ -28,7 +31,8 @@ export type FindStrategy = (
  *  campaignBudget = 캠페인 '예산 전략'을 광고 세트 예산으로, lifetimeBudget = 광고 세트 총예산 금액,
  *  moneyCheck = 게시 앞 돈 확인. 셋 다 화면에서 다시 읽어 맞을 때만 다음 칸 ([다 했어요]로도 건너뛰지 못함) */
 export type MoneyKind = "campaignBudget" | "lifetimeBudget" | "moneyCheck";
-export type AutoKind = "click" | "type" | "skip" | "owner" | "stop" | "startDate" | "endDate" | "ageGender" | "location" | MoneyKind;
+/** otherSet = 다음 테스트에서 왼쪽 목록의 '그대로' 세트(아직 안 맞춘 다른 세트) 줄을 눌러 그 세트로 옮겨 간다 */
+export type AutoKind = "click" | "type" | "skip" | "owner" | "stop" | "startDate" | "endDate" | "ageGender" | "location" | "otherSet" | MoneyKind;
 
 /** 칸이 있는 화면: list = 캠페인 목록(만들기 창), 나머지는 편집 화면 왼쪽 목록의 세 줄 */
 export type Level = "list" | "campaign" | "adset" | "ad";
@@ -46,6 +50,20 @@ export interface GuideStage {
   where?: "page" | "dialog";
 }
 
+/** 광고 관리자 위 말풍선 내용 (12/1 팀 수정안 "문단 대신 칸 이름 → 넣을 값"). {value}는 세팅값, {value.1}·{value.2}는 ' · '로 나눈 앞·뒤 */
+export interface GuideCard {
+  /** 동사로 끝나는 한 줄. 뭉치가 넣는 칸이면 '…할게요' */
+  title: string;
+  /** 사장님이 직접 할 때 제목 ('…하세요'). 뭉치가 넣는 칸이 사장님 차례로 바뀌면 이걸 쓴다 */
+  handTitle?: string;
+  /** 메타 화면의 구역 이름 (예: '예산'). 말풍선에 '캠페인 › 예산'으로 보인다 */
+  section: string;
+  /** 칸 이름(메타 화면 그대로) → 넣을 값, 3줄까지 */
+  rows?: { name: string; value: string }[];
+  /** 꼭 필요할 때만 회색 한 줄 (돈 칸은 이유 한 줄) */
+  memo?: string;
+}
+
 export interface GuideEntry {
   id: string;
   mode: "create" | "edit" | "export";
@@ -53,6 +71,7 @@ export interface GuideEntry {
   /** stages가 있으면 find는 첫 단계와 같게 둔다 (칸 위치 지도·검사용) */
   find: FindStrategy[];
   say: string;
+  card?: GuideCard;
   done: "value" | "page" | "manual";
   fallback: { image: string; text: string };
   publish?: true;
@@ -99,6 +118,7 @@ export function validateGuide(entries: GuideEntry[], settingIds: string[]): stri
       }
     }
     if (!e.say.trim() || !e.fallback.text.trim()) problems.push(`${e.id}: 말풍선·대체 문장이 비어 있음`);
+    if ((e.card?.rows?.length ?? 0) > 3) problems.push(`${e.id}: 말풍선 값 줄은 3줄까지`);
     (e.stages ?? []).forEach((s, i) => {
       if (s.find.length === 0 || !s.say.trim()) problems.push(`${e.id}: ${i + 1}단계의 찾는 방법·말이 비어 있음`);
       for (const f of s.find) {
@@ -137,9 +157,13 @@ export function stepsFor(mode: GuideEntry["mode"], entries: GuideEntry[], settin
 
 /** EX-03 [다음 테스트 세팅] (v4.2): ② 세팅 목록 전체(all)는 보여 주되, 캐릭터에게는 바꿀 칸 1개 + 새 금액·날짜 + 게시 직전 확인만(send) 보낸다.
  *  바꿀 칸이 만들기 목록에 없으면(예: 노출 위치) 수정 안내의 같은 칸을 게시 앞에 넣는다. 나머지 칸은 지난번 값으로 끝난 칸. */
-export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldId: string): { all: GuideStepItem[]; send: GuideStepItem[] } {
+/** before: [다음 테스트 세팅]을 누르기 전 세팅 — '그대로' 세트는 분석이 바꾸라고 한 칸만 이 값(지난번 그대로)을 쓴다 */
+export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldId: string, before?: Setting[], product?: string): { all: GuideStepItem[]; send: GuideStepItem[] } {
   const all = stepsFor("create", entries, settings, []);
   let target = all.find((s) => s.entry.id === fieldId);
+  // 새 광고를 만들 때의 하위 단계(사진: '크리에이티브 설정' → '이미지 광고' → 창)는 복제한 광고엔 없다 → 이미 있는 광고를 고치는 안내로 (2026-12-02 실제 화면: 사진 옆 '+')
+  const editTarget = target?.entry.stages && entries.find((e) => e.mode === "edit" && e.id === fieldId);
+  if (target && editTarget) all[all.indexOf(target)] = target = { entry: editTarget, value: target.value };
   if (target?.entry.doneWhen) {
     // 복제한 광고엔 다음 칸(문구)이 이미 있어 끝 신호가 바로 보인다 → 바꿀 칸이 사진이면 끝 신호 없이 사장님이 마칠 때까지 (화면 검토 16)
     const { doneWhen: _skip, ...entry } = target.entry;
@@ -161,14 +185,31 @@ export function nextTestSteps(entries: GuideEntry[], settings: Setting[], fieldI
   const value = (id: string) => settings.find((s) => s.fieldId === id)?.value ?? "";
   const extra = (id: string, v?: string) => { const entry = entries.find((e) => e.id === id); return entry ? { entry, value: v } : undefined; };
   const duplicate = extra("next.duplicate");
-  const keep = extra("next.keep_set", `${value("meta.adset.lifetime_budget")} · ${value("meta.adset.start_date")} ~ ${value("meta.adset.end_date")}`);
-  const keepMoney = money ? { ...money } : undefined;   // 같은 돈 확인을 '그대로' 세트에서 한 번 더 (다른 물건이라 아래 중복 거르기에 안 걸림)
+  // '그대로' 세트: 분석이 바꾸라고 한 칸만 지난번 값, 나머지(같은 날짜 등)는 바꾼 세트와 같게 — 두 세트가 그 칸 하나만 달라야 비교가 된다
+  // (2026-12-02 사용자: 바꿀 칸이 총예산인데 두 세트를 같은 금액으로 맞추면 다를 게 없다)
+  // 단, 금액은 늘 두 세트 같게 (2026-12-04 사용자: '그대로' 세트도 비교를 위해 같은 50,000원) — 12/2 '총예산이면 지난 금액' 결정을 바꿈
+  const keepValue = (id: string) => (id === fieldId && id !== "meta.adset.lifetime_budget" ? before?.find((s) => s.fieldId === id)?.value || value(id) : value(id));
+  const keep = extra("next.keep_set", `${keepValue("meta.adset.lifetime_budget")} · ${keepValue("meta.adset.start_date")} ~ ${keepValue("meta.adset.end_date")}`);
+  const keepMoney: GuideStepItem | undefined = money ? { ...money, value: keepValue("meta.adset.lifetime_budget") } : undefined;   // 같은 돈 확인을 '그대로' 세트에서 한 번 더 (다른 물건이라 아래 중복 거르기에 안 걸림)
+  // '그대로' 세트도 뭉치가 금액·날짜를 넣는다 (2026-12-02 사용자: 다른 세트로 넘어가 안내하는 게 빠져 있었음) — 다른 물건으로 복사
+  const keepFresh = fresh.filter((x): x is GuideStepItem => Boolean(x)).map((x) => ({ ...x, value: keepValue(x.entry.id) }));
+  // 복제한 두 세트 이름 (2026-12-02 사용자: '- 사본'끼리 헷갈림). A = 그대로, B = 바꾼 세트 — 분석 페이지가 이름 순으로 A·B를 정한다
+  const nameAt = all.findIndex((s) => s.entry.id === "meta.adset.name");
+  const word = product ? nameWord(product) : (value("meta.campaign.name").split("_")[0] || "");
+  const what = (settings.find((s) => s.fieldId === fieldId)?.label ?? target?.entry.fallback.text ?? "").replace(/\(.*?\)|\s/g, "");
+  const day = mmdd(value("meta.adset.start_date"));
+  const changeName = nameAt >= 0 && word ? { ...all[nameAt]!, value: `${word}_B_${what}_${day}` } : undefined;
+  const keepName = changeName ? { ...changeName, value: `${word}_A_그대로_${day}` } : undefined;
+  if (changeName) all[nameAt] = changeName;
   if (duplicate) all.unshift(duplicate);
   const at = all.findIndex((s) => s.entry.publish);
-  all.splice(at < 0 ? all.length : at, 0, ...[keep, keepMoney].filter((x): x is GuideStepItem => Boolean(x)));
+  all.splice(at < 0 ? all.length : at, 0, ...[keep, keepName, ...keepFresh, keepMoney].filter((x): x is GuideStepItem => Boolean(x)));
   // 두 세트가 한 캠페인에 있으니 '예산 공유'(한 세트가 다른 세트 예산을 끌어 씀)를 다시 끈다 (감사 1, 2026-11-26)
   const share = all.find((s) => s.entry.auto === "campaignBudget");
-  const send = [duplicate, share, target, ...fresh, money, keep, keepMoney, publish].filter((x, i, a): x is GuideStepItem => Boolean(x) && a.indexOf(x) === i);
+  // 화면을 덜 오가게 메타 화면 순서대로: 캠페인(예산 공유) → 광고 세트(금액·날짜, 세트 칸이면 바꿀 칸) → 돈 확인 → 광고(광고 칸이면 바꿀 칸)
+  const onLevel = (l: string) => (target?.entry.level === l ? target : undefined);
+  const send = [duplicate, share, onLevel("campaign"), changeName, ...fresh, target?.entry.level === "campaign" || target?.entry.level === "ad" ? undefined : target, money, onLevel("ad"), keep, keepName, ...keepFresh, keepMoney, publish]
+    .filter((x, i, a): x is GuideStepItem => Boolean(x) && a.indexOf(x) === i);
   return { all, send };
 }
 

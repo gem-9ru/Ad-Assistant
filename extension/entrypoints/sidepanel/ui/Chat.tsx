@@ -29,7 +29,9 @@ export function useAsk(code: string | null | undefined, step: string | null | un
 /** 추천 질문 칩 + 묻기 칸 */
 export function AskForm({ id, label, suggestions, busy, onAsk }: { id: string; label: string; suggestions: string[]; busy: boolean; onAsk: (q: string) => void }) {
   const [text, setText] = useState("");
-  const send = (q: string) => { onAsk(q); setText(""); };
+  const [asked, setAsked] = useState<string[]>([]);   // 한 번 물어본 추천 질문은 빼 둔다 (같은 답이 또 나옴, 2026-12-03 패널 점검)
+  const send = (q: string) => { onAsk(q); setText(""); setAsked((a) => [...a, q]); };
+  suggestions = suggestions.filter((s) => !asked.includes(s));
   return (
     <>
       {suggestions.length > 0 && (
@@ -41,7 +43,7 @@ export function AskForm({ id, label, suggestions, busy, onAsk }: { id: string; l
       )}
       <label htmlFor={id} className="text-caption font-semibold text-soft">{label}</label>
       <form className="-mt-1 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim() && !busy) send(text); }}>
-        <input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="예: CPM이 뭐예요?"
+        <input id={id} value={text} onChange={(e) => setText(e.target.value)} placeholder="예: 왜 이 칸을 바꿔요?"
           className="min-h-11 min-w-0 flex-1 rounded-button border border-field-line bg-paper px-3 text-body" />
         <button type="submit" disabled={!text.trim() || busy} className="min-h-11 rounded-button bg-accent px-4 text-label font-semibold text-on-accent disabled:cursor-default disabled:border-disabled-line disabled:bg-disabled-bg disabled:text-disabled-fg disabled:shadow-none">묻기</button>
       </form>

@@ -75,11 +75,11 @@ export function TestTag({ text = "테스트 제안" }: { text?: string }) {
   return <span className="inline-flex items-center rounded-badge bg-belly px-2.5 py-0.5 text-caption font-bold text-belly-ink whitespace-nowrap">{text}</span>;
 }
 
-/** ● 참고만 배지 (ALT-22): 노출이 적은 칸. 파랑 바탕 + 흰 글자, 그 칸 숫자는 연하게(text-soft). 회색은 '아직 몰라요'에만. */
+/** ⓘ 참고만 배지 (ALT-22, 2026-11-28 ● → ⓘ: 판정 배지 '● 확실해요'와 같은 모양이라 헷갈림): 노출이 적은 칸. 파랑 바탕 + 흰 글자, 그 칸 숫자는 연하게(text-soft). 회색은 '아직 몰라요'에만. */
 export function ReferenceBadge() {
   return (
     <span className="ml-2 inline-flex items-center gap-1 rounded-badge bg-reference px-2 py-0.5 text-small font-bold text-on-accent whitespace-nowrap">
-      <span aria-hidden="true">●</span>참고만
+      <span aria-hidden="true">ⓘ</span>참고만
     </span>
   );
 }
@@ -108,11 +108,11 @@ export type Level = "block" | "warn" | "info" | "ok";
 const LEVEL = {
   block: { shape: "■", sign: "✕", name: "차단", mark: "bg-block", box: "bg-block-bg text-block-ink" },
   warn: { shape: "▲", sign: "!", name: "주의", mark: "bg-warn-mark", box: "bg-warn-bg text-warn" },
-  info: { shape: "●", sign: "i", name: "참고", mark: "bg-info", box: "bg-info-bg text-ink" },
+  info: { shape: "ⓘ", sign: "i", name: "참고", mark: "bg-info", box: "bg-info-bg text-ink" },
   ok: { shape: "✓", sign: "", name: "정상", mark: "bg-ok", box: "bg-ok-bg text-ink" },
 } as const;
 
-/** 알림 모양: 색만으로 말하지 않게 모양 + 기호 + 이름 (■✕ 차단 · ▲! 주의 · ●i 참고 · ✓ 정상, WCAG 1.4.1). */
+/** 알림 모양: 색만으로 말하지 않게 모양 + 기호 + 이름 (■✕ 차단 · ▲! 주의 · ⓘ 참고 · ✓ 정상, WCAG 1.4.1). 참고는 동그라미 안 i — 판정 배지 ●와 겹치지 않게. */
 export function AlertMark({ level }: { level: Level }) {
   const l = LEVEL[level];
   const shape = level === "block" ? "rounded-mark" : level === "warn" ? "[clip-path:polygon(50%_0,100%_100%,0_100%)] pt-1" : "rounded-badge";
@@ -137,15 +137,6 @@ export function Tabs<T extends string>({ label, items, value, onChange, big = fa
           {t.label}
         </button>
       ))}
-    </div>
-  );
-}
-
-/** 토스트: 복사처럼 이미 끝난 일을 슬쩍 알린다 (버튼 없음). */
-export function Toast({ text }: { text: string | null }) {
-  return (
-    <div aria-live="polite" className="fixed bottom-6 left-1/2 -translate-x-1/2">
-      {text && <p className="rounded-button bg-action text-on-action px-4 py-2 text-body shadow-float">{text}</p>}
     </div>
   );
 }
@@ -218,10 +209,10 @@ export function Ghost({ children, onClick, disabled }: { children: ReactNode; on
 }
 
 /** 큰 주 버튼 (꾸미기안_뭉치 .big): 화면마다 하나. 아래 진한 보라 그림자로 눌리는 느낌. */
-export function BigButton({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
+export function BigButton({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick}
-      className="inline-flex h-13 items-center gap-2 rounded-button bg-button px-6 text-lead font-bold text-button-fg shadow-cta hover:bg-button-hover active:translate-y-0.5 active:shadow-none">{children}</button>
+    <button type="button" onClick={onClick} disabled={disabled}
+      className="inline-flex h-13 items-center gap-2 rounded-button bg-button px-6 text-lead font-bold text-button-fg shadow-cta hover:bg-button-hover active:translate-y-0.5 active:shadow-none disabled:cursor-default disabled:border-[1.5px] disabled:border-disabled-line disabled:bg-disabled-bg disabled:text-disabled-fg disabled:shadow-none">{children}</button>
   );
 }
 

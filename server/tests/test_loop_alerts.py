@@ -1,4 +1,4 @@
-"""v4 6장 이상 알림: ■ 차단 · ▲ 주의 · ● 참고. 기준값은 rules.yaml loop.alerts."""
+"""v4 6장 이상 알림: ■ 차단 · ▲ 주의 · ⓘ 참고. 기준값은 rules.yaml loop.alerts."""
 import pandas as pd
 
 from server.engine.loop import alerts, check, summary
@@ -32,7 +32,7 @@ def test_ovenlog_shows_the_three_alerts_the_meeting_listed():
 def test_every_alert_has_shape_level_text_and_fix():
     for a in _run(read_export(OVEN)):
         assert a["level"] in ("block", "warn", "info")
-        assert a["mark"] == {"block": "■", "warn": "▲", "info": "●"}[a["level"]]
+        assert a["mark"] == {"block": "■", "warn": "▲", "info": "ⓘ"}[a["level"]]
         assert a["text"] and a["todo"]
 
 
@@ -43,11 +43,10 @@ def test_alerts_sorted_block_first():
     assert out[0]["level"] == "block" and out[0]["kind"] == "sum_mismatch"
 
 
-def test_missing_landing_column_blocks():
-    b = read_export(OVEN)
-    b.tables["meta_daily"].df = b.tables["meta_daily"].df.drop(columns=["landing_page_views"])
-    out = _run(b)
-    assert "missing_column" in kinds(out, "block")
+def test_missing_landing_column_is_caught_at_upload():
+    assert read_export(OVEN).missing == []
+    df = pd.read_csv(OVEN)
+    assert read_export(df[df["metric"] != "랜딩 페이지 조회"].to_csv(index=False).encode()).missing == ["랜딩 페이지 조회"]
 
 
 def test_spend_gap_over_30pp_warns():

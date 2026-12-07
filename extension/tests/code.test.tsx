@@ -82,7 +82,7 @@ describe("③ 코드 넣기: 쉬운 말", () => {
     render(<CodeStep state={{ ...initialState(), step: "upload" }} dispatch={() => {}} />);
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/분석 기준|테스트안/);
-    expect(text).toMatch(/\[확장 프로그램으로 보내기\]/);
+    expect(text).toMatch(/\[○원 · ○일로 보내기\]/);   // 분석 페이지 단추에 금액·기간이 붙었다 (2026-12-02)
   });
 });
 
@@ -117,7 +117,7 @@ describe("③ 코드 넣기: 받은 단계 ✓ (EX-02 ③)", () => {
     fireEvent.click(screen.getByRole("button", { name: "내보내기 버튼 짚어 주기" }));
     expect(dispatch).toHaveBeenCalledWith({ type: "toggleCheck", key: "upload:2026-11-20", index: 9 });
     expect(dispatch).not.toHaveBeenCalledWith({ type: "toggleCheck", key: "upload:2026-11-20", index: 0 });
-    expect(dispatch).toHaveBeenCalledWith({ type: "startExport" });
+    expect(dispatch).toHaveBeenCalledWith({ type: "startExport", go: true });
     unmount();
     // 안내를 닫고 이 화면이 다시 그려짐 → 1번 ✓
     const back = vi.fn();

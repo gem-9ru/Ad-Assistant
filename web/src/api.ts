@@ -18,7 +18,7 @@ export interface Change { field_id: string; label: string; new: string; note: st
   tag?: string; tested?: boolean; what?: string; new_short?: string; test?: string; unknown?: string; per_set?: number; days?: number; test_roll?: boolean; row?: string;
   rule?: { row: string; level: Level; why: string } }
 export type AlertLevel = "block" | "warn" | "info";
-export interface Alert { level: AlertLevel; mark: string; kind: string; text: string; todo: string; screen: string; date?: string;
+export interface Alert { level: AlertLevel; mark: string; kind: string; text: string; todo: string; screen: string; date?: string; /** 안 나간 날이 첫날인지 (아니면 '끝날 때까지 둘 다 켜 두기') */ first?: boolean;
   /** 다음 화면부터 알림 바에 쓸 짧은 글 (예: '11/17은 광고가 안 나가서 비교에서 뺐어요') */
   later?: string; /** 이 단계부터 알림 바에 셈 (예: AN-05 써 본 적 없는 금액) */ shown_from?: string }
 export interface MatrixRow { row: string; stage: string; signal: string; status: "ok" | "blocked" | "watch" | "skip" | "found"; field_id: string | null; path: string; detail: string }
@@ -64,7 +64,8 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error("분석 서버에 연결하지 못했어요. 서버를 켠 뒤 다시 시도해 주세요.");
   }
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error ?? body.detail ?? "서버에서 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요.");
+  // missing: 파일에 빠진 열 이름 (업로드 오류 카드가 늘어놓는다)
+  if (!r.ok) throw Object.assign(new Error(body.error ?? body.detail ?? "서버에서 문제가 생겼어요. 잠시 뒤 다시 시도해 주세요."), { missing: body.missing as string[] | undefined });
   return body as T;
 }
 

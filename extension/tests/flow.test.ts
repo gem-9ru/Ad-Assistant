@@ -111,3 +111,49 @@ describe("분야·손님 무리 상태", () => {
     expect(reduce(base, { type: "researched", research, dropped: base.dropped }).dropped).toEqual(["수제쿠키"]);
   });
 });
+
+describe("게시 안 했는데 기다리기로 넘어왔을 때 안내로 돌아가기 (2026-12-02 사용자)", () => {
+  it("guideDone keeps the last guide, backToGuide returns to that publish step with 뭉치 at home", () => {
+    const atPublish = { ...initialState(), step: "guide" as const, guide: { mode: "create" as const, index: 17, away: true, next: "meta.ad.media" } };
+    const waiting = reduce(atPublish, { type: "guideDone" });
+    expect(waiting.step).toBe("wait");
+    const back = reduce(waiting, { type: "backToGuide", index: 99 });
+    expect(back.step).toBe("guide");
+    expect(back.guide).toEqual({ mode: "create", index: 17, away: false, next: "meta.ad.media" });   // 다음 테스트 표시도 그대로
+    expect(back.lastGuide).toBeUndefined();
+  });
+
+  it("state saved before this change (no lastGuide) goes back to the given publish index", () => {
+    const old = { ...initialState(), step: "wait" as const, guide: null };
+    expect(reduce(old, { type: "backToGuide", index: 17 }).guide).toEqual({ mode: "create", index: 17, away: false });
+    expect(reduce({ ...old, step: "plan" as const }, { type: "backToGuide", index: 17 }).step).toBe("plan");   // 기다리기 화면에서만
+  });
+});
+
+describe("예산이 모자라 판단 못 함 → 지난 비교 다시 (2026-12-04 사용자: 두 세트가 같으면 비교할 게 없음)", () => {
+  const AGE = "meta.adset.age_gender";
+  const base: FlowState = { ...initialState(), step: "plan", settings: [
+    { fieldId: AGE, label: "연령·성별", value: "여성 30-65" }, { fieldId: "meta.adset.lifetime_budget", label: "총예산", value: "30,000원" }] };
+  const go = (s: FlowState, fieldId: string, value: string) =>
+    reduce(s, { type: "startNextTest", fieldId, label: "x", value, startDate: "2026-12-10", endDate: "2026-12-13", budget: "50,000원" });
+
+  it("re-runs last test's field with A's old value kept, both sets at the new budget", () => {
+    const tested = reduce(go(base, AGE, "여성 25-34"), { type: "guideDone" });   // 지난 테스트: 연령 비교 (A 30-65, B 25-34)
+    const rerun = go({ ...tested, step: "plan" }, "meta.adset.daily_budget", "총예산 넉넉하게");
+    expect(rerun.guide).toMatchObject({ next: AGE, keep: "여성 30-65" });
+    expect(rerun.settings.find((x) => x.fieldId === AGE)?.value).toBe("여성 25-34");
+    expect(rerun.settings.find((x) => x.fieldId === "meta.adset.lifetime_budget")?.value).toBe("50,000원");
+  });
+
+  it("without a last comparison, compares the next recommended field instead, both sets at the new budget", () => {
+    const s = reduce(base, { type: "startNextTest", fieldId: "meta.adset.daily_budget", label: "예산", value: "총예산 넉넉하게",
+      startDate: "2026-12-10", endDate: "2026-12-13", budget: "50,000원", alt: { field_id: "meta.adset.placements", label: "노출 위치", what: "피드·릴스만" } });
+    expect(s.guide?.next).toBe("meta.adset.placements");
+    expect(s.settings.find((x) => x.fieldId === "meta.adset.placements")).toMatchObject({ label: "노출 위치", value: "피드·릴스만" });
+    expect(s.settings.find((x) => x.fieldId === "meta.adset.lifetime_budget")?.value).toBe("50,000원");
+  });
+
+  it("with neither, the budget proposal stays as before", () => {
+    expect(go(base, "meta.adset.daily_budget", "총예산 넉넉하게").guide?.next).toBe("meta.adset.lifetime_budget");
+  });
+});

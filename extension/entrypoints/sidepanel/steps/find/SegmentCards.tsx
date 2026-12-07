@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { euro } from "../../../../lib/josa";
 import type { Segment } from "../../../../lib/api";
 import { compact } from "../../../../lib/format";
 import { GENDER_LABEL, ageSpan, ageSpanLabel, genderFrom } from "../../../../lib/settings";
@@ -12,13 +13,6 @@ function who(seg: Segment): string {
   if (!seg.audience) return "누가 클릭하는지 자료 없음";
   const g = genderFrom(seg.audience.female);
   return `${ageSpanLabel(ageSpan(seg.audience.ages).groups)}${g === "all" ? " 남녀" : ` ${GENDER_LABEL[g]}`}`;
-}
-
-/** '로/으로': 받침이 있으면(ㄹ 받침 빼고) '으로' */
-function euro(word: string): string {
-  const c = word.charCodeAt(word.length - 1) - 0xac00;
-  if (c < 0 || c > 11171) return "(으)로";
-  return c % 28 === 0 || c % 28 === 8 ? "로" : "으로";
 }
 
 /** 무리 크기: 전체 검색 중 몇 %인지 (무리 검색 수 합 기준). */
@@ -39,7 +33,7 @@ export default function SegmentCards({ segments, selected, dropped, onPick, onRe
   return (
     <div className="flex flex-col gap-2.5">
       <span className="text-caption font-semibold text-soft">손님 무리</span>
-      <p className="-mt-1 text-small text-soft">검색어에 든 낱말(선물·시즌 등)로 손님을 묶었어요 (선물로 / 시즌에 / 상품 자체로 · 이 도구 기준). 광고를 보여 줄 무리를 하나 골라 주세요.</p>
+      <p className="-mt-1 text-small text-soft">검색어에 든 낱말(선물·시즌 등)로 손님을 묶었어요 (선물로 / 시즌에 / 상품 자체로 · 이 도구 기준). 무리마다 많이 찾는 달·나이가 달라요. 광고를 보여 줄 무리를 하나 골라 주세요.</p>
       <div role="radiogroup" aria-label="광고를 보여 줄 손님" className="flex flex-col gap-2.5">
         {segments.map((seg) => {
           const on = selected?.intent === seg.intent;
@@ -60,14 +54,15 @@ export default function SegmentCards({ segments, selected, dropped, onPick, onRe
                   <span className="ml-auto shrink-0 rounded-badge bg-sunk px-2 py-0.5 text-caption text-ink">{who(seg)}</span>
                 </span>
                 <span id={lineId} className="text-caption leading-relaxed">
-                  {seg.line || (seg.audience ? "" : "누가 클릭하는지 자료가 아직 없어요")}
+                  {seg.line}   {/* 자료가 없으면 오른쪽 위 꼬리표가 이미 '누가 클릭하는지 자료 없음' (같은 말 두 번 안 하기) */}
                 </span>
                 {/* 고르기 전엔 누구·몇 %만, 달 막대·검색어 같은 근거는 고른 카드에만 (카드 한 장 최대 9줄 → 비교가 느림, 재검토 C) */}
                 {on && seg.trend && <MonthBars monthly={seg.trend.monthly} />}
                 {on && seg.trend?.peak_month && (
                   <span className="text-small text-soft">
-                    {seg.trend.seasonal ? `${seg.trend.peak_month}월에 가장 많이 찾아요` : "달마다 비슷하게 찾아요"}
-                    {seg.trend_source ? ` (이 무리 검색어 ${Math.min(5, seg.keywords.length)}개 묶음, ${TREND_SOURCE[seg.trend_source]} 기준)` : ""}
+                    {/* 많이 찾는 달은 위 한 줄(seg.line)에 이미 있다 → 여기선 달 막대의 기준만 (같은 말 두 번 안 하기, 2026-12-02) */}
+                    {seg.trend.seasonal ? (seg.line ? "" : `${seg.trend.peak_month}월에 가장 많이 찾아요 `) : "달마다 비슷하게 찾아요 "}
+                    {seg.trend_source ? `(달 막대: 이 무리 검색어 ${Math.min(5, seg.keywords.length)}개 묶음, ${TREND_SOURCE[seg.trend_source]} 기준)` : ""}
                   </span>
                 )}
                 {segments.length > 1 && (

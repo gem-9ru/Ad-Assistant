@@ -106,7 +106,8 @@ def _checklist(alerts: List[Dict], label: str, days: int = 4) -> List[str]:
     last: List[str] = []   # 최종안 ③ 순서: 같은 날·여유 → 칸 1개 → N일 그대로 → 연장 규칙
     kinds = {a["kind"] for a in alerts if a["level"] == "warn"}
     for a in alerts:
-        t = words.get(a["kind"]) if a["level"] == "warn" else None
+        kind = "no_delivery_mid" if a["kind"] == "no_delivery" and not a.get("first", True) else a["kind"]   # 첫날이 아닌 날이 빔
+        t = words.get(kind) if a["level"] == "warn" else None
         for line in ([t] if isinstance(t, str) else t or []):
             line = line.format(min_clicks=cfg["alerts"]["min_clicks"], label=label, days=days)
             into = last if a["kind"] == "small_sample" else out
@@ -116,6 +117,12 @@ def _checklist(alerts: List[Dict], label: str, days: int = 4) -> List[str]:
         out.insert(0, words.get("same_day", "두 세트를 같은 날 같이 시작"))
     out.append(words.get("one_field", "바꾸는 칸은 {label} 1개만").format(label=label))
     return out + last
+
+
+def _md(date) -> str:
+    """'2025-11-18' → '11/18'"""
+    d = str(date or "")[:10]
+    return f"{int(d[5:7])}/{int(d[8:10])}" if len(d) == 10 else d
 
 
 def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict], settings: Optional[Dict] = None) -> Dict:
@@ -140,8 +147,13 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
                           "reason": "광고가 충분히 나가지 않아서 다른 숫자를 판단할 수 없어요.", "level": "유력", "grade": "A"}
     elif no_delivery:
         rows.append(_row("0", "게재", f"광고가 안 나간 날 {len(no_delivery)}일", "watch", "meta.adset.end_date"))
+        if all(a.get("first", True) for a in no_delivery):
+            text, short = "첫날 안 보여졌어요 → 다음엔 시작 시간을 하루 여유 있게", "첫날이 비었고"
+        else:
+            md = "·".join(_md(a.get("date")) for a in no_delivery)
+            text, short = f"{md}에 안 보여졌어요 → 다음엔 끝날 때까지 둘 다 켜 두기", f"{md}이 비었고"
         watch.append({"field_id": "meta.adset.end_date", "path": PATH["meta.adset.end_date"], "title": "시작 날짜",
-                      "text": "첫날 안 보여졌어요 → 다음엔 시작 시간을 하루 여유 있게", "short": "첫날이 비었고"})   # short: ① '다음엔 이렇게' 이유 (최종안)
+                      "text": text, "short": short})   # short: ① '다음엔 이렇게' 이유 (최종안)
     else:
         rows.append(_row("0", "게재", "매일 광고가 나갔어요", "ok"))
 
@@ -283,6 +295,14 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
                   "rule": {"row": pick, "level": p["level"], "why": "실측 + 진단 규칙" + (" + 메타 권장" if p.get("meta_says") else "")},
                   "grade": p["grade"], "meta_says": p.get("meta_says"), "checklist": _checklist(alerts, label, test_days)}
 
+    # '총예산 넉넉하게'는 두 세트 모두 하는 조치라 비교할 칸이 아니다 → 다음 추천 칸(없으면 새 문구)도 같이 보낸다.
+    # 패널은 지난 비교가 있으면 그 칸을, 없으면 이 칸을 다시 비교한다 (2026-12-04 사용자: 두 세트가 같으면 비교할 게 없음)
+    if change and pick == "0":
+        alt_key = next((r["row"] for r in rows if r["status"] == "blocked" and r["row"] != "0" and r["row"] in proposals), None) \
+            or ("5" if "5" in proposals else None)
+        alt = proposals[alt_key] if alt_key else {"field_id": "meta.creative.copy", "what": "새 문구"}
+        change["alt"] = {"field_id": alt["field_id"], "label": PATH[alt["field_id"]].split(" › ")[-1], "what": alt.get("what", "")}
+
     if verdict and verdict["badge"]["level"] != "채택":
         mb = (verdict.get("min_budget") or {}).get("per_group")
         ss = next((a for a in alerts if a["kind"] == "small_sample"), None)
@@ -295,7 +315,7 @@ def run(summary: Dict, check: Dict, verdict: Optional[Dict], alerts: List[Dict],
                          "text": why, "short": short, "need_per_set": mb})
 
     dont = ["여러 칸 한 번에 변경 — 무엇 덕분인지 모르게 돼요.",
-            "평균만 보고 노출 위치·연령 끄기 — 메타는 '다음 1건에 드는 돈'을 보고 돈을 나눠요. 끄고 싶으면 다음 5,000원 테스트로 확인해요."]
+            "평균만 보고 노출 위치·연령 끄기 — 메타는 '다음 1건에 드는 돈'을 보고 돈을 나눠요. 끄고 싶으면 다음 테스트로 확인해요."]
     if learning:
         dont.append("자주 고치기 — 큰 수정은 메타가 처음부터 다시 배우게 해요.")
 

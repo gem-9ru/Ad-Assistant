@@ -97,7 +97,7 @@ export default function PlanStep({ state, dispatch }: { state: FlowState; dispat
         </div>
       )}
       <PrimaryButton onClick={() => dispatch({ type: "startNextTest", fieldId: c.field_id, label: c.label, value: c.what ?? c.new_short ?? c.new,
-        startDate: m.startDate, endDate: m.endDate, budget: m.budget })}>
+        startDate: m.startDate, endDate: m.endDate, budget: m.budget, alt: c.alt })}>
         다음 테스트 세팅 ▶
       </PrimaryButton>
       <p className="-mt-2 text-caption text-soft">② 세팅 목록으로 가요. 뭉치가 바꿀 칸 · 금액 · 날짜 · 게시 전 돈 확인만 짚어요. 게시는 직접 해 주세요.</p>

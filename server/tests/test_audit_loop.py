@@ -4,11 +4,11 @@ from fastapi.testclient import TestClient
 from server.app import app
 from server.engine.loop import funnel, next_step, simulate, words
 
-HEAD = "보고 시작,보고 종료,광고 세트 이름,지출 금액 (KRW),노출,링크 클릭,랜딩 페이지 조회\n"
+HEAD = "보고 시작,보고 종료,광고 세트 이름,노출 위치,지출 금액 (KRW),노출,링크 클릭,랜딩 페이지 조회\n"
 
 
 def _csv(rows):
-    return (HEAD + "".join(f"2026-11-{d},2026-11-{d},{n},{s},{i},{c},{v}\n" for d, n, s, i, c, v in rows)).encode()
+    return (HEAD + "".join(f"2026-11-{d},2026-11-{d},{n},피드,{s},{i},{c},{v}\n" for d, n, s, i, c, v in rows)).encode()
 
 
 def test_a_set_that_never_ran_gives_no_verdict_and_no_500(monkeypatch):

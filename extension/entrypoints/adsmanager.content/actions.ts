@@ -251,7 +251,9 @@ export async function useAdsetBudget(doc: Document, pace: Pace = real): Promise<
   if (!(now && isChecked(now))) { note("adset budget radio did not stick"); return false; }
   // '예산 일부를 다른 광고 세트와 공유하기'(최대 20%)는 새 캠페인에서 기본으로 켜져 있다 (2026-11-26 새 초안에서 확인).
   // 켜 두면 A·B 중 한 세트가 자기 총예산보다 더 쓸 수 있다 → 끈다. 누르면 0.5초쯤 뒤에 반영된다
-  const share = () => doc.querySelector<HTMLInputElement>(`input[type=checkbox][aria-label="${SHARE}"]`);
+  // 이름은 aria-labelledby로 붙어 있다 (2026-12-04 실제 화면: aria-label 없음 → 예전 찾기로는 늘 '못 읽음')
+  const share = () => (doc.querySelector<HTMLInputElement>(`input[type=checkbox][aria-label="${SHARE}"]`)
+    ?? byLabelledName(doc, "input[type=checkbox]", SHARE)) as HTMLInputElement | null;
   if (share()?.checked) {
     share()!.click();
     await pace.wait(1200);
@@ -275,7 +277,7 @@ export function currentAdsetId(doc: Document): string | null {
 const SHARE = "예산 일부를 다른 광고 세트와 공유하기";
 
 /** 돈 확인 문구 끝: 칸을 화면에서 못 찾아 '다르다'고 말할 수 없는 경우. 이것만 남으면 [다 했어요]를 두 번째 눌렀을 때 넘어간다 (화면 검토 13) */
-export const UNSEEN = " (화면에서 칸을 못 찾았어요 → 직접 확인하셨으면 '다 했어요'를 한 번 더 눌러 주세요)";
+export const UNSEEN = " · 직접 확인했으면 '다 했어요'를 한 번 더";
 
 /** 광고 세트 예산을 '총예산' + 금액으로. 목록을 열어 '총예산'을 고르고 금액을 넣은 뒤, 화면에서 다시 읽어 둘 다 맞을 때만 true. */
 export async function setLifetimeBudget(doc: Document, value: string, pace: Pace = real): Promise<boolean> {
@@ -318,6 +320,40 @@ export async function setLifetimeBudget(doc: Document, value: string, pace: Pace
 
 /** 게시 앞 돈 확인: 광고 세트 화면에서 다시 읽어 다른 것을 사장님 말로 돌려준다 (빈 목록 = 다 맞음).
  *  - 예산 칸이 없음(캠페인 예산) · 종류가 총예산이 아님 · 금액이 세팅값과 다름 · 종료 날짜가 꺼졌거나 비어 있음 */
+/** 돈 확인이 멈춘 문장 → 사장님이 고칠 칸 (뭉치가 그 칸을 가리킨다, 2026-12-04 사용자: 멈췄을 때 무엇을 조작할지 모름). 못 정하면 null */
+export function moneySpot(doc: Document, problem: string): HTMLElement | null {
+  const extra = problem.match(/광고가 하나 더 있어요\('(.+?)'\)/);
+  if (extra) return Array.from(doc.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고"]'))
+    .find((r) => textOf(r).replace(/복제|작업 메뉴/g, "").trim() === extra[1]) ?? null;
+  const set = problem.match(/왼쪽 목록에서 '(.+?)'/);
+  if (set) return Array.from(doc.querySelectorAll<HTMLElement>('[role=rowheader][aria-label="광고 세트"]'))
+    .find((r) => textOf(r).replace(/복제|작업 메뉴/g, "").trim() === set[1]) ?? null;
+  const b = readBudget(doc);
+  if (problem.startsWith("예산 종류")) return b.combo;
+  if (problem.startsWith("금액") || problem.startsWith("메타가")) return b.input ?? b.combo;
+  if (problem.startsWith("종료 날짜")) { const end = endAnchor(doc); return end ? (end.on ? endBox(doc, end.anchor) ?? end.anchor : end.anchor) : null; }
+  return null;
+}
+
+/** 두 세트(다음 테스트)인데 세트마다 광고 수가 다르면 그 문장. 왼쪽 목록은 세트 줄 뒤에 그 세트의 광고 줄이 온다 (2026-12-04 실제 화면).
+ *  세트 B에만 사진 없는 '- 사본' 광고가 하나 더 생겨 게시됐다 → 비교가 총예산 하나만 다른 게 아니게 됨 */
+export function extraAds(doc: Document): string | null {
+  const sets: { name: string; ads: string[] }[] = [];
+  for (const row of doc.querySelectorAll<HTMLElement>("[role=rowheader]")) {
+    const name = textOf(row).replace(/복제|작업 메뉴/g, "").trim();
+    const kind = row.getAttribute("aria-label");
+    if (kind === "광고 세트") sets.push({ name, ads: [] });
+    else if (kind === "광고") sets.at(-1)?.ads.push(name);
+  }
+  const seen = sets.filter((x) => x.ads.length > 0);   // 광고 줄이 안 보이는 세트(접힘)는 셀 수 없으니 빼고 센다
+  if (seen.length < 2) return null;
+  const fewest = Math.min(...seen.map((x) => x.ads.length));
+  const more = seen.find((x) => x.ads.length > fewest);
+  if (!more) return null;
+  const extra = more.ads.find((a) => /사본$/.test(a)) ?? more.ads.at(-1)!;
+  return `'${more.name}'에 광고가 하나 더 있어요('${extra}') → 왼쪽 목록의 그 광고 줄 오른쪽 '작업 메뉴'에서 삭제하고 '다 했어요'를 눌러 주세요 (두 세트의 광고가 같아야 비교돼요)`;
+}
+
 export async function moneyProblems(doc: Document, value: string, pace: Pace = real): Promise<string[]> {
   const want = parseWon(value);
   const out: string[] = [];

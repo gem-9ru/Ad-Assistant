@@ -50,7 +50,7 @@ export interface FlowState {
   settings: Setting[];
   /** away: 뭉치가 광고 관리자에 나가 있음 (패널 제목 왼쪽 집이 빔). 닫으면 false → 집으로 돌아옴 */
   /** next: EX-03 [다음 테스트 세팅] — 이 칸만 '지금', 나머지는 이전 값으로 끝난 칸 (v4.2) */
-  guide: { mode: "create" | "edit" | "export"; index: number; away?: boolean; next?: string; sig?: string } | null;
+  guide: { mode: "create" | "edit" | "export"; index: number; away?: boolean; next?: string; /** keep: '그대로' 세트에 둘 그 칸 값 (지난 비교를 다시 할 때 지난번 A 값) */ keep?: string; sig?: string; /** 안내 화면이 뜨면 [광고 관리자 열기]를 기다리지 않고 바로 뭉치를 보낸다 */ go?: boolean } | null;
   /** 광고 시작일 (YYYY-MM-DD). 오늘보다 뒤면 예약 광고 */
   startDate?: string;
   endDate?: string;
@@ -59,6 +59,8 @@ export interface FlowState {
   planSent?: string;
   /** [다음 테스트 세팅]을 누르기 전 값 — [결과 화면으로 돌아가기]면 되돌린다. 게시까지 끝내면(guideDone) 버린다 */
   beforeNext?: { settings: Setting[]; startDate?: string; endDate?: string };
+  /** 게시 칸을 지나 기다리기로 넘어오기 전 안내 — 게시를 안 했는데 넘어왔으면 [안내로 돌아가기]로 그 칸에 돌아간다 (2026-12-02 사용자) */
+  lastGuide?: FlowState["guide"];
   /** 시작 전 준비물에서 아직 안 된 꼭 필요한 것 (이름). 하나라도 있으면 [광고 관리자 열기]를 막는다 */
   prepMissing?: string[];
   /** 저장 차례: 배경 스크립트가 뭉치 진행을 쓸 때마다 1씩 올린다 (패널이 옛 상태로 진행을 덮어쓰지 않게, 감사 7) */
@@ -89,14 +91,16 @@ export type FlowEvent =
   | { type: "guideOpened"; sig?: string }
   | { type: "guideClosed" }
   | { type: "guideDone" }
-  | { type: "startExport" }
+  | { type: "backToGuide"; index: number }   // index: lastGuide가 없을 때(예전에 넘어온 상태) 돌아갈 게시 칸 번호
+  | { type: "startExport"; go?: boolean }
   /** 결과 내보내기 안내를 그만 보기 (파일을 직접 받았거나 뭉치를 닫았을 때) → 하던 화면(기다리기·코드 넣기)으로 */
   | { type: "closeExport" }
   | { type: "startUpload" }
   /** sent: 분석 페이지 [확장 프로그램으로 보내기] 표시 (주소의 send=). 같은 보내기를 다시 받지 않게 기억한다 */
   | { type: "planLoaded"; plan: Plan; sent?: string }
   /** startDate·endDate·budget: 다음 테스트의 새 날짜(YYYY-MM-DD)와 세트당 총예산('5,400원'). 지난 날짜·금액을 그대로 쓰지 않게 */
-  | { type: "startNextTest"; fieldId: string; label: string; value: string; startDate?: string; endDate?: string; budget?: string }
+  | { type: "startNextTest"; fieldId: string; label: string; value: string; startDate?: string; endDate?: string; budget?: string;
+      /** 예산 조치일 때 지난 비교가 없으면 대신 비교할 칸 (서버 change.alt) */ alt?: { field_id: string; label: string; what: string } }
   | { type: "backToPlan" }
   | { type: "prepDone"; missing: string[] }
   | { type: "openPrep" }
@@ -154,13 +158,17 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
     case "guideProgress":
       return s.guide ? { ...s, guide: { ...s.guide, index: ev.index } } : s;
     case "guideOpened":
-      return s.guide ? { ...s, guide: { ...s.guide, away: true, ...(ev.sig ? { sig: ev.sig } : {}) } } : s;
+      return s.guide ? { ...s, guide: { ...s.guide, away: true, go: undefined, ...(ev.sig ? { sig: ev.sig } : {}) } } : s;
     case "guideClosed":
       return s.guide ? { ...s, guide: { ...s.guide, away: false } } : s;
     case "guideDone":
-      return { ...s, step: "wait", guide: null, beforeNext: undefined };
-    case "startExport":
-      return { ...s, guide: { mode: "export", index: 0 } };
+      // 다음 테스트였으면 '그대로' 세트 값을 남겨 둔다: 예산이 모자라 판단을 못 하면 같은 비교를 다시 하니까 (2026-12-04 사용자)
+      return { ...s, step: "wait", guide: null, beforeNext: undefined,
+        lastGuide: s.guide?.next ? { ...s.guide, keep: s.guide.keep ?? s.beforeNext?.settings.find((x) => x.fieldId === s.guide!.next)?.value } : s.guide };
+    case "backToGuide":   // 게시 칸으로 (뭉치는 [광고 관리자 열기]로 다시 부른다)
+      return s.step === "wait" ? { ...s, step: "guide", guide: { ...(s.lastGuide ?? { mode: "create", index: ev.index }), away: false }, lastGuide: undefined } : s;
+    case "startExport":   // go: '짚어 주기' 단추 → 안내 화면에서 한 번 더 누르지 않고 뭉치가 바로 나간다 (2026-12-02 사용자)
+      return { ...s, guide: { mode: "export", index: 0, ...(ev.go ? { go: true } : {}) } };
     case "closeExport":
       return s.guide?.mode === "export" ? { ...s, guide: null } : s;
     case "startUpload":
@@ -172,16 +180,23 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
       // ↺ 루프: EX-01 ② 세팅 목록으로 돌아가되, 바꿀 칸 1개만 새 값으로 (게시는 사장님이 직접)
       // 분석이 '일일 예산'을 바꾸라고 해도 이 도구는 총예산만 쓴다 → 총예산 칸을 새 금액으로 (하루 예산 안내가 총예산 확인과 부딪히지 않게, 화면 검토 18)
       const daily = ev.fieldId === "meta.adset.daily_budget";
-      const fieldId = daily ? BUDGET_ID : ev.fieldId;
-      const value = daily ? ev.budget ?? s.settings.find((x) => x.fieldId === BUDGET_ID)?.value ?? "" : ev.value;
+      // 예산이 모자라 판단을 못 함('총예산 넉넉하게'): 두 세트 모두 새 금액이라 금액은 비교 칸이 아니다 → 지난번에 비교한 칸을 그대로 다시 비교 (2026-12-04 사용자)
+      const last = s.lastGuide?.next;
+      const rerun = daily && last && last !== BUDGET_ID ? last : undefined;
+      const alt = daily && !rerun && ev.alt && ev.alt.field_id !== "meta.adset.daily_budget" ? ev.alt : undefined;   // 지난 비교가 없으면 다음 추천 칸
+      const fieldId = rerun ?? alt?.field_id ?? (daily ? BUDGET_ID : ev.fieldId);
+      const label = alt?.label ?? ev.label;
+      const value = rerun ? s.settings.find((x) => x.fieldId === rerun)?.value ?? ""
+        : alt ? alt.what
+        : daily ? ev.budget ?? s.settings.find((x) => x.fieldId === BUDGET_ID)?.value ?? "" : ev.value;
       const has = s.settings.some((x) => x.fieldId === fieldId);
       const fresh: Record<string, string | undefined> = { "meta.adset.start_date": ev.startDate, "meta.adset.end_date": ev.endDate,
         "meta.adset.lifetime_budget": ev.budget, "meta.money_check": ev.budget };
-      const settings = (has ? s.settings : [...s.settings, { fieldId, label: ev.label, value }])
+      const settings = (has ? s.settings : [...s.settings, { fieldId, label, value }])
         .map((x) => (x.fieldId === fieldId ? { ...x, value } : fresh[x.fieldId] ? { ...x, value: fresh[x.fieldId]! } : x));
       return { ...s, settings, startDate: ev.startDate ?? s.startDate, endDate: ev.endDate ?? s.endDate,
         beforeNext: s.beforeNext ?? { settings: s.settings, startDate: s.startDate, endDate: s.endDate },
-        step: "guide", guide: { mode: "create", index: 0, next: fieldId } };
+        step: "guide", guide: { mode: "create", index: 0, next: fieldId, ...(rerun && s.lastGuide?.keep ? { keep: s.lastGuide.keep } : {}) } };
     }
     case "backToPlan":
       return s.beforeNext ? { ...s, ...s.beforeNext, beforeNext: undefined, step: "plan", guide: null } : s;

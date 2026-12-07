@@ -83,6 +83,7 @@ export function locateWith(doc: Document | Element, strategies: FindStrategy[]):
   for (let i = 0; i < strategies.length; i += 1) {
     const s = strategies[i]!;
     if ((s.inDialog && page) || (s.pageOnly && !page)) continue;
+    if (s.whenPath && !new RegExp(s.whenPath).test((page ? (doc as Document) : doc.ownerDocument!).location?.pathname ?? "")) continue;
     const el = find(doc, s);
     if (el) return { el, index: i };
   }
@@ -195,7 +196,7 @@ export function mainScroller(doc: Document, within?: Element): HTMLElement | nul
 // ── 화면 넘나들기: 편집 화면 왼쪽 목록(캠페인 · 광고 세트 · 광고) ──
 
 const LEVEL_PATH: Record<string, Level> = { campaigns: "campaign", adsets: "adset", ads: "ad" };
-const LEVEL_NAME: Record<Exclude<Level, "list">, string> = { campaign: "캠페인", adset: "광고 세트", ad: "광고" };
+export const LEVEL_NAME: Record<Exclude<Level, "list">, string> = { campaign: "캠페인", adset: "광고 세트", ad: "광고" };
 
 /** 지금 화면: 주소의 …/manage/{campaigns|adsets|ads}/edit… 로 안다. 편집 화면이 아니면 list. */
 export function currentLevel(doc: Document): Level {
@@ -203,10 +204,52 @@ export function currentLevel(doc: Document): Level {
   return m ? LEVEL_PATH[m[1]!]! : "list";
 }
 
-/** 왼쪽 목록의 그 줄(aria-label "캠페인"·"광고 세트"·"광고")을 눌러 같은 페이지 안에서 화면을 바꾼다. 줄이 없으면 false. */
+const levelRows = (doc: Document, level: Exclude<Level, "list">) => Array.from(doc.querySelectorAll<HTMLElement>(`[role=rowheader][aria-label="${LEVEL_NAME[level]}"]`));
+const PARAM: Record<Exclude<Level, "list">, string> = { campaign: "selected_campaign_ids", adset: "selected_adset_ids", ad: "selected_ad_ids" };
+
+/** 지금 고르고 있는 것들의 id (주소). 왼쪽 목록 줄의 data-id와 같고, 캠페인·광고 화면으로 옮겨도 그대로 남는다 (2026-12-01 실제 화면) */
+export function selectedIds(doc: Document, level: Level): string[] {
+  if (level === "list") return [];
+  return (new URLSearchParams(doc.location?.search ?? "").get(PARAM[level]) ?? "").split(",").filter(Boolean);
+}
+
+/** 그 화면으로 갈 왼쪽 목록 줄. 다음 테스트엔 같은 이름의 줄이 여럿(지난 세트 + 사본 2개, 첫 줄은 지난 세트)이라
+ *  지금 고른 것(주소 id = 줄 data-id)의 줄만. 하나로 못 정하면 null */
+function levelRow(doc: Document, level: Exclude<Level, "list">): HTMLElement | null {
+  const rows = levelRows(doc, level);
+  if (rows.length <= 1) return rows[0] ?? null;
+  const ids = selectedIds(doc, level);
+  return ids.length === 1 ? rows.find((r) => r.dataset.id === ids[0]) ?? null : null;
+}
+
+/** 메타 '광고 세트 복제' 창의 '권장 사항 적용' 체크(켜져 있을 때만). 창의 첫 체크 칸이 이것이고, 아래 '릴스에 음악'·'동영상 추가'는 그 하위.
+ *  켜 두면 '동영상 추가'가 사진 없는 '- 사본' 광고를 하나 더 만든다 (2026-12-04 실제 화면) */
+export function recommendBox(doc: Document): HTMLElement | null {
+  const dialog = openDialog(doc);
+  if (!dialog || !textOf(dialog).includes("광고 세트 복제") || !textOf(dialog).includes("권장 사항 적용")) return null;
+  const box = dialog.querySelector<HTMLElement>("input[type=checkbox], [role=checkbox]");
+  return box && isChecked(box) ? box : null;
+}
+
+/** 다음 테스트: 세트 줄이 여럿인데 어느 세트인지 못 정했을 때 뭉치가 열 세트 줄. 이미 이름을 바꾼 '_B_' 세트, 없으면 첫 '- 사본' 세트
+ *  (사본 둘은 똑같아서 어느 쪽을 B로 해도 된다, 2026-12-04 사용자: '광고 세트 이름 바꾸기'가 '직접'이면 안 됨). 정할 게 없으면 null */
+export function copySetRow(doc: Document): HTMLElement | null {
+  if (!levelAmbiguous(doc, "adset") && selectedIds(doc, "adset").length <= 1) return null;
+  const rows = levelRows(doc, "adset");
+  const name = (r: HTMLElement) => textOf(r).replace(/복제|작업 메뉴/g, "").trim();
+  return rows.find((r) => /_B_/.test(name(r))) ?? rows.find((r) => /- 사본$/.test(name(r))) ?? null;
+}
+
+/** 왼쪽 목록에 그 화면 줄이 여럿인데 어느 줄인지 못 정함 → 뭉치가 고르지 않고 사장님께 */
+export function levelAmbiguous(doc: Document, level: Level): boolean {
+  return level !== "list" && levelRows(doc, level).length > 1 && !levelRow(doc, level);
+}
+
+/** 왼쪽 목록의 그 줄(aria-label "캠페인"·"광고 세트"·"광고")을 눌러 같은 페이지 안에서 화면을 바꾼다.
+ *  줄이 없거나 어느 줄인지 못 정하면 false: 첫 줄을 누르면 사장님이 연 세트가 아닌 지난 세트로 간다 */
 export function goToLevel(doc: Document, level: Level): boolean {
   if (level === "list") return false;
-  const row = doc.querySelector<HTMLElement>(`[role=rowheader][aria-label="${LEVEL_NAME[level]}"]`);
+  const row = levelRow(doc, level);
   if (!row) return false;
   row.click();
   return true;

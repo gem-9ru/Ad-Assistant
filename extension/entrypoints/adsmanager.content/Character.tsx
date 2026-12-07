@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Character3D } from "../../lib/character3d/Character3D";
 import { bubbleSpot, gaitFor, handPoint, headingYaw, home, NEST_EXIT_MS, pointAngle, standSpot, travelAt, type Mode, type Point, type Side } from "../../lib/character3d/motion";
-import { groupOf } from "../../lib/guide";
-import type { GuideView } from "./guideRunner";
+import { GROUPS, type GuideView } from "./guideRunner";
 import { isChoice, reveal } from "./locate";
 
 interface Props {
@@ -47,10 +46,18 @@ function num(el: Element | null, name: string, fallback: number): number {
  *  말풍선이 펼쳐진 목록을 덮어 누를 곳을 가리지 않게 (2026-11-27 사용자, 실제 화면: 목록은 단추 바로 아래로 펼쳐짐) */
 export function avoidBox(r: { left: number; top: number; right: number; bottom: number }, doc: Document = document) {
   let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  const add = (p: DOMRect) => { box = { left: Math.min(box.left, p.left), top: Math.min(box.top, p.top), right: Math.max(box.right, p.right), bottom: Math.max(box.bottom, p.bottom) }; };
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>("[role=menu], [role=listbox]"))) {
     const p = el.getBoundingClientRect();
-    if (p.width <= 0 || p.height <= 0) continue;
-    box = { left: Math.min(box.left, p.left), top: Math.min(box.top, p.top), right: Math.max(box.right, p.right), bottom: Math.max(box.bottom, p.bottom) };
+    if (p.width > 0 && p.height > 0) add(p);
+  }
+  // 칸이 사진 고르는 창 안이면 그 창의 사진 묶음도 피한다 (2026-12-03 실제 화면: 말풍선이 계정 사진을 덮었음)
+  const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  for (const dlg of Array.from(doc.querySelectorAll<HTMLElement>("[role=dialog]"))) {
+    const d = dlg.getBoundingClientRect();
+    if (cx < d.left || cx > d.right || cy < d.top || cy > d.bottom) continue;
+    const pics = Array.from(dlg.querySelectorAll("img")).map((i) => i.getBoundingClientRect()).filter((p) => p.width >= 40 && p.height >= 40);
+    if (pics.length >= 4) pics.forEach(add);
   }
   return { ...box, width: box.right - box.left, height: box.bottom - box.top };
 }
@@ -181,7 +188,16 @@ export function Character({ view, onDone, onBack, onClose, onToggleAuto, onArriv
   // 사장님이 직접 할 차례 (사장님 칸·뭉치가 못 해서 기다림·게시): 꼬리표·테두리·주 버튼을 크게 (2026-11-26 사용자)
   const publishTurn = view.waiting === "publish" || Boolean(view.publish);
   const ownerTurn = Boolean(view.owner) || view.waiting === "owner" || publishTurn;
-  const firstAsk = Boolean(onToggleAuto) && view.index === 0 && !view.auto && view.waiting !== "publish";
+  const firstAsk = Boolean(onToggleAuto) && view.index === 0 && !view.auto && !ownerTurn;
+  // 칸을 못 찾았을 때만 [위치 보기]: 누르면 그 칸이 있는 화면 사진 (늘 보이던 사진은 12/1 팀 수정안에서 접음)
+  const [shotOpen, setShotOpen] = useState(false);
+  useEffect(() => setShotOpen(false), [view.index]);
+  const canShow = Boolean(view.image && !view.found);
+  const card = view.card;
+  const g = view.group;
+  const at = g ? GROUPS.indexOf(g.name as (typeof GROUPS)[number]) : -1;
+  const back = <button type="button" className="coach-ghost" onClick={onBack} disabled={view.index === 0} aria-label="이전 칸">◀</button>;
+  const shot = canShow && <button type="button" className="coach-ghost" onClick={() => setShotOpen((o) => !o)} aria-expanded={shotOpen}>위치 보기</button>;
 
   return (
     <div ref={host} className="coach-host">
@@ -203,33 +219,62 @@ export function Character({ view, onDone, onBack, onClose, onToggleAuto, onArriv
       {!leaving && (
         <div ref={bubbleEl} className={moving ? "coach-bubble-wrap coach-bubble-carried" : "coach-bubble-wrap"} style={{ left: bubbleLeft, top: bubbleTop, opacity: moving ? "var(--coach-moving-opacity)" : 1 }}>
           <div className={ownerTurn ? "coach-bubble coach-bubble-owner" : "coach-bubble"}>
-            {/* 화면 읽기: 바뀌는 안내만 알림 영역 (단추까지 넣으면 0.5초마다 다시 읽힐 수 있다) */}
-            {/* 꾸미기안_뭉치: 맨 위 칩('1 / 14 · 캠페인') + ✕ 닫기 */}
-            <div className="coach-hd">
-              <p className="coach-count">{Math.min(view.index + 1, view.total)} / {view.total}{groupOf(view.id) ? ` · ${groupOf(view.id)}` : ""}</p>
-              <button type="button" className="coach-close" onClick={() => setLeaving(true)} aria-label="안내 닫기">✕</button>
-            </div>
-            <div role="status">
-              {ownerTurn && <p className="coach-owner"><strong>직접</strong> {publishTurn ? "게시해 주세요" : "눌러 주세요"}</p>}
-              <p className="coach-text">{markDirect(view.text)}</p>
-            </div>
-            {view.image && !view.found && <img src={browser.runtime.getURL(`/${view.image}` as never)} alt="이 칸이 있는 화면" className="coach-shot" />}
-            {view.total > 1 && view.total <= 30 && (
-              <div className="coach-dots" aria-hidden="true">
-                {Array.from({ length: view.total }, (_, i) => <i key={i} className={i <= view.index ? "on" : undefined} />)}
+            {/* 12/1 팀 수정안: 세 칸 진행 막대(캠페인 · 광고 세트 · 광고) + 칩 '캠페인 3/3' + 구역 이름 + ✕ */}
+            {g && at >= 0 && (
+              <div className="coach-progress" aria-hidden="true">
+                {GROUPS.map((name, i) => <i key={name}><b style={{ width: `${i < at ? 100 : i > at ? 0 : Math.round((g.at / g.of) * 100)}%` }} /></i>)}
               </div>
             )}
-            <div className="coach-actions">
-              <button type="button" className="coach-ghost" onClick={onBack} disabled={view.index === 0} aria-label="이전 칸">◀</button>
-              {/* [다음 칸]: 페이지에서 대신 고르기·넣기·누르기 (게시는 안 함). 직접 맞출 칸에선 [다 했어요].
-                  게시 칸에선 [게시했어요]: 사장님이 직접 게시한 뒤 누르면 다음으로 (뭉치는 게시 버튼을 누르지 않음) */}
-              <button type="button" className={ownerTurn ? "coach-primary coach-primary-owner" : "coach-primary"} onClick={onDone}>
-                {publishTurn ? "게시했어요" : view.waiting === "owner" ? "다 했어요" : "다음 칸"}
-              </button>
-              {onToggleAuto && view.waiting !== "publish" && (
-                <button type="button" onClick={onToggleAuto} aria-pressed={Boolean(view.auto)} className={firstAsk ? "coach-ghost coach-attn" : "coach-ghost"}>{view.auto ? "잠깐 멈추기" : "자동 진행"}</button>
+            <div className="coach-hd">
+              <p className="coach-count">{g ? `${g.name} ${g.at}/${g.of}` : `${Math.min(view.index + 1, view.total)} / ${view.total}`}</p>
+              {card && <p className="coach-section">{card.section}</p>}
+              <button type="button" className="coach-close" onClick={() => setLeaving(true)} aria-label="안내 닫기">✕</button>
+            </div>
+            {/* 화면 읽기: 바뀌는 안내만 알림 영역 (단추까지 넣으면 0.5초마다 다시 읽힐 수 있다) */}
+            <div role="status">
+              {card ? (
+                <>
+                  <p className="coach-title">{card.title}</p>
+                  <p className="coach-where">{g ? `${g.name} › ` : ""}{card.section}{ownerTurn && <> · <strong className="coach-hand">직접</strong></>}</p>
+                  {card.rows.length > 0 && (
+                    <dl className="coach-rows">
+                      {card.rows.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.value}</dd></div>)}
+                    </dl>
+                  )}
+                  {view.notice ? <p className="coach-text">{markValues(view.notice)}</p> : card.memo && <p className="coach-note coach-memo">{card.memo}</p>}
+                </>
+              ) : (
+                <p className="coach-text">{markValues(view.text)}</p>
               )}
             </div>
+            {/* [다 했어요]를 눌렀는데 아직 다른 것: 빨간 한 줄 (긴 실패 문단 대신) */}
+            {view.failed && <p className="coach-failed" role="alert">■ {view.failed}</p>}
+            {shotOpen && canShow && (
+              <>
+                <img src={browser.runtime.getURL(`/${view.image}` as never)} alt="이 칸이 있는 화면" className="coach-shot" />
+                {card && <p className="coach-note coach-memo">{view.text}</p>}
+              </>
+            )}
+            {/* 직접 할 칸: [다 했어요 · ◀ · 위치 보기], 뭉치가 넣는 칸: [◀ · 다음 칸 · 자동 진행] (12/1 팀 수정안 그대로).
+                게시 칸에선 [게시했어요]: 사장님이 직접 게시한 뒤 누르면 다음으로 (뭉치는 게시 버튼을 누르지 않음).
+                자동 진행은 사장님 차례에서 이미 기다리는 중이라 직접 할 칸엔 켜고 끄는 단추가 없다 (✕로 언제든 멈춤) */}
+            {ownerTurn ? (
+              <div className="coach-actions">
+                <button type="button" className="coach-primary coach-primary-owner" onClick={onDone}>{publishTurn ? "게시했어요" : "다 했어요"}</button>
+                {back}
+                {shot}
+              </div>
+            ) : (
+              <div className="coach-actions">
+                {back}
+                {/* [다음 칸]: 페이지에서 대신 고르기·넣기·누르기 (게시는 안 함) */}
+                <button type="button" className="coach-primary" onClick={onDone}>다음 칸</button>
+                {onToggleAuto && (
+                  <button type="button" onClick={onToggleAuto} aria-pressed={Boolean(view.auto)} className={firstAsk ? "coach-ghost coach-attn" : "coach-ghost"}>{view.auto ? "잠깐 멈추기" : "자동 진행"}</button>
+                )}
+                {shot}
+              </div>
+            )}
             {firstAsk && <p className="coach-note">[자동 진행]을 누르면 뭉치가 칸을 차례로 채워요. 게시는 하지 않아요.</p>}
             {view.publish && <p className="coach-note">뭉치는 게시 버튼을 누르지 않아요.</p>}
             {keepOthers && <p className="coach-note">흐리게 보이는 나머지 칸은 지난번 그대로 두세요. 두 세트가 이 칸 하나만 달라야 비교할 수 있어요.</p>}
@@ -240,9 +285,7 @@ export function Character({ view, onDone, onBack, onClose, onToggleAuto, onArriv
   );
 }
 
-/** 말풍선 글 속 '직접'을 굵은 꼬리표로 (사장님이 해야 하는 일이 한눈에 보이게) */
-/** '직접'은 보라 꼬리표, 작은따옴표로 싼 값('트래픽')은 배 색 밑줄 (꾸미기안_뭉치 .card .tx b) */
-function markDirect(text: string) {
-  return text.split(/(직접|'[^']{1,40}')/).map((part, i) => (part === "직접" ? <strong key={i} className="coach-direct">직접</strong>
-    : /^'.+'$/.test(part) ? <b key={i} className="coach-val">{part}</b> : part));
+/** 작은따옴표로 싼 값('트래픽')은 배 색 밑줄 (꾸미기안_뭉치 .card .tx b). '직접'은 카드의 빨간 '직접'으로 옮겼다 */
+function markValues(text: string) {
+  return text.split(/('[^']{1,40}')/).map((part, i) => (/^'.+'$/.test(part) ? <b key={i} className="coach-val">{part}</b> : part));
 }
