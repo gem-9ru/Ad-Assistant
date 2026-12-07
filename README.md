@@ -3,7 +3,7 @@
 ![광고 어시스턴트: 크롬 확장 프로그램과 분석 페이지](발표자료/대표이미지.png)
 
 > 메타 광고를 처음 하는 사장님이 결과를 보고 **"다음엔 이 칸 하나만 바꿔 보세요"**를 받는 세팅·분석 서비스
-> BOAZ 27기 시각화 2차 프로젝트 · 윤다정 · 황희수 · 유제명 · 2026.11 ~ 2026.12 · 최종 발표 2026.12.5
+> BOAZ 27기 데이터 시각화 부문 2차 프로젝트 · 팀원 윤다정 · 황희수 · 유제명 · 2026.11 ~ 2026.12 · 최종 발표 2026.12.5
 
 - **분석 페이지 (설치 없이 바로):** https://ad-report.gem-9ru.com/analysis → '베이커리 실험 1 예시'
 - **크롬 확장 프로그램 ([zip 받기](https://github.com/gem-9ru/Ad-Assistant/releases/latest/download/ad-assistant-chrome-extension.zip) · [설치 방법](https://github.com/gem-9ru/Ad-Assistant/releases/latest)):** 광고 관리자 위에서 캐릭터 '뭉치'가 ① 찾기(네이버 검색 데이터로 타깃) → ② 세팅(핵심 칸 안내) → ③ 분석 → 다시 세팅으로 이어 줘요. 게시(결제)는 직접 눌러요.
