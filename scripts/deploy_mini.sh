@@ -4,6 +4,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rsync -a --delete --exclude '.venv/' --exclude 'node_modules/' --exclude '.output/' --exclude '.env' --exclude '.env.*' \
-  --exclude '발표자료/' --exclude 'store/*.zip' --exclude '.superpowers/' \
+  --exclude '발표자료/' --exclude '_내부자료/' --exclude 'store/' --exclude '.superpowers/' \
   --exclude 'server/data/cache/' --exclude 'logs/' ./ hspace-mini:ad-assistant/
 ssh hspace-mini 'cd ~/ad-assistant && .venv/bin/pip install -q -r server/requirements.txt && launchctl kickstart -k gui/$(id -u)/io.adassistant.server && sleep 4 && curl -s -o /dev/null -w "맥미니 서버 %{http_code}\n" http://127.0.0.1:8001/fields'
