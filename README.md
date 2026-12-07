@@ -6,7 +6,7 @@
 > BOAZ 27기 시각화 2차 프로젝트 · 윤다정 · 황희수 · 유제명 · 2026.11 ~ 2026.12 · 최종 발표 2026.12.5
 
 - **분석 페이지 (설치 없이 바로):** https://ad-report.gem-9ru.com/analysis → '베이커리 실험 1 예시'
-- **크롬 확장 프로그램 ([zip 받기](https://github.com/gem-9ru/BOAZ_2nd_Project/releases/latest/download/ad-assistant-chrome-extension.zip) · [설치 방법](https://github.com/gem-9ru/BOAZ_2nd_Project/releases/latest)):** 광고 관리자 위에서 캐릭터 '뭉치'가 ① 찾기(네이버 검색 데이터로 타깃) → ② 세팅(핵심 칸 안내) → ③ 분석 → 다시 세팅으로 이어 줘요. 게시(결제)는 직접 눌러요.
+- **크롬 확장 프로그램 ([zip 받기](https://github.com/gem-9ru/Ad-Assistant/releases/latest/download/ad-assistant-chrome-extension.zip) · [설치 방법](https://github.com/gem-9ru/Ad-Assistant/releases/latest)):** 광고 관리자 위에서 캐릭터 '뭉치'가 ① 찾기(네이버 검색 데이터로 타깃) → ② 세팅(핵심 칸 안내) → ③ 분석 → 다시 세팅으로 이어 줘요. 게시(결제)는 직접 눌러요.
 - **발표자료:** [발표자료/광고어시스턴트_최종발표.pdf](발표자료/광고어시스턴트_최종발표.pdf)
 
 ### 핵심 결과 (직접 돌린 메타 광고 A/B 실험, 지출 한도 11,000원)
@@ -18,7 +18,7 @@
 React · TypeScript (WXT 크롬 확장 · Vite 웹), Tailwind CSS, Recharts, three.js · Python FastAPI, pandas · numpy · 네이버 검색광고 API · 데이터랩, Claude API (설명만, 판정은 코드) · SQLite · 맥미니 + Cloudflare Tunnel
 
 ## 이전 버전
-기획 단계의 Streamlit 버전(v0.4~v2)은 [Tags](https://github.com/gem-9ru/BOAZ_2nd_Project/tags)와 `release/*` 브랜치에 있어요.
+기획 단계의 Streamlit 버전(v0.4~v2)은 [Tags](https://github.com/gem-9ru/Ad-Assistant/tags)와 `release/*` 브랜치에 있어요.
 
 ## 로컬 실행
 ```bash
