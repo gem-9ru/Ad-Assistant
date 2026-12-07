@@ -1,6 +1,8 @@
-# Ad assistant 디자인 시스템 (색)
+# Design System: Ad Assistant 색 · 글자 · 모양 토큰
 
-Ad assistant의 색은 **`design-system/tokens.json` 한 곳**에만 적어요.
+> [Ad Assistant](../README.md)의 분석 페이지(`web/`)와 확장 프로그램(`extension/`)이 함께 쓰는 디자인 토큰입니다.
+
+Ad Assistant의 색은 **`design-system/tokens.json` 한 곳**에만 적어요.
 값을 바꾸고 아래 한 줄을 돌리면 분석 페이지와 확장 프로그램에 같이 반영돼요.
 
 ```bash
@@ -16,7 +18,7 @@ node design-system/build.cjs
 
 `scripts/`의 두 파일은 `/design-system` 스킬(claudekit, MIT)의 `generate-tokens.cjs`·`validate-tokens.cjs`를 그대로 복사한 거예요. 저장소만 받아도 돌아가게 하려고 넣었어요. 고치지 마세요.
 
-## 구조: 3층
+## Structure: 3층
 
 ```
 primitive (원시값, 예: violet.600 = #5B3FD9)
@@ -29,7 +31,7 @@ component (부품, 예: button.bg, coach.ring)
 형식은 W3C Design Tokens(`$value`·`$type`·`$description`)이고, 참조는 `{semantic.tone.accent}`처럼 써요.
 **화면 코드는 원시값(hex)을 직접 쓰지 않아요.** 새 색이 필요하면 primitive에 넣고 semantic 이름을 붙여요.
 
-## 만들어지는 파일
+## Generated Files
 
 | 파일 | 누가 읽나 | 변수 이름 |
 |---|---|---|
@@ -40,7 +42,7 @@ component (부품, 예: button.bg, coach.ring)
 세 파일 모두 머리에 "자동 생성" 주석이 있어요. 직접 고치면 다음 빌드에서 덮어써요.
 확장 이름(`--color-*`)과 의미 토큰의 짝은 `build.cjs`의 `EXTENSION_COLORS`에 있어요.
 
-## 색 외 토큰
+## Non-Color Tokens
 
 | 이름 | 값 | 쓰는 곳 |
 |---|---|---|
@@ -61,7 +63,7 @@ component (부품, 예: button.bg, coach.ring)
 | `component.drop.*` | 점선 `accent-line` · 26 | 파일 올리는 칸 (꾸미기안_뭉치 2026-11-26 `.drop`) |
 | `component.field.border / bg / radius` | `field-line` / `surface` / 12px | 입력칸·선택칸: `rounded-button border border-field-line bg-surface`(확장은 `bg-paper`) |
 
-## 색 표
+## Color Palette
 
 아래 값은 꾸미기안_뭉치 2026-11-26 기준이에요 (뭉치 몸 색에서 가져옴: 보라 몸통 = 메인, 베이지 배 = 포인트, 아주 옅은 크림 = 바탕).
 
@@ -117,13 +119,13 @@ component (부품, 예: button.bg, coach.ring)
 상자 글자는 같은 색 계열의 진한 글자(`warn`, `block-ink`, `info-ink`, `ok-ink`)를 쓰고, 상자에는 1.5px 테두리(`*-line`, 장식)와 모서리 `rounded-soft` 14를 줘요 (꾸미기안_뭉치 2026-11-26 `.alert`, `.note`). 차단 상자 테두리 `block-line` `#F6AEA9`는 꾸미기안에 없어서, 2026-11-27 사용자 요청('연하게')에 따라 다른 세 테두리와 같은 옅기(각 색의 200 단계)로 정했어요.
 ▲ 모양(`#E8710A`)은 주의 연한 바탕 위 2.8:1이라 혼자 뜻을 전하지 못해요. 그래서 '주의' 글자를 꼭 같이 써요.
 
-## 색을 이렇게 고른 이유
+## Why These Colors
 
 1. **메타 위에서 구분되게.** 광고 관리자는 파랑(#0866FF 계열)이 주인공이에요. 우리 오버레이 테두리·버튼이 메타 버튼과 헷갈리면 사용자가 메타 버튼을 우리 안내로 착각해요. 그래서 메인을 파랑이 아닌 바이올렛 `#5B3FD9`로 정했어요. 메타 흰 화면 위에서 6.6:1로 또렷해요.
 2. **알림 4색과 안 겹치게.** 빨강·주황·파랑·초록은 "차단·주의·참고·정상" 뜻으로만 써요. 메인이 이 중 하나와 같으면 "현재 단계"와 "문제 있음"이 같은 색이 돼요. 바이올렛은 넷 중 어느 것과도 색상(hue)이 멀어요. 특히 참고 파랑(`#1A73E8`)과도 구분돼요.
 3. **확장과 분석 페이지가 같은 색.** 사이드 패널, 광고 관리자 위 캐릭터, 분석 페이지가 한 서비스로 보이게 같은 원천에서 만들어요. `extension/tests/tokens.test.ts`가 두 앱의 값이 같은지 검사해요.
 
-## 알림 모양 규칙 (WCAG 1.4.1 색만으로 말하지 않기)
+## Alert Shapes (WCAG 1.4.1 색만으로 말하지 않기)
 
 색을 못 구분하는 사람도 뜻을 알 수 있게 **모양 + 기호 + 이름**을 같이 보여 줘요.
 
@@ -150,7 +152,7 @@ component (부품, 예: button.bg, coach.ring)
 - 그 칸의 숫자는 `ink-soft`로 연하게 써요.
 - 회색으로 칠하지 않아요. 회색은 '아직 몰라요'에만 써서 두 뜻이 섞이지 않게 해요.
 
-## 판정 표시 (v4.2)
+## Verdict Display (v4.2)
 
 분석 결과가 얼마나 확실한지는 **메인 색의 진하기**로만 말해요. 알림 색을 쓰지 않아요.
 사장님 화면에는 아래 **화면 글자 3개만** 써요. 근거 탭·개발 문서·코드 값은 예전 이름(확실/유력/보류, 코드 `채택/유력/보류`)을 그대로 써요. 기준(90% / 70%)은 같아요.
@@ -187,7 +189,7 @@ component (부품, 예: button.bg, coach.ring)
 - 범위 기준선(70%·90%) = 뭉치 배 색 `belly-strong` 점선 (꾸미기안_뭉치 2026-11-26 `.spark .th`, 예전 `ink`). 선 옆에 '점선 = 70%' 글자를 꼭 써요 (흰 바탕 2.1:1).
 - 값 글자가 붙은 작은 막대는 나머지 쪽을 연보라 `series-soft`로 써도 돼요.
 
-## 새 버전에서 가져다 쓰는 법
+## Usage in New Versions
 
 **웹 (Tailwind v4 아닌 곳 포함)** — `web/src/tokens.css`를 복사하거나 `@import` 하고 `var(--tone-accent)`처럼 써요.
 
@@ -210,7 +212,7 @@ component (부품, 예: button.bg, coach.ring)
 2. `node design-system/build.cjs` — 대비가 기준 미만이면 실패하고 어느 쌍인지 알려 줘요.
 3. `cd extension && npx vitest run`, `cd web && npx vitest run && npx vite build`.
 
-## 대비 검사 결과
+## Contrast Check
 
 기준: 글자 4.5:1 (WCAG 1.4.3 AA), 모양·테두리 3:1 (WCAG 1.4.11). `build.cjs`가 매번 다시 계산하고, 하나라도 미달이면 실패해요.
 쌍 목록은 `build.cjs`의 `PAIRS`에 있어요. 새 글자·바탕 조합을 쓰면 여기에 더해 주세요.
@@ -268,7 +270,12 @@ component (부품, 예: button.bg, coach.ring)
 | 입력칸 테두리 (페이지 바탕) | #767E8C | #FFFAF2 | 3.94:1 | 3:1 | 통과 |
 | 입력칸 테두리 (눌린 칸) | #767E8C | #F3F0FB | 3.64:1 | 3:1 | 통과 |
 
-## 검토 기록 (2026-11-25, ui-ux-pro-max 기준)
+## Changelog
+
+<details>
+<summary>2026-11-25 ~ 11-27 검토 · 반영 기록</summary>
+
+### 검토 기록 (2026-11-25, ui-ux-pro-max 기준)
 
 | 항목 | 기준 | 상태 |
 |---|---|---|
@@ -287,12 +294,12 @@ component (부품, 예: button.bg, coach.ring)
 
 예전 원천 `web/tokens.json`은 지웠어요 (2026-11-25). 색은 이제 `design-system/tokens.json`에만 있어요.
 
-## v4.2 반영 (2026-11-25)
+### v4.2 반영 (2026-11-25)
 
 화면설계서 v4.2의 '화면 표현 원칙'에 맞췄어요. 색 값은 그대로이고, 판정 화면 글자, ● 참고만 배지(`tone.reference`), ▲·↑↓ 기호 규칙, 테스트 제안 태그, 테스트 행 표시, 차트 보통 값 점을 더했어요.
 숫자 표기(원 단위·범위·사람 수)와 용어 표기는 색·모양이 아니라 문구 규칙이라 화면설계서 AN-TXT에 있어요.
 
-## 보완 (2026-11-25, 2차 검토)
+### 보완 (2026-11-25, 2차 검토)
 
 ui-ux-pro-max 기준으로 다시 보고 빈 곳을 채웠어요. 색 값은 하나도 안 바꿨고, 토큰만 더했어요.
 
@@ -315,7 +322,7 @@ ui-ux-pro-max 기준으로 다시 보고 빈 곳을 채웠어요. 색 값은 하
   - `PlanStep` sticky 칸 → `shadow-raised`
   - 오버레이 말풍선 → `--coach-shadow` = `primitive.shadow.bubble` (`0 10px 28px` 검정 28%). 바탕은 흰색(`coach.bubble-bg` = `tone.surface`), 테두리는 옅은 보라(`coach.bubble-border` = `tone.accent-line`): 메타 흰 화면 위에서 그림자로 떠 보이고, 보라 테두리로 우리 안내임을 알게 해요 (꾸미기안_뭉치, 사용자 확인 2026-11-27)
 
-## 꾸미기안_뭉치 2026-11-26 반영
+### 꾸미기안_뭉치 2026-11-26 반영
 
 사용자가 준 꾸미기안 두 개(분석 페이지·확장 프로그램 `광고어시스턴트_*_꾸미기안_뭉치.html`)에 맞췄어요. 구조는 그대로, 분위기만 뭉치에 맞춰요.
 
@@ -330,7 +337,7 @@ ui-ux-pro-max 기준으로 다시 보고 빈 곳을 채웠어요. 색 값은 하
 
 꾸미기안의 칩 글자 11.5px·말풍선 본문 15px·버튼 높이 40px는 최소 기준(글자 12px, 본문 16px, 누르는 곳 44px)에 맞춰 올려 썼어요. 꾸미기안의 `#ECE8F6`·`#EAE4F7` 같은 아주 비슷한 옅은 보라는 새 값을 만들지 않고 `line`으로 썼어요.
 
-### 2차 꼼꼼 반영 (2026-11-27, 사용자: '꾸미기안 반영을 꼼꼼히')
+#### 2차 꼼꼼 반영 (2026-11-27)
 
 1차에서 물어보려고 남겨 둔 값까지 꾸미기안대로 넣었어요.
 
@@ -352,3 +359,4 @@ ui-ux-pro-max 기준으로 다시 보고 빈 곳을 채웠어요. 색 값은 하
 - 확장 14번 칸의 주의 색(`#FFF4E8`·`#F2B27A`·`#8A4A0E`)은 분석 페이지 주의 상자와 값이 조금 달라요. 한 서비스 한 색이라 분석 페이지 값(`warn-*`)으로 묶었어요.
 - 패널 머리 위 흰 번짐·탭 바탕(흰색 14~22% 투명)은 흰색에 투명도를 준 장식이라 토큰을 만들지 않았어요 (`bg-on-accent/15`처럼 써요).
 
+</details>
