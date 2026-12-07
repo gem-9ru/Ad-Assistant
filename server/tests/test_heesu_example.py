@@ -1,4 +1,4 @@
-"""희수 실험 예시 (scripts/heesu_example.py 가 정리 엑셀에서 만든 파일): 설계 문서의 숫자와 같게 읽히는지."""
+"""모닝빈 실험 예시 (scripts/heesu_example.py 가 정리 엑셀에서 만든 파일): 원본 엑셀의 숫자와 같게 읽히는지."""
 from fastapi.testclient import TestClient
 
 from server.app import app

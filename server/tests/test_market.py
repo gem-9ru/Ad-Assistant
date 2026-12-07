@@ -229,7 +229,7 @@ def test_audience_index_vs_baseline():
 def test_audience_from_cached_real_data():
     a = market.audience("답례품쿠키", online=False)
     assert a is not None and a["grade"] == "B"
-    assert 0.78 <= a["female"] <= 0.86                       # 11/15 실측: 여성 82%
+    assert 0.78 <= a["female"] <= 0.86                       # 실측: 여성 82%
     assert abs(sum(a["ages"].values()) - 1) < 0.02
     assert 0.40 <= a["ages"]["30"] <= 0.55                   # 30대 48%
     assert 0.6 <= a["mobile"] <= 0.9
@@ -331,12 +331,7 @@ def test_fetch_parts_split_product_and_category_baseline():
     assert api.oldest_fetched() == "2026-11-15"
 
 
-def test_lead_audience_is_the_most_distinctive_one():
-    """장표 15장: 대표는 분야 평균 대비 배수가 가장 큰 키워드 (수제 쿠키 → 답례품쿠키, 30대 2.84배)."""
-    a = {"ages": {"30": 0.31, "40": 0.34}, "index": {"30": 1.82, "40": 1.1}, "female": 0.82}
-    b = {"ages": {"30": 0.48, "20": 0.17}, "index": {"30": 2.84, "20": 0.9}, "female": 0.82}
-    assert market.lead_audience({"쿠키선물세트": a, "답례품쿠키": b}) == "답례품쿠키"
-    assert market.lead_audience({}) is None
+def test_lead_audience_is_a_segment_lead():
     r = market.build(["수제 쿠키"], online=False, category=market.DEFAULT_CATEGORY)
     lead = next(iter(r.audiences))           # build는 손님 무리의 대표 검색어로 손님을 보여 준다 (분야가 있을 때만)
     assert lead in {s["lead"] for s in r.segments}

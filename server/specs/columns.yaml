@@ -1,5 +1,4 @@
 # 입력 계약: 결과 파일의 열 이름 → 영문 열 이름 → 검사
-# 원본: 다정 '디저트_가상광고데이터.xlsx' 컬럼 사전·실제_템플릿 시트 (11/12)
 # 같은 분석 코드가 가상 데이터(mode=forecast·sim)와 실제 데이터(mode=real)를 똑같이 읽는다.
 #
 # type: str | date | int | float | ratio   (ratio는 합산하지 않음 — 다시 계산함)
@@ -34,7 +33,7 @@ tables:
       ctr_link: {type: ratio, aliases: [CTR(링크), CTR(링크 클릭률), CTR (link click-through rate)], required: false}
       cpc_link: {type: ratio, aliases: [CPC(원), CPC(링크 클릭당 비용), CPC (cost per link click)], required: false}
       landing_page_views: {type: float, aliases: [랜딩 페이지 조회, Landing page views], required: false}
-      actions: {type: float, aliases: [오픈 알림(Lead), 리드, 잠재 고객, Leads], required: false}   # 들어온 뒤 행동 (v4.2 AN-02 ④ · ALT-14)
+      actions: {type: float, aliases: [오픈 알림(Lead), 리드, 잠재 고객, Leads], required: false}   # 들어온 뒤 행동 (알림 신청 등)
 
   meta_placement:
     sheet: 메타_노출위치

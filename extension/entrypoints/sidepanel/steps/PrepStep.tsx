@@ -41,14 +41,14 @@ export default function PrepStep({ state, dispatch, fields }: { state: FlowState
         </>
       ) : (
         <>
-          {/* 세팅 목록에서 [준비물 다시 보기]로 왔으면 그 목록으로 돌아간다는 말 (QA 목록 밖) */}
+          {/* 세팅 목록에서 [준비물 다시 보기]로 왔으면 그 목록으로 돌아간다는 말 */}
           <Coach>{missing.length === 0
             ? (back ? "준비물이 다 있어요. 세팅 목록으로 돌아갈게요." : "준비물이 다 있어요. 이제 무엇을 파는지부터 같이 볼게요.")
             : `${missing.join(" · ")}${josa(missing[missing.length - 1]!, "은", "는")} 광고 관리자에 들어가기 전에 꼭 있어야 해요. ${back ? "준비한 뒤 세팅 목록에서 광고 관리자를 열어 주세요." : "상품 찾기와 문구는 먼저 해 두실 수 있어요."}`}</Coach>
           <ul className="flex flex-col gap-2">
             {items.map((f) => {
               const to = f.then_ask && typeof f.then_ask.field !== "string" ? f.then_ask.field[state.answers[f.id] ?? ""] : undefined;
-              // 스토어 대신 인스타그램 프로필로 보내기로 했으면 준비된 것 (빠진 것처럼 '·'로 두지 않음, 2026-12-02)
+              // 스토어 대신 인스타그램 프로필로 보내기로 했으면 준비된 것 (빠진 것처럼 '·'로 두지 않음)
               // 글로 받는 칸(인스타 아이디)은 비워 두는 것도 답 (없으면 비워 두라고 안내함)
               const ok = state.answers[f.id] === f.options?.[0] || (f.options == null && f.id in state.answers) || Boolean(to && state.answers[to]);
               // 꼭 필요하진 않아도 뭉치가 못 움직이는 것 (한국어가 아닌 화면)은 ▲로

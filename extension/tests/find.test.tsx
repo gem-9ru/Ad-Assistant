@@ -113,7 +113,7 @@ describe("FindStep", () => {
     await waitFor(() => expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: "researched", product: "수제 쿠키" })));
   });
 
-  it("no second '수제 쿠키' button when it is already in the recent list (2026-12-02)", () => {
+  it("no second '수제 쿠키' button when it is already in the recent list", () => {
     localStorage.setItem("ad-coach.recent-products", JSON.stringify(["수제 쿠키"]));
     render(<FindStep state={initialState()} dispatch={() => {}} />);
     expect(screen.queryByRole("button", { name: "수제 쿠키로 먼저 보기" })).toBeNull();
@@ -309,7 +309,7 @@ describe("FindStep — 분야·손님 무리", () => {
   });
 
   it("month bars label peak month", () => {
-    // 달 막대는 고른 무리 카드에만 (재검토 C) → 12월이 가장 많은 무리를 골라 둔다
+    // 달 막대는 고른 무리 카드에만 → 12월이 가장 많은 무리를 골라 둔다
     const peak = withSegs.segments!.find((g) => g.trend?.peak_month === 12) ?? withSegs.segments![0]!;
     render(<FindStep state={{ ...initialState(), research: withSegs, product: "수제 쿠키", segment: peak }} dispatch={() => {}} />);
     const imgs = screen.getAllByRole("img", { name: /달별 검색 비중/ });
@@ -549,7 +549,7 @@ describe("지금 시기 · 무리 크기 · 휴대폰 · 단계 안내 · 분야
     const stats = { keyword: "텀블러", total_qc: 128900, mobile: 0.7,
       audience: { female: 0.66, ages: { "30": 0.2, "40": 0.4, "50": 0.25 }, top_age: "40", index: { female: 1.36, "40": 1.25 } } };
     render(<FindStep state={{ ...initialState(), research: { ...withSegs, product_stats: stats }, product: "텀블러" }} dispatch={() => {}} />);
-    expect(screen.queryByText(/4:5 세로가 권장돼요/)).toBeNull();   // 사진 안내는 ② 미리 보기에만 (재검토 C)
+    expect(screen.queryByText(/4:5 세로가 권장돼요/)).toBeNull();   // 사진 안내는 ② 미리 보기에만
     expect(screen.getByText("네이버 쇼핑 클릭으로 보면 같은 분야 평균보다 40대가 1.3배, 여성이 1.4배 많아요 (1.2배 이상만 보여 줘요 · 이 도구 기준).")).toBeTruthy();
   });
 
@@ -576,7 +576,7 @@ describe("이름 그대로 자료 없음 · 뺀 말로 다시 · 무리 설명 �
     const f = vi.fn().mockResolvedValue(new Response(JSON.stringify(withSegs), { status: 200 }));
     vi.stubGlobal("fetch", f);
     render(<FindStep state={{ ...initialState(), research: withSegs, product: "수제 쿠키", dropped: ["르뱅쿠키"] }} dispatch={() => {}} />);
-    fireEvent.click(screen.getAllByRole("button", { name: "뺀 말을 빼고 손님 다시 보기" })[0]!);   // 카드 위와 칩 아래 두 곳 (QA F-05)
+    fireEvent.click(screen.getAllByRole("button", { name: "뺀 말을 빼고 손님 다시 보기" })[0]!);   // 카드 위와 칩 아래 두 곳
     expect(f).toHaveBeenCalled();
     expect(JSON.parse((f.mock.calls[0]![1] as RequestInit).body as string).keywords).not.toContain("르뱅쿠키");
   });
@@ -689,7 +689,7 @@ describe("달별 기준 표시", () => {
   });
 });
 
-describe("조사 '로/으로' (2026-12-02)", () => {
+describe("조사 '로/으로'", () => {
   it("picks 로 after no final or ㄹ, 으로 otherwise", async () => {
     const { euro } = await import("../lib/josa");
     expect(euro("식품")).toBe("으로");

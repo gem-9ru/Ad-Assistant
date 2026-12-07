@@ -1,4 +1,4 @@
-"""결과 파일 읽기 (T02): 엑셀 시트·CSV → columns.yaml로 검사된 표.
+"""결과 파일 읽기: 엑셀 시트·CSV → columns.yaml로 검사된 표.
 
 - 가상 데이터 엑셀은 1행 한글·2행 영문 머리글. 실제 내보내기 CSV는 화면 이름 머리글 한 줄.
   둘 다 aliases로 영문 열 이름에 맞춘다.
@@ -89,7 +89,7 @@ def clean(df: pd.DataFrame, table: str, label: str = "") -> (Optional[Table], Li
     missing_req = [c for c, s in spec["columns"].items() if s.get("required") and c not in df.columns]
     if missing_req:
         names = ", ".join(f"'{(spec['columns'][c].get('aliases') or [c])[0]}'" for c in missing_req)
-        # 할 일 한 문장 + 어디서 받는지는 괄호로 (source에 안내가 두 개 섞여 있어 한 문장에 넣으면 뜻이 흐려짐, QA N-01)
+        # 할 일 한 문장 + 어디서 받는지는 괄호로 (source에 안내가 두 개 섞여 있어 한 문장에 넣으면 뜻이 흐려짐)
         return None, [f"{label or title}: {names} 열이 없어요 → 이 열을 넣어 다시 내보내 주세요. (받는 곳: {spec['source']})"]
     for c in known:
         t = spec["columns"][c]["type"]

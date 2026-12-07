@@ -1,4 +1,4 @@
-"""4 판정: 우위 확률 90/70% (희수 8장 ④) + 확률 계산·일자별 재현 (다정 M1·M3)."""
+"""4 판정: 우위 확률 90/70% + 확률 계산·일자별 재현."""
 import pytest
 
 from server.engine.loop import summary, verdict
@@ -16,7 +16,7 @@ def test_badge_is_visits_per_1000won_and_ovenlog_is_likely_b():
     _, (a, b) = ab()
     v = verdict.compare(a, b)
     assert v["badge"]["metric"] == "visits_per_1000won"
-    assert v["badge"]["prob"] == pytest.approx(0.79, abs=0.01)      # 다정 79%
+    assert v["badge"]["prob"] == pytest.approx(0.79, abs=0.01)      # 손 계산 79%
     assert (v["badge"]["level"], v["badge"]["better"]) == ("유력", "B")
 
 

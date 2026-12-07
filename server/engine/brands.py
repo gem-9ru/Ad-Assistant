@@ -8,7 +8,7 @@
 import json
 import logging
 import os
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, Iterable, List, Set, Tuple
 
 from . import copywriter
 
@@ -88,7 +88,3 @@ def classify(product: str, words: Iterable[str], client=None) -> Tuple[Set[str],
     brand = {w for w in words if _known.get((p, w))}
     return brand, {w: g for w in words if (g := _groups.get((p, w))) and w not in brand}   # get: 다른 요청이 그사이 비워도 안 깨지게
 
-
-def brand_words(product: str, words: Iterable[str], client=None) -> Set[str]:
-    """words 중 거를 말: 브랜드·가게 이름과 다른 상품을 찾는 말 (classify의 앞 절반)."""
-    return classify(product, words, client)[0]

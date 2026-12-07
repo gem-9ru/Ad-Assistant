@@ -1,4 +1,4 @@
-"""광고 문구 쓰기 (T07): 사장님이 알려 준 장점으로 메타·네이버 문구를 만든다.
+"""광고 문구 쓰기: 사장님이 알려 준 장점으로 메타·네이버 문구를 만든다.
 
 - ANTHROPIC_API_KEY가 있으면 Claude(claude-sonnet-5-5)가 쓰고, 없거나 실패하면 문장 틀을 쓴다.
 - 사장님이 고른 장점과 손님이 찾는 검색어는 따로 보낸다: 검색어는 손님 말투로만 쓰고 상품의 사실로 쓰지 않는다.
@@ -274,7 +274,7 @@ def _copies_with_source(product: str, strengths: Strengths, n: int, client,
     raw = [strengths] if isinstance(strengths, str) else list(strengths or [])
     own = _strength_list(raw) if any(str(r or "").strip() for r in raw) else []   # Claude에게: 사장님 장점만
     kws = [k for k in dict.fromkeys(tidy(k, 0) for k in keywords or []) if k and not has_banned(k)]
-    pieces = _strength_list(raw + kws)                          # 문장 틀: 예전처럼 장점+검색어 (비면 기본 한 마디)
+    pieces = _strength_list(raw + kws)                          # 문장 틀: 장점+검색어 (비면 기본 한 마디)
     if client is None:
         client = make_client()
     elif client is False:

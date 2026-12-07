@@ -13,7 +13,7 @@ const SHAPE: Record<AssistantAlert["level"], { mark: string; name: string; box: 
   info: { mark: "ⓘ", name: "참고", box: "border-[1.5px] border-info-line bg-info-bg text-info-ink" },
 };
 
-/** 분석 페이지에 없는 용어만 접어서 (2026-12-01 팀 UI 수정안: 묻기 칸 대신) */
+/** 분석 페이지에 없는 용어만 접어서 */
 const TERMS: Record<string, [string, string][]> = {
   "AN-02": [["CPM이 뭐예요?", "광고를 1,000번 보여 주는 데 드는 돈이에요. 낮을수록 같은 돈으로 더 많이 보여 줘요."]],
 };
@@ -46,8 +46,8 @@ function todoFor(step: string | null, offline: boolean): string {
 interface View { alerts: AssistantAlert[]; lines: string[] }
 
 /** 분석 페이지 옆 광고 어시스턴트: 분석 페이지를 크롬 탭에 펼쳐 두면, 이 사이드 패널이 그 단계에 맞춰
- *  할 일 한 줄 + 접힌 알림 + 설명 한 문장씩을 보여 준다. 앞 단계 내용은 쌓지 않고 지금 단계 것만 (2026-12-01 팀 UI 수정안).
- *  같은 알림은 처음 나오는 단계에서만 (서버가 단계별로 준다). AN-06 [확장 프로그램으로 보내기]를 누르면 테스트안을 받아 EX-03으로 이어진다. */
+ *  할 일 한 줄 + 접힌 알림 + 설명 한 문장씩을 보여 준다. 앞 단계 내용은 쌓지 않고 지금 단계 것만.
+ *  같은 알림은 처음 나오는 단계에서만 (서버가 단계별로 준다). AN-06 [확장 프로그램으로 보내기]를 누르면 테스트안을 받아 다음 테스트 세팅으로 이어진다. */
 export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowStep }: { tab: AnalysisTab; dispatch: (ev: FlowEvent) => void;
   /** 이미 받은 보내기 (저장된 상태). 탭을 오가도 같은 보내기는 다시 받지 않는다 */
   handled?: string;
@@ -82,7 +82,7 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
     }, () => { setOffline(true); setViews((v) => ({ ...v, [step]: { alerts: [], lines: ["지금은 어시스턴트에 연결하지 못했어요. 분석 페이지의 내용은 그대로 보실 수 있어요."] } })); });
   }, [code, step]);
 
-  // AN-06 [확장 프로그램으로 보내기] → 테스트안을 받아 둔다. 받으면 아래 '받았어요' 카드의 버튼 하나로 광고 관리자(EX-03 결과 화면)에 간다
+  // AN-06 [확장 프로그램으로 보내기] → 테스트안을 받아 둔다. 받으면 아래 '받았어요' 카드의 버튼 하나로 광고 관리자(다음 테스트 결과 화면)에 간다
   useEffect(() => {
     if (!code || !tab.send || sent.current === tab.send || handled === tab.send) return;
     const mine = tab.send;
@@ -111,7 +111,7 @@ export default function AnalysisAssistant({ tab, dispatch, handled, plan, flowSt
 
   if (!code && tab.miss) {
     // 올린 파일에 열이 빠짐 (분석 페이지 오류 카드와 같은 이름): 아래 차단 화면과 같은 모양
-    // 12/1 수정안: 빨간 할 일 '파일에 노출 위치 열이 없어요' + 체크하는 곳 한 문장 + 왜 필요한지는 접는 줄
+    // 빨간 할 일 '파일에 노출 위치 열이 없어요' + 체크하는 곳 한 문장 + 왜 필요한지는 접는 줄
     const pick = tab.miss.filter((m) => BREAKDOWN.includes(m)), cols = tab.miss.filter((m) => !BREAKDOWN.includes(m));
     const where = [pick.length ? `표 위 **분석 데이터 › ${pick.join(" · ")}**에 체크` : "", cols.length ? `표 위 **열**을 **성과 및 클릭**으로` : ""].filter(Boolean).join("하고 ");
     return <FixFirst text={<>파일에 <b>{tab.miss.join(" · ")}</b> 열이 없어요. 체크해서 다시 받아 주세요.</>} todo={<Bold text={`${where}${cols.length ? " 두면" : "하면"} 돼요.`} />}

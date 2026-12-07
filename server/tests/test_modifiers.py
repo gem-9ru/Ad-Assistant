@@ -1,4 +1,4 @@
-"""Task 4: 꾸밈말(좋은 점 후보). 네트워크 없이."""
+"""꾸밈말(좋은 점 후보). 네트워크 없이."""
 import pandas as pd
 
 from server.engine import market

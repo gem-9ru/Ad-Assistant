@@ -1,7 +1,7 @@
-"""ALT-16 반복 노출 · 매트릭스 2b 소재 피로 · ALT-12 예산 덜 씀 — 메타 내보내기(일 × 노출 위치) 그대로 올렸을 때."""
+"""반복 노출 · 매트릭스 2b 소재 피로 · 예산 덜 씀 — 메타 내보내기(일 × 노출 위치) 그대로 올렸을 때."""
 import pandas as pd
 
-from server.engine.loop import alerts, check, matrix, summary
+from server.engine.loop import alerts, check, summary
 from server.engine.loop.run import run
 from server.engine.meta_export import read_export
 

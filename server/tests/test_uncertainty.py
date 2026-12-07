@@ -1,13 +1,4 @@
-from server.engine.uncertainty import beta_interval, prob_better, straddles
-
-
-def test_ovenlog_ctr_prob_b_better():
-    assert abs(prob_better(13, 837, 17, 985) - 0.60) < 0.02     # 링크 CTR A 1.55% vs B 1.73%
-
-
-def test_prob_better_is_deterministic_and_symmetric():
-    assert prob_better(13, 837, 17, 985) == prob_better(13, 837, 17, 985)
-    assert abs(prob_better(17, 985, 13, 837) - (1 - prob_better(13, 837, 17, 985))) < 0.02
+from server.engine.uncertainty import beta_interval, straddles
 
 
 def test_interval_contains_rate_and_narrows_with_n():

@@ -15,7 +15,7 @@ describe("buildSettings", () => {
   it("returns 19 settings in screen order, campaign objective 트래픽 first, start date right before end date", () => {
     expect(s.map((x) => x.fieldId)).toEqual(SETTING_ORDER);
     expect(s).toHaveLength(19);
-    // 이름 규칙 (2026-12-02 사용자: 이름을 안 바꿔 헷갈림): 캠페인 '상품_목표_월', 광고 세트 '상품_타깃_시작일'
+    // 이름 규칙 (이름을 안 바꾸면 헷갈린다): 캠페인 '상품_목표_월', 광고 세트 '상품_타깃_시작일'
     expect(s.find((x) => x.fieldId === "meta.campaign.name")!.value).toBe("광고_트래픽_2611");
     expect(s.find((x) => x.fieldId === "meta.adset.name")!.value).toBe("광고_30-39세여성_1129");
     const at = s.findIndex((x) => x.fieldId === "meta.adset.start_date");
@@ -86,7 +86,7 @@ describe("questions", () => {
     render(<QuestionStep state={state} dispatch={dispatch} fields={FIELDS} defaults={[]} />);
     fireEvent.click(screen.getByRole("button", { name: /^1장/ }));
     const dones = dispatch.mock.calls.map((c) => c[0]).filter((e) => e.type === "questionsDone");
-    expect(dones).toHaveLength(1);   // 한 번만 넘어간다 (QA Q-08)
+    expect(dones).toHaveLength(1);   // 한 번만 넘어간다
     expect(dones[0].settings).toHaveLength(19);
   });
 
@@ -234,7 +234,7 @@ describe("스마트스토어에 아직 안 올렸어요 → 체크리스트와 �
     const dispatch = vi.fn();
     const { rerender } = render(<QuestionStep state={base} dispatch={dispatch} fields={FIELDS} defaults={[]} />);
     fireEvent.click(screen.getByRole("button", { name: /^아직이에요/ }));
-    expect((screen.getByRole("button", { name: "다 했어요" }) as HTMLButtonElement).disabled).toBe(true);   // 할 일을 다 체크해야 눌림 (2026-12-03 패널 점검)
+    expect((screen.getByRole("button", { name: "다 했어요" }) as HTMLButtonElement).disabled).toBe(true);   // 할 일을 다 체크해야 눌림
     rerender(<QuestionStep state={{ ...base, checks: { "meta.pre.store_product": [0, 1, 2] } }} dispatch={dispatch} fields={FIELDS} defaults={[]} />);
     fireEvent.click(screen.getByRole("button", { name: "다 했어요" }));
     expect(dispatch).not.toHaveBeenCalled();
@@ -278,7 +278,7 @@ describe("스마트스토어에 아직 안 올렸어요 → 체크리스트와 �
   const atLoc = asked.findIndex((f) => f.id === "meta.adset.conversion_location");
   const upToLoc = Object.fromEntries(asked.slice(0, atLoc).map((f) => [f.id, f.default || "x"]));
 
-  it("Instagram address from 준비물 → settings use it (클릭 주소 질문은 미리 채운 채 다시 보여 줌, 화면 검토 1)", () => {
+  it("Instagram address from 준비물 → settings use it (클릭 주소 질문은 미리 채운 채 다시 보여 줌)", () => {
     const answers = { ...upToLoc, "meta.pre.store_product": "아직이에요", "meta.pre.insta_url": "https://www.instagram.com/ovenlog" };
     expect(askedFields(FIELDS).map((f) => f.id)).toContain("meta.adset.conversion_location");
     const s = buildSettings(FIELDS, answers, target, copy, { start: "2026-11-29", end: "2026-12-05" });

@@ -1,4 +1,4 @@
-"""문구 쓰기: 고른 손님 무리 반영과 근거 낱말 (찾기-문구-되묻기 Task 6)."""
+"""문구 쓰기: 고른 손님 무리 반영과 근거 낱말."""
 import json
 from types import SimpleNamespace
 

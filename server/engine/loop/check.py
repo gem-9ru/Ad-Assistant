@@ -1,4 +1,4 @@
-"""0 검증: 결과를 보기 전에 파일이 멀쩡한지부터 (희수 5장 ①②, Kohavi 외 2020).
+"""0 검증: 결과를 보기 전에 파일이 멀쩡한지부터 (Kohavi 외 2020).
 
 - 합계 대조: 일자별 표의 합 = 노출 위치 표의 합 (지출·노출·링크 클릭)
 - 게재 이상: 광고가 안 나간 날, 세트 사이 지출이 크게 다름
@@ -38,12 +38,12 @@ def run(bundle) -> Dict:
         if len(off) == len(adsets):
             who = "두 세트 모두" if len(adsets) == 2 else "모든 세트"
             warnings.append({"kind": "no_delivery", "date": str(date.date()), "text": f"{_md(date)}에는 {who} 광고가 안 나갔어요 → 그날은 빼고 비교했어요",
-                             "later": f"{_md(date)}은 비교에서 뺐어요"})   # 알림 바 한 줄 (최종안)
+                             "later": f"{_md(date)}은 비교에서 뺐어요"})   # 알림 바 한 줄
         else:
             # 세트 이름은 사장님이 붙인 긴 이름이라 괄호에 참고로만 (처음 쓰는 사람 따라가기 11: 이름이 앞에 오면 무슨 말인지 몰랐음)
             who = "한 세트" if len(off) == 1 else f"{len(off)}개 세트"
             warnings.append({"kind": "no_delivery", "date": str(date.date()), "text": f"{_md(date)}에 {who}만 광고가 안 나갔어요 ({', '.join(off)}) → 그날은 빼고 비교했어요",
-                             "later": f"{_md(date)}은 비교에서 뺐어요"})   # 접힌 줄·알림 바는 짧게 (12/1 수정안)
+                             "later": f"{_md(date)}은 비교에서 뺐어요"})   # 접힌 줄·알림 바는 짧게
 
     if place is not None and len(place):
         for name, g in place.groupby("adset"):

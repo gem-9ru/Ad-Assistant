@@ -1,4 +1,4 @@
-// 12/1 팀 수정안 "문단 대신 칸 이름 → 넣을 값": 광고 관리자 위 말풍선 카드
+// 광고 관리자 위 말풍선 카드: 문단 대신 칸 이름 → 넣을 값
 // (제목 · '캠페인 › 예산' + 빨간 '직접' · 칸 이름 → 값 ≤3줄 · 회색 한 줄 · 빨간 실패 한 줄 · 세 칸 진행 막대 · [위치 보기]를 눌러야 사진)
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -91,6 +91,6 @@ describe("안내 목록의 카드", () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(g.view().waiting).toBe("owner");
     expect(g.view().card!.title).toBe("예산을 광고 세트별로 바꾸세요");
-    expect(g.view().failed).toBe("예산 칸이 아직 위 값과 달라요");   // 12/1 수정안: 사정 말고 지금 상태만
+    expect(g.view().failed).toBe("예산 칸이 아직 위 값과 달라요");   // 사정 말고 지금 상태만
   });
 });

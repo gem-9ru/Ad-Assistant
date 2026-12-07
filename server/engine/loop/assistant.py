@@ -1,4 +1,4 @@
-"""광고 어시스턴트: 분석 페이지(크롬 탭) 옆 확장 프로그램 사이드 패널의 설명 창구 (v4.2 AN-COM ④, 말 규칙 AN-TXT).
+"""광고 어시스턴트: 분석 페이지(크롬 탭) 옆 확장 프로그램 사이드 패널의 설명 창구.
 
 - 단계에 들어오면 알림 + 설명 한 문장씩 → 코드로 만든다 (LLM 없이도 항상 나옴).
 - 묻기는 확장 프로그램 챗봇(EX-03)에만: 변경안 JSON만 LLM에 넘겨 쉬운 말로 풀게 한다. 숫자·결론은 만들지 않는다.
@@ -12,12 +12,12 @@ from .. import copywriter
 from ..copywriter import MODEL
 from .words import arm_short
 
-KEYS = {"EX-03": ("next", "matrix")}   # 묻기는 확장 프로그램 챗봇(EX-03)에만 남았다: 그 변경안 JSON만 넘긴다
-# 분석 페이지 3단계가 예전 단계 알림을 함께 보여 준다 (예전 AN-03·04는 ②, AN-05는 ③에 합쳐짐 · ①은 업로드 차단도)
+KEYS = {"EX-03": ("next", "matrix")}   # 묻기는 확장 프로그램 챗봇(EX-03)에만: 그 변경안 JSON만 넘긴다
+# 분석 페이지 3단계가 다른 화면 알림도 함께 보여 준다 (AN-03·04는 ②, AN-05는 ③ · ①은 업로드 차단도)
 SCREENS = {"AN-01": ("AN-00", "AN-01"), "AN-02": ("AN-02", "AN-03", "AN-04"), "AN-06": ("AN-05", "AN-06")}
-# 패널에 띄울 알림 수준 (12/1 수정안: ① 11/17 알림 · ② 알림 신청 알림 · ③ 알림 빼기 — 차단은 늘 먼저)
+# 패널에 띄울 알림 수준 (③은 차단만 — 차단은 늘 먼저)
 PANEL_LEVELS = {"AN-01": ("block", "warn"), "AN-02": ("block", "warn"), "AN-06": ("block",)}
-# 말 규칙 (설계서 v4.2 AN-TXT): 분석 페이지 어시스턴트와 확장 프로그램 챗봇(EX-03)이 같은 규칙을 쓴다.
+# 말 규칙: 분석 페이지 어시스턴트와 확장 프로그램 챗봇(EX-03)이 같은 규칙을 쓴다.
 SPEECH_RULES = (
     "말 규칙 5가지:\n"
     "① 판정은 '확실해요 / ○ 쪽이에요 / 아직 몰라요' 세 가지로만 말해 (90% 이상 / 70~90% / 70% 미만·표본 부족). "
@@ -66,11 +66,11 @@ def opening(result: Dict, step: str, budget: Optional[int] = None) -> Dict:
     m = result.get("matrix") or {}
     c = m.get("change") or (result.get("next") or {}).get("change") or {}
     alerts = [a for a in result.get("alerts", []) if a["screen"] in SCREENS.get(step, (step,))]
-    if step in PANEL_LEVELS:   # 12/1 팀 수정안: 패널은 할 일 + 꼭 볼 알림 하나만, 참고(ⓘ)는 분석 페이지에 (설명 문장과 같은 말이 겹쳤음)
+    if step in PANEL_LEVELS:   # 패널은 할 일 + 꼭 볼 알림만, 참고(ⓘ)는 분석 페이지에 (설명 문장과 같은 말이 겹치지 않게)
         alerts = [a for a in alerts if a["level"] in PANEL_LEVELS[step]]
     label = c.get("label", "")
     what = c.get("what") or f"{label} 칸"
-    sug: List[str] = []   # 추천 질문은 EX-03 챗봇만 (분석 패널은 묻기 칸을 뺐다, 2026-12-01)
+    sug: List[str] = []   # 추천 질문은 EX-03 챗봇만 (분석 패널에는 묻기 칸이 없다)
     if step == "AN-01":
         one = what if what.endswith("소재") else f"{label} 칸"
         msg = f"이번엔 **{one} 하나만** 바꿔서 테스트해요."
@@ -82,7 +82,7 @@ def opening(result: Dict, step: str, budget: Optional[int] = None) -> Dict:
             msg = f"**{blocked['stage']}** 단계에서 처음 막혔어요."
         elif cheap:
             name = "수동 노출 위치" if "수동" in cheap[1] else cheap[1]
-            msg = f"광고비가 {cheap[2]} 싼 **{name}**는 그대로 두세요."   # 분석 페이지와 같은 말 ('보이는 값'은 뜻이 안 읽혔음, 2026-12-03)
+            msg = f"광고비가 {cheap[2]} 싼 **{name}**는 그대로 두세요."   # 분석 페이지와 같은 말
         elif row1:
             msg = f"**{row1['signal'].split(' · ')[0]}**."
         else:

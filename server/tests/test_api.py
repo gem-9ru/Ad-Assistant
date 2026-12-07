@@ -1,8 +1,6 @@
 import pathlib
 import re
 
-import pytest
-
 from fastapi.testclient import TestClient
 
 from server.app import app
@@ -72,7 +70,7 @@ def test_fields_are_the_eleven_questions():
     assert loc["ask"] == "손님이 상품을 어떻게 받나요?" and loc["options"] == ["택배로 보내요", "가게에 와서 사요", "배달해요"]
     assert loc["default"] is None and loc["custom"] == "area" and loc["custom_for"] == ["가게에 와서 사요", "배달해요"]
     assert loc["answer_as"] == {"택배로 보내요": "전국 (택배)"}
-    # 시작 전 준비물: 꼭 있어야 하는 2개 (결제 카드는 게시할 때만 필요해서 초안 만들기는 막지 않음, 화면 검토 3)
+    # 시작 전 준비물: 꼭 있어야 하는 2개 (결제 카드는 게시할 때만 필요해서 초안 만들기는 막지 않음)
     assert [f["id"] for f in fields if f["required"]] == ["meta.pre.fb_login", "meta.pre.fb_page"]
     assert all(f["stage"] == "사전 점검" for f in fields if f["id"].startswith("meta.pre."))
 
@@ -150,7 +148,7 @@ def test_research_is_live_when_product_data_is_from_today_even_if_baseline_is_ol
 
 
 def test_research_returns_up_to_20_words_to_leave_out(monkeypatch):
-    """장표 6·12장: 추천 10개 + 뺄 키워드 20개 (만들기·매장·관련 낮음)."""
+    """추천 10개 + 뺄 키워드 20개 (만들기·매장·관련 낮음)."""
     monkeypatch.setenv("COACH_OFFLINE", "1")
     body = TestClient(app).post("/research", json={"product": "수제 쿠키"}).json()
     neg = body["negatives"]

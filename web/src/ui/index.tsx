@@ -1,7 +1,7 @@
-// 공통 부품. 색은 토큰 이름(bg-surface, text-soft …)으로만 쓴다. 이름은 UX_설계원칙.md의 부품 이름을 따른다.
+// 공통 부품. 색은 토큰 이름(bg-surface, text-soft …)으로만 쓴다.
 import { useState, type ReactNode } from "react";
 
-/** 카드: 블록 하나 = 메시지 하나 (v4.2). 제목 바로 아래 한 줄 요약(summary) → 그 아래 차트·표.
+/** 카드: 블록 하나 = 메시지 하나. 제목 바로 아래 한 줄 요약(summary) → 그 아래 차트·표.
  *  번호는 화면 순서(0~7)라 실제 순서가 있는 곳에만 붙인다. */
 export function Card({ id, step, title, summary, badge, children }: {
   id?: string; step?: number; title: string; summary?: ReactNode; badge?: ReactNode; children?: ReactNode;
@@ -38,7 +38,7 @@ export function Button({ children, onClick, kind = "primary", busy, disabled, ty
 
 export type Word = "확실해요" | "A 쪽이에요" | "B 쪽이에요" | "아직 몰라요";
 
-/** 판정 배지 (v4.2 AN-TXT): 사이트 전체에서 '확실해요 / ○ 쪽이에요 / 아직 몰라요' 3개만.
+/** 판정 배지: 사이트 전체에서 '확실해요 / ○ 쪽이에요 / 아직 몰라요' 3개만.
  *  확실해요 = 진한 바이올렛 · ○ 쪽이에요 = 연한 바이올렛 · 아직 몰라요 = 회색. 색만으로 말하지 않게 모양(●◐○)도. */
 export function VerdictBadge({ word, small }: { word: Word | string; small?: boolean }) {
   const look = word === "확실해요" ? { cls: "bg-adopt text-on-accent", mark: "●" }
@@ -50,9 +50,8 @@ export function VerdictBadge({ word, small }: { word: Word | string; small?: boo
   );
 }
 
-/** 나은 쪽 확률 → 판정 3단어 (90% 이상 / 70~90% / 70% 미만). 기준은 서버 verdict.py와 같다. */
 /** 'B가 나을 확률'을 나은 쪽 기준 확률로 (B가 낫다 → p, A가 낫다 → 1 − p). */
-/** 나을 확률 글자: 100%라고 단정하지 않는다 (표본으로 구한 값이라 99.5% 넘으면 '99% 넘게', 감사 20) */
+/** 나을 확률 글자: 100%라고 단정하지 않는다 (표본으로 구한 값이라 99.5% 넘으면 '99% 넘게') */
 export function probText(p: number): string {
   return p >= 0.995 ? "99% 넘게" : pct(p);
 }
@@ -64,18 +63,12 @@ export function betterProb(better: "A" | "B" | string, probB: number): number {
 /** A/B 세트 색 (A = 회색, B = 바이올렛) */
 export const seriesBg = (b: boolean | number) => (b ? "bg-series-b" : "bg-series-a");
 
-export function wordOf(probB: number): Word {
-  const p = Math.max(probB, 1 - probB);
-  const better = probB >= 0.5 ? "B" : "A";
-  return p >= 0.9 ? "확실해요" : p >= 0.7 ? `${better} 쪽이에요` : "아직 몰라요";
-}
-
-/** 테스트 제안 태그: 돌려 본 적 없는 선택지 (판정 배지 대신). 뭉치 배 색이라 보라 판정 배지와 구분돼요 (꾸미기안_뭉치). */
+/** 테스트 제안 태그: 돌려 본 적 없는 선택지 (판정 배지 대신). 뭉치 배 색이라 보라 판정 배지와 구분돼요. */
 export function TestTag({ text = "테스트 제안" }: { text?: string }) {
   return <span className="inline-flex items-center rounded-badge bg-belly px-2.5 py-0.5 text-caption font-bold text-belly-ink whitespace-nowrap">{text}</span>;
 }
 
-/** ⓘ 참고만 배지 (ALT-22, 2026-11-28 ● → ⓘ: 판정 배지 '● 확실해요'와 같은 모양이라 헷갈림): 노출이 적은 칸. 파랑 바탕 + 흰 글자, 그 칸 숫자는 연하게(text-soft). 회색은 '아직 몰라요'에만. */
+/** ⓘ 참고만 배지 (판정 배지 ●와 헷갈리지 않게 ⓘ): 노출이 적은 칸. 파랑 바탕 + 흰 글자, 그 칸 숫자는 연하게(text-soft). 회색은 '아직 몰라요'에만. */
 export function ReferenceBadge() {
   return (
     <span className="ml-2 inline-flex items-center gap-1 rounded-badge bg-reference px-2 py-0.5 text-small font-bold text-on-accent whitespace-nowrap">
@@ -90,7 +83,7 @@ export function Grade({ g }: { g: "A" | "B" | "D" }) {
   return <span className="inline-block shrink-0 rounded-badge border border-line px-2 py-0.5 text-caption text-soft whitespace-nowrap">근거: {GRADE_LABEL[g]}</span>;
 }
 
-/** 🔎 접기: 기본은 사장님용, 펼치면 계산 방법·지표 숫자(CPM·CTR·CPC)·근거. 지표 숫자는 여기에만 (v4.2). */
+/** 🔎 접기: 기본은 사장님용, 펼치면 계산 방법·지표 숫자(CPM·CTR·CPC)·근거. 지표 숫자는 여기에만. */
 export function HowCalculated({ easy, title = "이 숫자는 어떻게 나왔나요?", children }: { easy?: string; title?: string; children: ReactNode }) {
   return (
     <details className="rounded-button bg-details px-4 py-3 group">
@@ -126,7 +119,7 @@ export function AlertMark({ level }: { level: Level }) {
   );
 }
 
-/** 탭 단추 줄 (같은 화면 안에서 보기 바꾸기). big: 화면의 주 탭 (AN-04 비교 기준) */
+/** 탭 단추 줄 (같은 화면 안에서 보기 바꾸기). big: 화면의 주 탭 */
 export function Tabs<T extends string>({ label, items, value, onChange, big = false }:
   { label: string; items: { id: T; label: ReactNode }[]; value: T; onChange: (id: T) => void; big?: boolean }) {
   return (
@@ -141,7 +134,7 @@ export function Tabs<T extends string>({ label, items, value, onChange, big = fa
   );
 }
 
-/** 금액은 '원' (v4.2): 6,342원 · 만 원 단위로 딱 떨어지면 10만 원. '₩'는 쓰지 않는다. */
+/** 금액은 '원': 6,342원 · 만 원 단위로 딱 떨어지면 10만 원. '₩'는 쓰지 않는다. */
 export function won(x: number | null | undefined): string {
   if (x == null) return "–";
   const n = Math.round(x);
@@ -163,7 +156,7 @@ export function josa(word: string, pair: "이가" | "을를" | "은는" | "과�
   const has = c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0;
   return word + (has ? pair[0] : pair[1]);
 }
-/** 칸 이름의 가운뎃점은 앞뒤를 띄운다: '광고 › 형식·미디어' → '광고 › 형식 · 미디어' (최종안(1) 표기) */
+/** 칸 이름의 가운뎃점은 앞뒤를 띄운다: '광고 › 형식·미디어' → '광고 › 형식 · 미디어' */
 export const spaced = (s: string) => s.replace(/(\S)·(\S)/g, "$1 · $2");
 /** '2026-11-18' → '11/18' */
 export function md(d: string | undefined): string {
@@ -175,7 +168,7 @@ export function pct(x: number | null | undefined, digits = 0): string {
   return x == null ? "–" : `${(x * 100).toFixed(digits)}%`;
 }
 
-/** 접기 줄 (축소안 v5): '▸ 이름 ······ 핵심 한 줄'. 닫힌 줄에도 핵심 숫자를 미리 보여서 안 열어도 감이 오게.
+/** 접기 줄: '▸ 이름 ······ 핵심 한 줄'. 닫힌 줄에도 핵심 숫자를 미리 보여서 안 열어도 감이 오게.
  *  내용은 열었을 때만 그린다 (예상 방문자 수처럼 서버에 묻는 내용이 미리 돌지 않게). */
 export function Fold({ label, preview, children, open: start = false }: { label: ReactNode; preview?: ReactNode; children: ReactNode; open?: boolean }) {
   const [open, setOpen] = useState(start);
@@ -200,7 +193,7 @@ export function Folds({ title, children, label }: { title?: string; children: Re
   );
 }
 
-/** 보조 버튼 (테두리만, 축소안 v5 ghost): 화면에 진한 버튼은 하나뿐이라 나머지는 이것. */
+/** 보조 버튼 (테두리만): 화면에 진한 버튼은 하나뿐이라 나머지는 이것. */
 export function Ghost({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
@@ -208,7 +201,7 @@ export function Ghost({ children, onClick, disabled }: { children: ReactNode; on
   );
 }
 
-/** 큰 주 버튼 (꾸미기안_뭉치 .big): 화면마다 하나. 아래 진한 보라 그림자로 눌리는 느낌. */
+/** 큰 주 버튼: 화면마다 하나. 아래 진한 보라 그림자로 눌리는 느낌. */
 export function BigButton({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
@@ -216,7 +209,7 @@ export function BigButton({ children, onClick, disabled }: { children: ReactNode
   );
 }
 
-/** 제목: 강조할 말에 배 색 밑줄 (꾸미기안_뭉치 .h1 em). parts = [앞, 강조, 뒤] */
+/** 제목: 강조할 말에 배 색 밑줄. parts = [앞, 강조, 뒤] */
 export function Title({ parts }: { parts: readonly [string, string, string] }) {
   return <>{parts[0]}<em className="mark-belly">{parts[1]}</em>{parts[2]}</>;
 }

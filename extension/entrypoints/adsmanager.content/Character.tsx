@@ -10,7 +10,7 @@ interface Props {
   onBack: () => void;
   onClose: () => void;
   onToggleAuto?: () => void;
-  /** EX-03 다음 테스트의 바꿀 칸: 이 칸만 밝게 두고 나머지 화면은 흐리게, '나머지 칸은 그대로(유지)' 표시 */
+  /** 다음 테스트의 바꿀 칸: 이 칸만 밝게 두고 나머지 화면은 흐리게, '나머지 칸은 그대로(유지)' 표시 */
   keepOthers?: boolean;
   /** 뭉치가 칸 옆에 도착해 가리키면 그 칸, 다시 걷기 시작하면 null (자동 진행은 도착한 뒤에 누르고 넣는다) */
   onArrive?: (el: HTMLElement | null) => void;
@@ -43,7 +43,7 @@ function num(el: Element | null, name: string, fallback: number): number {
 }
 
 /** 가리킨 칸 + 지금 펼쳐진 메타 목록(role=menu·listbox, 예: '분석 데이터'의 '일'·'노출 위치' 체크 목록)을 합친 상자.
- *  말풍선이 펼쳐진 목록을 덮어 누를 곳을 가리지 않게 (2026-11-27 사용자, 실제 화면: 목록은 단추 바로 아래로 펼쳐짐) */
+ *  말풍선이 펼쳐진 목록을 덮어 누를 곳을 가리지 않게 (목록은 단추 바로 아래로 펼쳐진다) */
 export function avoidBox(r: { left: number; top: number; right: number; bottom: number }, doc: Document = document) {
   let box = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   const add = (p: DOMRect) => { box = { left: Math.min(box.left, p.left), top: Math.min(box.top, p.top), right: Math.max(box.right, p.right), bottom: Math.max(box.bottom, p.bottom) }; };
@@ -170,7 +170,7 @@ export function Character({ view, onDone, onBack, onClose, onToggleAuto, onArriv
   const bubbleEl = useRef<HTMLDivElement>(null);
   const bubble = { width: num(host.current, "--coach-width", 340), height: bubbleEl.current?.offsetHeight || 170 };
   const moving = mode === "walk" || mode === "run";
-  // 걷는 동안: 출발할 때 뭉치와의 거리를 그대로 두고 같이 간다 (매 걸음 자리를 다시 고르면 좌우로 튀고, 늦게 따라와 쫓아다니는 것처럼 보였음, 2026-11-27 사용자).
+  // 걷는 동안: 출발할 때 뭉치와의 거리를 그대로 두고 같이 간다 (매 걸음 자리를 다시 고르면 좌우로 튀고, 늦게 따라와 쫓아다니는 것처럼 보인다).
   // 도착하면 가리킨 칸을 덮지 않는 자리를 다시 골라 짧게 미끄러져 들어간다
   const lastSpot = useRef<Point | null>(null);
   const carry = useRef<Point | null>(null);
@@ -184,12 +184,12 @@ export function Character({ view, onDone, onBack, onClose, onToggleAuto, onArriv
     lastSpot.current = b;
   }
   const bubbleLeft = b.x, bubbleTop = b.y;
-  // 첫 칸에서 아직 자동 진행을 안 켰으면: [자동 진행] 안내 한 줄 + 단추 강조 (2026-11-26 사용자: 처음엔 멈춘 채 시작)
-  // 사장님이 직접 할 차례 (사장님 칸·뭉치가 못 해서 기다림·게시): 꼬리표·테두리·주 버튼을 크게 (2026-11-26 사용자)
+  // 첫 칸에서 아직 자동 진행을 안 켰으면: [자동 진행] 안내 한 줄 + 단추 강조 (처음엔 멈춘 채 시작)
+  // 사장님이 직접 할 차례 (사장님 칸·뭉치가 못 해서 기다림·게시): 꼬리표·테두리·주 버튼을 크게
   const publishTurn = view.waiting === "publish" || Boolean(view.publish);
   const ownerTurn = Boolean(view.owner) || view.waiting === "owner" || publishTurn;
   const firstAsk = Boolean(onToggleAuto) && view.index === 0 && !view.auto && !ownerTurn;
-  // 칸을 못 찾았을 때만 [위치 보기]: 누르면 그 칸이 있는 화면 사진 (늘 보이던 사진은 12/1 팀 수정안에서 접음)
+  // 칸을 못 찾았을 때만 [위치 보기]: 누르면 그 칸이 있는 화면 사진
   const [shotOpen, setShotOpen] = useState(false);
   useEffect(() => setShotOpen(false), [view.index]);
   const canShow = Boolean(view.image && !view.found);
@@ -219,7 +219,7 @@ export function Character({ view, onDone, onBack, onClose, onToggleAuto, onArriv
       {!leaving && (
         <div ref={bubbleEl} className={moving ? "coach-bubble-wrap coach-bubble-carried" : "coach-bubble-wrap"} style={{ left: bubbleLeft, top: bubbleTop, opacity: moving ? "var(--coach-moving-opacity)" : 1 }}>
           <div className={ownerTurn ? "coach-bubble coach-bubble-owner" : "coach-bubble"}>
-            {/* 12/1 팀 수정안: 세 칸 진행 막대(캠페인 · 광고 세트 · 광고) + 칩 '캠페인 3/3' + 구역 이름 + ✕ */}
+            {/* 세 칸 진행 막대(캠페인 · 광고 세트 · 광고) + 칩 '캠페인 3/3' + 구역 이름 + ✕ */}
             {g && at >= 0 && (
               <div className="coach-progress" aria-hidden="true">
                 {GROUPS.map((name, i) => <i key={name}><b style={{ width: `${i < at ? 100 : i > at ? 0 : Math.round((g.at / g.of) * 100)}%` }} /></i>)}
@@ -255,7 +255,7 @@ export function Character({ view, onDone, onBack, onClose, onToggleAuto, onArriv
                 {card && <p className="coach-note coach-memo">{view.text}</p>}
               </>
             )}
-            {/* 직접 할 칸: [다 했어요 · ◀ · 위치 보기], 뭉치가 넣는 칸: [◀ · 다음 칸 · 자동 진행] (12/1 팀 수정안 그대로).
+            {/* 직접 할 칸: [다 했어요 · ◀ · 위치 보기], 뭉치가 넣는 칸: [◀ · 다음 칸 · 자동 진행].
                 게시 칸에선 [게시했어요]: 사장님이 직접 게시한 뒤 누르면 다음으로 (뭉치는 게시 버튼을 누르지 않음).
                 자동 진행은 사장님 차례에서 이미 기다리는 중이라 직접 할 칸엔 켜고 끄는 단추가 없다 (✕로 언제든 멈춤) */}
             {ownerTurn ? (

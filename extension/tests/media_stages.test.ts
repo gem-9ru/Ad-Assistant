@@ -7,7 +7,7 @@ import { validateGuide, type GuideEntry, type GuideStepItem } from "../lib/guide
 
 const GUIDE = raw as GuideEntry[];
 const media = GUIDE.find((e) => e.mode === "create" && e.id === "meta.ad.media")!;
-// 하위 단계 장치 시험용: ①② 뭉치가 누르는 판 (실제 안내는 2026-11-26부터 세 단계 모두 사장님이 누름)
+// 하위 단계 장치 시험용: ①② 뭉치가 누르는 판 (실제 안내는 세 단계 모두 사장님이 누름)
 const BUDDY_SAY = ["'크리에이티브 설정'을 열게요", "'이미지 광고'를 누를게요"];
 const buddyMedia: GuideEntry = { ...media, stages: media.stages!.map((st, i) => (i < 2 ? { ...st, by: "buddy" as const, say: BUDDY_SAY[i]! } : st)) };
 const next: GuideEntry = { id: "n", mode: "create", page: {}, find: [{ aria: "간단하게 광고를 소개하세요" }], say: "문구", done: "value",
@@ -48,7 +48,7 @@ beforeEach(() => { document.documentElement.lang = "ko"; history.pushState({}, "
 
 describe("사진 칸 하위 단계", () => {
   it("guide JSON: media has 3 stages (buddy, buddy, owner) and a done signal, and passes validation", () => {
-    // 2026-11-26 사용자: "메뉴도 직접" → 세 단계 모두 사장님이 누르고, 뭉치는 가리키기만
+    // 세 단계 모두 사장님이 누르고, 뭉치는 가리키기만
     expect(media.stages?.map((s) => s.by)).toEqual(["owner", "owner", "owner"]);
     expect(media.stages?.[0]?.say).toContain("'크리에이티브 설정'을 눌러 주세요");
     expect(media.stages?.[1]?.say).toContain("'이미지 광고'를 눌러 주세요");

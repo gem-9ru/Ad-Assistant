@@ -1,4 +1,4 @@
-"""가상 케이스 6개 (v4 4-1장: AN-06 근거 탭·발표 자료만, 판정에는 안 씀).
+"""가상 케이스 6개 (AN-06 근거 탭용, 판정에는 안 씀).
 
 메타 설정 하나만 다르게 한 A/B 두 세트를 오븐로그 실측(11/17~20) 비율로 만들어, 실제 분석 엔진(loop.run)에
 그대로 넣었을 때 결론·판정·알림이 규칙대로 나오는지 보여 준다. 네이버 광고는 돌리지 않으므로 메타만.
@@ -7,7 +7,7 @@
 시드 고정이라 다시 돌려도 같은 숫자. 화면 표는 scripts/virtual_cases.py 가 web/src/steps/cases.ts 로 적는다.
 """
 import io
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 import numpy as np
 import pandas as pd

@@ -1,6 +1,6 @@
 """작은 표본에서 '얼마나 확실한가'를 숫자로: 베타 사후분포 (사전분포 Beta(1,1)).
 
-광고비가 작으면 클릭·도착이 수십 건이라 비율 하나로 단정하면 틀리기 쉽다 (설계서 7장).
+광고비가 작으면 클릭·도착이 수십 건이라 비율 하나로 단정하면 틀리기 쉽다.
 scipy 없이 numpy 표본으로 계산하고, seed를 고정해 같은 입력이면 같은 답을 낸다.
 """
 from typing import Tuple
@@ -21,12 +21,6 @@ def beta_interval(successes: float, trials: float, level: float = 0.9, seed: int
     d = _draws(successes, trials, np.random.default_rng(seed))
     tail = (1 - level) / 2
     return float(np.quantile(d, tail)), float(np.quantile(d, 1 - tail))
-
-
-def prob_better(a_succ: float, a_n: float, b_succ: float, b_n: float, seed: int = 0) -> float:
-    """B의 비율이 A보다 클 확률."""
-    rng = np.random.default_rng(seed)
-    return float((_draws(b_succ, b_n, rng) > _draws(a_succ, a_n, rng)).mean())
 
 
 def straddles(lo: float, hi: float, threshold: float) -> bool:

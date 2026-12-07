@@ -76,7 +76,7 @@ describe("Guide runner", () => {
   });
 });
 
-describe("locate on real Ads Manager markup (2026-11-22)", () => {
+describe("locate on real Ads Manager markup", () => {
   beforeEach(() => {
     document.body.innerHTML = `
       <span id="l1">트래픽</span><input type="radio" aria-labelledby="l1">

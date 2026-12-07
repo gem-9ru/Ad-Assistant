@@ -12,7 +12,7 @@ def run(bundle, seed: int = 0, settings: Optional[Dict] = None) -> Dict:
     v = None
     replay = []
     # 한 세트가 한 번도 안 나갔으면(지출·노출 0, 예: 심사 거절) 판정하지 않는다 — 노출 0인 세트가 '확실히 낫다'로 나오고
-    # 다음 세팅 표가 빈 CPM으로 나누다 500이 났다 (감사 5)
+    # 다음 세팅 표가 빈 CPM으로 나누다 500이 난다
     if len(arms) >= 2 and all(x["spend"] > 0 and x["impressions"] > 0 for x in arms[:2]):
         a, b = arms[0], arms[1]
         v = verdict.compare(a, b, seed=seed)
@@ -38,7 +38,7 @@ def run(bundle, seed: int = 0, settings: Optional[Dict] = None) -> Dict:
         "placements_by_set": posterior.shrink(s.get("placements_by_set") or []) if s.get("placements_by_set") else [],
         "funnel": funnel.run(arms),
         "verdict": v,
-        "baseline": baseline.run(arms),   # 세트 1개: 기준값과 비교한 신호 (축소안 v5 ①b)
+        "baseline": baseline.run(arms),   # 세트 1개: 기준값과 비교한 신호
         "replay": replay,
         "diagnosis": {"status": diag["status"], "finding": diag["finding"]},
         "next": next_step.run(v, diag, m["change"]),

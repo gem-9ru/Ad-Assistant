@@ -8,7 +8,7 @@ export function bubbleClass(from: Bubble["from"]): string {
   return from === "me" ? "self-end max-w-[85%] rounded-button bg-accent px-3 py-2 text-body text-on-accent" : "max-w-[95%] rounded-button bg-paper px-3 py-2 text-body";
 }
 
-/** 질문 보내기: 내 말풍선 → 생각하는 중 → 답(또는 오류) 말풍선. 확장 EX-03과 분석 페이지 옆 어시스턴트가 같이 쓴다. */
+/** 질문 보내기: 내 말풍선 → 생각하는 중 → 답(또는 오류) 말풍선. 다음 테스트 화면과 분석 페이지 옆 어시스턴트가 같이 쓴다. */
 export function useAsk(code: string | null | undefined, step: string | null | undefined, add: (b: Bubble) => void) {
   const [busy, setBusy] = useState(false);
   async function ask(q: string) {
@@ -29,7 +29,7 @@ export function useAsk(code: string | null | undefined, step: string | null | un
 /** 추천 질문 칩 + 묻기 칸 */
 export function AskForm({ id, label, suggestions, busy, onAsk }: { id: string; label: string; suggestions: string[]; busy: boolean; onAsk: (q: string) => void }) {
   const [text, setText] = useState("");
-  const [asked, setAsked] = useState<string[]>([]);   // 한 번 물어본 추천 질문은 빼 둔다 (같은 답이 또 나옴, 2026-12-03 패널 점검)
+  const [asked, setAsked] = useState<string[]>([]);   // 한 번 물어본 추천 질문은 빼 둔다 (같은 답이 또 나옴)
   const send = (q: string) => { onAsk(q); setText(""); setAsked((a) => [...a, q]); };
   suggestions = suggestions.filter((s) => !asked.includes(s));
   return (
@@ -51,8 +51,8 @@ export function AskForm({ id, label, suggestions, busy, onAsk }: { id: string; l
   );
 }
 
-/** 광고 어시스턴트 말풍선 (EX-03): 첫 말 + 추천 질문 2개, 질문하면 분석 결과(테스트안 JSON)로만 설명한다.
- *  말 규칙은 분석 페이지와 같다 (서버 assistant.SYSTEM, v4.2 AN-TXT): 판정 3단어 · JSON 숫자만 · 사장님 말 먼저. */
+/** 광고 어시스턴트 말풍선: 첫 말 + 추천 질문 2개, 질문하면 분석 결과(테스트안 JSON)로만 설명한다.
+ *  말 규칙은 분석 페이지와 같다 (서버 assistant.SYSTEM): 판정 3단어 · JSON 숫자만 · 사장님 말 먼저. */
 /** greet=false: 첫 말은 빼고 추천 질문만 (같은 설명이 바로 위 카드에 이미 있을 때) */
 export function Chat({ code, step, greet = true }: { code: string; step: string; greet?: boolean }) {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);

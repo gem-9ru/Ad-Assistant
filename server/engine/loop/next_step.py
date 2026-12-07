@@ -1,4 +1,4 @@
-"""5 다음 세팅: 판정과 진단 규칙으로 바꿀 칸 1개 + 3줄 요약 (희수 7장, 진단 규칙 rules.yaml).
+"""5 다음 세팅: 판정과 진단 규칙으로 바꿀 칸 1개 + 3줄 요약 (진단 규칙 rules.yaml).
 
 한 사이클에 바꾸는 것은 하나. 결과는 챗봇(확장 프로그램)이 광고 관리자에서 그 칸을 짚는 데 쓴다.
 """
@@ -11,7 +11,7 @@ COPY = {"field_id": "meta.creative.copy", "label": "기본 문구 · 제목", "n
 
 def run(verdict: Optional[Dict], diag: Dict, matrix_change: Optional[Dict] = None) -> Dict:
     out = _by_verdict(verdict, diag)
-    if matrix_change:   # v4: 결론은 진단 매트릭스의 칸 1개 (판정은 그 칸의 확실도·'지켜보기'로)
+    if matrix_change:   # 결론은 진단 매트릭스의 칸 1개 (판정은 그 칸의 확실도·'지켜보기'로)
         c = matrix_change
         out["change"] = dict(c, note=c["reason"])
         out["summary"][2] = f"다음에 테스트할 것: {c['path']} → {c.get('new_short') or c['new']}"

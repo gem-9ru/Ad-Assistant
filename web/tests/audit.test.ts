@@ -1,4 +1,4 @@
-// 감사 20 (2026-11-26): 확률을 100%로 단정하지 않는다
+// 확률을 100%로 단정하지 않는다
 import { describe, expect, it } from "vitest";
 import { probText } from "../src/ui";
 

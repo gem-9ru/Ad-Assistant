@@ -1,4 +1,4 @@
-// 2026-11-26 사용자: "바로 자동진행하지 말고, 자동진행 버튼을 처음에 누르면 자동진행되게끔"
+// 자동 진행은 바로 시작하지 않고, 처음에 [자동 진행]을 눌러야 시작
 // 뭉치를 부르면 첫 칸을 가리킨 채 멈춰 있고, 말풍선의 [자동 진행]을 눌러야 칸을 채우기 시작한다.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";

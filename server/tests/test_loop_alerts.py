@@ -1,4 +1,4 @@
-"""v4 6장 이상 알림: ■ 차단 · ▲ 주의 · ⓘ 참고. 기준값은 rules.yaml loop.alerts."""
+"""이상 알림: ■ 차단 · ▲ 주의 · ⓘ 참고. 기준값은 rules.yaml loop.alerts."""
 import pandas as pd
 
 from server.engine.loop import alerts, check, summary
@@ -22,7 +22,7 @@ def test_ovenlog_shows_the_three_alerts_the_meeting_listed():
     assert nd["level"] == "warn" and "11/17" in nd["text"] and nd["screen"] == "AN-01"
     assert next(a for a in out if a["kind"] == "small_sample")["level"] == "warn"
     mvm = next(a for a in out if a["kind"] == "meta_vs_measured")
-    # v4.2: 사장님 말 먼저 · CPM 같은 약어·'₩'는 알림 문구에 안 씀
+    # 사장님 말 먼저 · CPM 같은 약어·'₩'는 알림 문구에 안 씀
     assert mvm["level"] == "info" and "자동" in mvm["text"] and "광고비가 15% 쌌어요" in mvm["text"]
     assert not any("CPM" in a["text"] or "₩" in a["text"] + a["todo"] or "유력" in a["text"] for a in out)
     ub = next(a for a in out if a["kind"] == "untried_budget")

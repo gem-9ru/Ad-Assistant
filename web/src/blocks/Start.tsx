@@ -12,7 +12,7 @@ const PREP = [
   "끝나면 '열: 성과 및 클릭'으로 바꾸고, 표 위 '분석 데이터'에서 '일'과 '노출 위치'를 골라 내보내기(.csv)",
 ];
 
-/** ⓪ 업로드 (축소안 v5 · 기존 AN-00): 할 일은 하나, 파일 올리기. 내 광고 설정은 확장 프로그램에서 오면 자동이라 상태 한 줄만,
+/** ⓪ 업로드: 할 일은 하나, 파일 올리기. 내 광고 설정은 확장 프로그램에서 오면 자동이라 상태 한 줄만,
  *  내보내기 방법·필수 열·5문항·'아직 안 돌려 봤어요'는 접기. 문제가 있을 때만 파일 칸 바로 아래에 차단 알림. */
 export function Start({ onFile, onExample, onStart, checked, busy, error, missing, received, settings, onSettings }: {
   onFile: (f: File) => void; onExample: (name?: ExampleName) => void; busy: boolean; error: string | null;
@@ -69,7 +69,7 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, missin
         <Example icon="🍪" onClick={() => onExample("ovenlog")} disabled={busy}>베이커리 실험 2 예시</Example>
       </div>
 
-      {/* 최종안: 접기는 '도움말' 1개 (결과 파일 받는 법 · 꼭 있어야 하는 열 · 내 광고 설정 · 광고를 아직 안 돌렸을 때) */}
+      {/* 접기는 '도움말' 1개 (결과 파일 받는 법 · 꼭 있어야 하는 열 · 내 광고 설정 · 광고를 아직 안 돌렸을 때) */}
       <Folds label="도움말">
         <Fold key={`help-${mine}`} open={mine > 0} label="도움말" preview="결과 파일 받는 법 · 꼭 있어야 하는 열 · 광고를 아직 안 돌렸을 때">
           <section className="flex flex-col gap-1">
@@ -102,7 +102,7 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, missin
         </Fold>
       </Folds>
 
-      {/* 최종안: [분석 시작]은 맨 아래. 파일이 통과해야 진해지고, 회색일 땐 이유를 글로 */}
+      {/* [분석 시작]은 맨 아래. 파일이 통과해야 진해지고, 회색일 땐 이유를 글로 */}
       <div className="flex items-center justify-end gap-3">
         {!ready && <span className="text-label text-soft">파일을 올리면 눌러져요</span>}
         <Button onClick={onStart} disabled={!ready}>분석 시작 ▶</Button>
@@ -114,7 +114,7 @@ export function Start({ onFile, onExample, onStart, checked, busy, error, missin
 
 const BREAKDOWN = ["일", "노출 위치"];   // 표 위 '분석 데이터'에서 체크하는 열. 나머지(지출 금액·링크 클릭 등)는 '열'에서 넣는다
 
-/** 빠진 열 카드 (12/1 팀 수정안): 빠진 열 이름 → 받는 법 3단계 → [다시 올리기]. 받는 곳은 옆 패널이 짚는다 (주소 #miss) */
+/** 빠진 열 카드: 빠진 열 이름 → 받는 법 3단계 → [다시 올리기]. 받는 곳은 옆 패널이 짚는다 (주소 #miss) */
 function MissingColumns({ name, columns }: { name: string; columns: string[] }) {
   const pick = columns.filter((c) => BREAKDOWN.includes(c)), add = columns.filter((c) => !BREAKDOWN.includes(c));
   return (
@@ -138,7 +138,7 @@ function MissingColumns({ name, columns }: { name: string; columns: string[] }) 
   );
 }
 
-/** 예시 보기 버튼: 왼쪽에 배 색 네모 그림 (꾸미기안_뭉치 .exb) */
+/** 예시 보기 버튼: 왼쪽에 배 색 네모 그림 */
 function Example({ icon, children, onClick, disabled }: { icon: string; children: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}

@@ -168,7 +168,7 @@ export function Character3D({ mode, size, facing = 0, point, move, label, nest }
   );
 }
 
-/** WebGL이 없을 때의 뭉치 (예전 2D 그림). */
+/** WebGL이 없을 때의 뭉치 (2D 그림). */
 function Flat({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 420 420" data-character="flat">

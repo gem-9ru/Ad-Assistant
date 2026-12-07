@@ -12,7 +12,7 @@ export default defineContentScript({
     let lastSig = "";   // 지금 뭉치가 받은 안내 묶음 (guideSignature)
     let root: ReactDOM.Root | null = null;
     let timer: number | null = null;
-    let focus = false;   // EX-03 다음 테스트: 바꿀 칸(첫 칸)만 밝게, 나머지는 흐리게
+    let focus = false;   // 다음 테스트: 바꿀 칸(첫 칸)만 밝게, 나머지는 흐리게
     let fromNest = false;   // 패널 둥지에서 막 나왔으면 그 걸음만큼 기다렸다가 들어온다
 
     function stopGuide() {
@@ -69,8 +69,7 @@ export default defineContentScript({
         return;
       }
       if (msg.type !== "guide:start" || !msg.steps) return;
-      // 뭉치가 도는 중에 '시작'이 한 번 더 오면(2026-11-26 실제 콘솔 'start 0 (restart)') 새 뭉치는 자동 진행이 꺼진 채 시작했다
-      // → 사장님이 켜 둔 자동 진행은 이어 간다
+      // 뭉치가 도는 중에 '시작'이 한 번 더 와도 사장님이 켜 둔 자동 진행은 이어 간다
       const sig = guideSignature(msg.steps);
       const wasAuto = Boolean(guide?.view().auto) && sig === lastSig;   // 같은 안내를 다시 받을 때만 (새 안내는 [자동 진행]을 눌러야 시작)
       lastSig = sig;
@@ -86,7 +85,7 @@ export default defineContentScript({
       });
       guide.remember(`ad-coach.checked-sets:${sig}`);   // 다시 불러도 이미 확인한 세트를 '그대로' 세트로 통과시키지 않게
       guide.followBuddy();   // 뭉치가 칸에 도착한 뒤에 누르고 넣는다
-      // 자동 진행은 사장님이 말풍선의 [자동 진행]을 눌러야 시작 (2026-11-26 사용자: "바로 자동진행하지 말고")
+      // 자동 진행은 사장님이 말풍선의 [자동 진행]을 눌러야 시작
       if (wasAuto) guide.setAuto(true);
       render();
       // 광고 관리자는 화면을 다시 그리거나 다음 화면으로 넘어간다 → 0.5초마다 칸을 다시 찾고, 자동 진행 한 걸음, 다시 그린다.

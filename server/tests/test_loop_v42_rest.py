@@ -1,4 +1,4 @@
-"""설계서 v4.2 후속: 행동(알림 신청) 숫자 · ALT-14 '세트 합' 기준 · ALT-23 여러 칸 · 날짜별 판정의 표본 부족."""
+"""행동(알림 신청) 숫자 · 표본 부족 '세트 합' 기준 · 여러 칸이 함께 다름 · 날짜별 판정의 표본 부족."""
 from server.engine.loop import alerts, check, summary
 from server.engine.loop import run as loop_run
 from server.engine.meta_export import read_export
@@ -27,7 +27,7 @@ def test_alt14_uses_set_sum_clicks_or_actions_like_the_spec():
 
 def test_replay_day_with_too_few_customers_is_still_unknown():
     words = [d["word"] for d in oven()["replay"]]
-    assert words == ["아직 몰라요", "아직 몰라요", "B 쪽이에요"]   # 설계서 11/18 26% · 11/19 65% · 11/20 79%
+    assert words == ["아직 몰라요", "아직 몰라요", "B 쪽이에요"]   # 11/18 26% · 11/19 65% · 11/20 79%
 
 
 def test_alt23_two_fields_differ_by_set_names():
@@ -42,7 +42,7 @@ def test_alt23_two_fields_differ_by_set_names():
     assert "many_fields" not in [a["kind"] for a in oven()["alerts"]]   # 오븐로그는 노출 위치 한 칸만 다름
 
 
-# ── 예외 파일 (화면 확인 2026-11-25) ──
+# ── 예외 파일 ──
 TWO = "server/tests/fixtures/meta_export_2sets_no_actions.csv"   # 광고 관리자 내보내기, 행동 열 없음, A(자동)가 이김
 ONE = "server/tests/fixtures/meta_export_ko.csv"                  # 세트 1개
 

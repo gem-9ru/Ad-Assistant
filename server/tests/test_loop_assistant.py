@@ -1,4 +1,4 @@
-"""광고 어시스턴트 (v4 5장 공통 레이아웃·8장): 단계마다 첫 말풍선 + 추천 질문 2개, 질문엔 그 단계 결과 JSON만 주고 LLM이 설명."""
+"""광고 어시스턴트: 단계마다 첫 말풍선 + 추천 질문 2개, 질문엔 그 단계 결과 JSON만 주고 LLM이 설명."""
 from fastapi.testclient import TestClient
 
 from server.app import app
@@ -18,12 +18,12 @@ def test_every_step_has_an_opening_without_llm_and_no_suggestions():
     r = oven()
     for s in STEPS:
         o = assistant.opening(r, s)
-        assert o["message"] and o["suggestions"] == []   # 묻기 칸을 뺐다 (추천 질문은 EX-03 챗봇만)
+        assert o["message"] and o["suggestions"] == []   # 추천 질문은 EX-03 챗봇만
 
 
 def test_opening_of_an01_names_the_field_and_first_alert():
     o = assistant.opening(oven(), "AN-01")
-    assert o["message"] == "이번엔 **세로 소재 하나만** 바꿔서 테스트해요."   # 한 문장, 핵심어만 굵게 (2026-12-01 팀 UI 수정안)
+    assert o["message"] == "이번엔 **세로 소재 하나만** 바꿔서 테스트해요."   # 한 문장, 핵심어만 굵게
     assert o["alerts"] and o["alerts"][0]["mark"] == "▲"
 
 
@@ -40,8 +40,8 @@ def test_an05_forecast_uses_the_budget_the_panel_received():
 
 
 def test_alerts_of_merged_old_screens_show_on_the_step_that_took_them():
-    """예전 AN-03·04 알림은 ②, AN-05 알림은 ③에서 (분석 페이지가 3단계로 줄며 그 단계들이 없어졌다).
-    12/1 팀 수정안: 패널은 ①② 주의·차단만, ③은 차단만 — 참고(ⓘ)는 분석 페이지에만 (설명 문장과 겹쳤음)."""
+    """AN-03·04 알림은 ②, AN-05 알림은 ③에서.
+    패널은 ①② 주의·차단만, ③은 차단만 — 참고(ⓘ)는 분석 페이지에만 (설명 문장과 겹치지 않게)."""
     r = {**oven(), "alerts": [{"level": lv, "mark": "", "kind": k, "text": k, "todo": "", "screen": s}
                               for k, s, lv in (("a", "AN-03", "warn"), ("b", "AN-04", "warn"), ("i", "AN-03", "info"),
                                                ("c", "AN-05", "block"), ("d", "AN-05", "info"), ("e", "AN-06", "warn"))]}
@@ -113,8 +113,7 @@ def test_v42_openings_use_owner_words_only():
 
 
 def test_no_llm_switch_stops_every_claude_client(monkeypatch):
-    """COACH_NO_LLM=1이면 키가 있어도 클라이언트를 안 만든다 (문구·좋은 점·/assistant 모두 make_client를 쓴다).
-    예전엔 /assistant만 스위치를 무시하고 Claude를 불렀다."""
+    """COACH_NO_LLM=1이면 키가 있어도 클라이언트를 안 만든다 (문구·좋은 점·/assistant 모두 make_client를 쓴다)."""
     from server.engine import copywriter
     monkeypatch.setattr(copywriter, "_read_key", lambda: "sk-test")
     monkeypatch.setenv("COACH_NO_LLM", "1")

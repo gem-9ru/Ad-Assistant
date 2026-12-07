@@ -1,4 +1,4 @@
-// 2026-12-03 패널 점검에서 고친 것
+// 사이드 패널 세부: 효능 말 거르기 · 준비물 요약 · 최소 금액 확인
 import { describe, expect, it, vi } from "vitest";
 import { claimWord } from "../entrypoints/sidepanel/steps/FindStep";
 

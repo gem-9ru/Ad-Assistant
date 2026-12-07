@@ -1,4 +1,4 @@
-"""Task 2: 데이터랩 검색어 트렌드 호출 (저장본·오류 처리). 네트워크 없이."""
+"""데이터랩 검색어 트렌드 호출 (저장본·오류 처리). 네트워크 없이."""
 import pytest
 
 from server.engine import naver_api as api

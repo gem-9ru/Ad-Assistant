@@ -13,9 +13,9 @@ def arms():
 
 def test_cpm_95_interval_matches_team_numbers():
     a, b = arms()
-    lo, hi = posterior.interval(a, "cpm", level=0.95)
-    assert 5850 < lo < 6000 and 6700 < hi < 6850          # 팀 계산 A ₩5,926~6,786
-    lo_b, hi_b = posterior.interval(b, "cpm", level=0.95)
+    lo, hi = posterior.intervals(a, level=0.95)["cpm"]
+    assert 5850 < lo < 6000 and 6700 < hi < 6850          # 손 계산 A ₩5,926~6,786
+    _, hi_b = posterior.intervals(b, level=0.95)["cpm"]
     assert hi_b < lo                                       # 안 겹침 → 확실
 
 

@@ -1,4 +1,4 @@
-// v4.2 AN-COM ④: 분석 페이지는 크롬 탭, 광고 어시스턴트는 그 옆 사이드 패널(이 확장)
+// 분석 페이지는 크롬 탭, 광고 어시스턴트는 그 옆 사이드 패널(이 확장)
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,7 @@ describe("분석 페이지 주소 읽기", () => {
   it("reads code and step after # only on the analysis page", () => {
     expect(parseAnalysisUrl("http://localhost:8000/analysis#s=K&code=AB12CD&step=AN-02")).toEqual({ code: "AB12CD", step: "AN-02", send: null, budget: null, days: null });
     expect(parseAnalysisUrl("http://localhost:8000/analysis")).toEqual({ code: null, step: null, send: null, budget: null, days: null });
-    // 공개 주소 ad-report.gem-9ru.com (분석 페이지 전용 주소, 2026-11-26)
+    // 공개 주소 ad-report.gem-9ru.com (분석 페이지 전용 주소)
     expect(parseAnalysisUrl("https://ad-report.gem-9ru.com/analysis#code=AB12CD&step=AN-01")).toEqual({ code: "AB12CD", step: "AN-01", send: null, budget: null, days: null });
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-06&send=17")!.send).toBe("17");
     expect(parseAnalysisUrl("https://adsmanager.facebook.com/adsmanager#code=AB12CD")).toBeNull();
@@ -25,9 +25,9 @@ describe("분석 페이지 주소 읽기", () => {
     // ③에서 고른 기간: 1~30일 정수만
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-06&send=17&days=7")!.days).toBe(7);
     for (const bad of ["0", "31", "1.5", "99", "x"]) expect(parseAnalysisUrl(`http://localhost:8000/analysis#code=AB12CD&days=${bad}`)!.days).toBeNull();
-    expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-04")!.step).toBeNull();   // 예전 단계 이름은 안 받는다
+    expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-04")!.step).toBeNull();   // 없는 단계 이름은 안 받는다
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=<x>&step=AN-09")).toEqual({ code: null, step: null, send: null, budget: null, days: null });
-    // 빠진 열: 서버가 아는 열 이름만 (12/1 팀 수정안 업로드 오류 카드)
+    // 빠진 열: 서버가 아는 열 이름만
     expect(parseAnalysisUrl(`http://localhost:8000/analysis#miss=${encodeURIComponent("일,노출 위치,<b>x</b>")}`)!.miss).toEqual(["일", "노출 위치"]);
     expect(parseAnalysisUrl("http://localhost:8000/analysis#miss=x")!.miss).toBeUndefined();
   });
@@ -60,7 +60,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     expect(alert.tagName).toBe("DETAILS");   // 알림은 첫 줄만, 접힌 채로
     expect(alert.querySelector("summary")!.textContent).toContain("11/17은 비교에서 뺐어요");
     expect((alert as HTMLDetailsElement).open).toBe(false);
-    expect(alert.querySelector("summary")!.textContent).not.toContain("두 세트 모두");   // 접힌 줄은 짧은 말(later), 긴 말은 펼치면 (12/1 수정안)
+    expect(alert.querySelector("summary")!.textContent).not.toContain("두 세트 모두");   // 접힌 줄은 짧은 말(later), 긴 말은 펼치면
     expect(screen.getByText(/분석 페이지 · ① 결론/)).toBeTruthy();
     expect(screen.getByText(/\[이 테스트 준비하기 →\]를 눌러요/)).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();   // 묻기 칸 · 예시 질문 없음
@@ -95,7 +95,7 @@ describe("분석 페이지 옆 광고 어시스턴트", () => {
     vi.spyOn(fakeBrowser.tabs, "create").mockResolvedValue({} as never);
     const dispatch = vi.fn();
     render(<AnalysisAssistant tab={{ tabId: 1, code: null, step: null, send: null, miss: ["일", "노출 위치"] }} dispatch={dispatch} flowStep="upload" />);
-    // 12/1 수정안: 빨간 할 일 '파일에 … 열이 없어요' + 체크하는 곳 한 문장(굵게) + 왜 필요한지 접는 줄
+    // 빨간 할 일 '파일에 … 열이 없어요' + 체크하는 곳 한 문장(굵게) + 왜 필요한지 접는 줄
     expect(screen.getByText(/열이 없어요\. 체크해서 다시 받아 주세요/).textContent).toBe("먼저 고칠 것파일에 일 · 노출 위치 열이 없어요. 체크해서 다시 받아 주세요.");
     expect(screen.getByText("분석 데이터 › 일 · 노출 위치").tagName).toBe("B");
     expect(screen.getByText("왜 이 열이 꼭 있어야 해요?")).toBeTruthy();
@@ -263,7 +263,7 @@ describe("사이드 패널이 지금 탭을 따라간다", () => {
     const { default: App } = await import("../entrypoints/sidepanel/App");
     vi.stubGlobal("fetch", vi.fn(() => ok({ message: "AN-02 요약", suggestions: [] })));
     vi.spyOn(fakeBrowser.tabs, "query").mockResolvedValue([{ id: 9, active: true, url: "http://localhost:8000/analysis#code=AB12CD&step=AN-02" }] as never);
-    // 광고를 켠 뒤(wait)라야 머리 단계가 ③ (광고 전에는 분석 탭이어도 그 단계 그대로, 재검토 B11)
+    // 광고를 켠 뒤(wait)라야 머리 단계가 ③ (광고 전에는 분석 탭이어도 그 단계 그대로)
     const { STATE_KEY } = await import("../lib/storage");
     const { initialState } = await import("../lib/flow");
     await fakeBrowser.storage.local.set({ [STATE_KEY]: { ...initialState(), step: "wait" } });

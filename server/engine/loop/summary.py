@@ -1,4 +1,4 @@
-"""1 실측 요약: 세트별 지출·노출·클릭·도착과 비율 (희수 4장 지표 정의), 노출 위치별 지출."""
+"""1 실측 요약: 세트별 지출·노출·클릭·도착과 비율, 노출 위치별 지출."""
 from typing import Dict, Optional
 
 from .words import placement_label
@@ -32,7 +32,7 @@ def run(bundle) -> Dict:
     acts = daily.groupby("adset")["actions"].sum() if has_actions else None
     for a in arms:
         a["actions"] = float(acts.get(a["name"], 0.0)) if acts is not None else None
-    # ALT-16 · 매트릭스 2b: 빈도의 최솟값 = 노출 ÷ 도달 합 (날짜·노출 위치로 나눈 도달을 더하면 같은 사람을 여러 번 세서
+    # 반복 노출 알림 · 매트릭스 2b: 빈도의 최솟값 = 노출 ÷ 도달 합 (날짜·노출 위치로 나눈 도달을 더하면 같은 사람을 여러 번 세서
     # 실제 '본 사람 수'보다 크다 → 실제 빈도는 이 값 이상). 도달 열이 없으면 None.
     has_reach = "reach_daily" in daily.columns and float(daily["reach_daily"].fillna(0).sum()) > 0
     reach = daily.groupby("adset")["reach_daily"].sum() if has_reach else None
@@ -66,7 +66,7 @@ def run(bundle) -> Dict:
             placements.append({"placement": str(name), "label": placement_label(str(name)), "spend": float(r["spend"]),
                                "share": float(r["spend"]) / total, "impressions": float(r["impressions"]),
                                "link_clicks": float(r["link_clicks"]), "ctr": _div(r["link_clicks"], r["impressions"])})
-        # v4.2 AN-04 노출 위치별 탭: 세트 × 노출 위치 칸
+        # AN-04 노출 위치별 탭: 세트 × 노출 위치 칸
         q = bundle.tables["meta_placement"].df
         if "adset" in q.columns:
             g = q.groupby(["adset", "placement"])[["spend", "impressions", "link_clicks"]].sum()

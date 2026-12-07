@@ -1,4 +1,4 @@
-"""이상 알림 3단계 (v4 6장, 문구는 v4.2 AN-ALT·AN-TXT): ■ 차단 · ▲ 주의 · ⓘ 참고 (참고는 판정 배지 ●와 겹치지 않게 ⓘ, 2026-11-28).
+"""이상 알림 3단계: ■ 차단 · ▲ 주의 · ⓘ 참고 (참고는 판정 배지 ●와 겹치지 않게 ⓘ).
 
 이상한 데이터로 잘못된 결론을 내지 않게, 결론보다 먼저 계산한다. 기준값은 rules.yaml loop.alerts.
 색만으로 구분하지 않게 모양(mark)을 같이 준다 (WCAG 1.4.1). ▲는 주의 전용.
@@ -60,7 +60,7 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
             extra = {"date": w.get("date"), "first": w.get("date") == (check.get("period") or {}).get("first")}
             if w.get("later"):
                 extra["later"] = w["later"]   # 다음 화면 알림 바: '11/17은 광고가 안 나가서 비교에서 뺐어요'
-            # '비교에서 뺐어요'는 알림 글(text)에 이미 있다 → 할 일만 (패널에서 둘을 이어 붙이면 같은 말이 두 번 나왔음, 2026-12-03)
+            # '비교에서 뺐어요'는 알림 글(text)에 이미 있다 → 할 일만 (패널에서 둘을 이어 붙이면 같은 말이 두 번 나옴)
             todo = ("첫날은 심사로 늦게 나갈 수 있어요. 다음엔 시작 시간을 하루 여유 있게 잡아 주세요."
                     if extra["first"] else "다음엔 끝날 때까지 두 세트를 다 켜 두세요.")
             out.append(_a("warn", "no_delivery", w["text"], todo, "AN-01", **extra))
@@ -69,7 +69,7 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
 
     arms = summary["arms"]
     spend = sum(a["spend"] for a in arms)
-    # ALT-12 예산 덜 씀: 설정 예산은 결과 파일의 예산 열(광고 세트 예산·유형)이 먼저, 없으면 세팅값의 하루 예산 × 기간 × 세트 수
+    # 예산 덜 씀: 설정 예산은 결과 파일의 예산 열(광고 세트 예산·유형)이 먼저, 없으면 세팅값의 하루 예산 × 기간 × 세트 수
     # (확장 ② 세팅의 '광고 세트 총예산' 답이 오면 그 금액 × 세트 수)
     expected = float((getattr(bundle, "budget", None) or {}).get("total") or 0)
     s = settings or {}
@@ -81,14 +81,14 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
         if spend / expected < cfg["spend_used_min"]:
             out.append(_a("warn", "underspent", f"예산의 절반도 못 썼어요 (쓴 돈 {_won(spend)} / 설정 {_won(expected)}) → 타깃 범위가 너무 좁을 수 있어요.",
                           "타깃을 넓히거나 총예산을 '하루 최소 × 기간'보다 넉넉하게 잡아 주세요.", "AN-01"))
-    pair = arms[:2]   # 판정은 A·B 두 세트만 비교한다 → 쏠림·표본도 두 세트로 본다 (세트가 3개면 셋째가 섞였다, 감사 15)
+    pair = arms[:2]   # 판정은 A·B 두 세트만 비교한다 → 쏠림·표본도 두 세트로 본다 (세트가 3개면 셋째가 섞이지 않게)
     pair_spend = sum(a["spend"] for a in pair)
     if len(pair) >= 2 and pair_spend > 0:
         shares = sorted(a["spend"] / pair_spend for a in pair)
         if shares[-1] - shares[0] > cfg["spend_gap_pp"]:
             out.append(_a("warn", "spend_gap", f"한쪽에 돈이 몰렸어요 ({shares[0]:.0%} : {shares[-1]:.0%}) → 비교 결과를 조심해서 보세요.",
                           "그래서 판정을 한 단계 낮춰 보여 드려요. 다음엔 두 세트 예산을 똑같이 나눠 주세요.", "AN-04"))
-    # ALT-14 표본 부족: 링크 클릭 < 30 (세트 합) 또는 행동(알림 신청 등) < 5 (세트 합, 파일에 있을 때)
+    # 표본 부족: 링크 클릭 < 30 (세트 합) 또는 행동(알림 신청 등) < 5 (세트 합, 파일에 있을 때)
     clicks = sum(a["link_clicks"] for a in pair)
     acts = [a.get("actions") for a in pair]
     actions = sum(acts) if acts and all(x is not None for x in acts) else None
@@ -105,7 +105,7 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
         if r is not None and a["link_clicks"] > 0 and r < cfg["visit_rate_min"]:
             out.append(_a("warn", "low_visit_rate", f"{a['name']}: 누른 {int(a['link_clicks'])}명 중 {int(a['landing_page_views'])}명만 페이지에 들어왔어요 → 링크 주소 · 페이지 속도",
                           "휴대폰으로 광고 주소를 열어 주소가 맞는지, 빨리 열리는지 확인해 주세요.", "AN-02"))
-    # ALT-16 반복 노출: 세트마다 빈도의 최솟값(노출 ÷ 도달 합)이 기준을 넘으면 → 실제 빈도도 넘는다
+    # 반복 노출: 세트마다 빈도의 최솟값(노출 ÷ 도달 합)이 기준을 넘으면 → 실제 빈도도 넘는다
     freqs = [(a, a["frequency_min"]) for a in arms if a.get("frequency_min") is not None]
     if freqs:
         top, freq = max(freqs, key=lambda x: x[1])
@@ -129,7 +129,7 @@ def run(bundle, check: Dict, summary: Dict, settings: Optional[Dict] = None) -> 
             out.append(_a("info", "meta_vs_measured", f"메타는 '노출 위치 자동'을 권하지만, 우리가 돌려 본 결과에선 '직접 고르기(수동)'가 광고비가 {pct:.0%} 쌌어요.",
                           "지금은 수동을 유지하세요. 메타 추천은 참고로만 봐요.", "AN-03", saving=pct))
 
-    # ⓘ 참고: 여러 칸이 함께 다름 (ALT-23) — 세트 이름으로 보면 두 칸 이상이 다르게 설정됨
+    # ⓘ 참고: 여러 칸이 함께 다름 — 세트 이름으로 보면 두 칸 이상이 다르게 설정됨
     if len(arms) >= 2:
         if len(differ) >= 2:
             out.append(_a("info", "many_fields", f"{' · '.join(differ[:3])}이 같이 달라서 어느 칸 덕인지는 몰라요.",

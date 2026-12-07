@@ -1,13 +1,13 @@
-"""4 판정: B가 나을 확률로 채택·유력·보류 (희수 8장 ④ 90/70% 규칙, 다정 M1 확률 계산).
+"""4 판정: B가 나을 확률로 채택·유력·보류 (90/70% 규칙).
 
 코드 값(level)은 개발 문서·근거 탭용 확실/유력/보류, 사장님 화면 글(word)은
-'확실해요 / ○ 쪽이에요 / 아직 몰라요' 3개만 (설계서 v4.2 AN-TXT). 기준 90% / 70%는 같다.
+'확실해요 / ○ 쪽이에요 / 아직 몰라요' 3개만. 기준 90% / 70%는 같다.
 
-- 판정 배지 지표: 1,000원당 도착 (11/22 회의 제안, 다정 79%와 같은 계산)
-- 일자별 재현: 날마다 누적해서 다시 계산 → 며칠치로 고르면 뒤집힌다 (다정 M3, Lewis & Rao 2015)
-- 최소 검증 예산: 기대 효과에서 '90% 확신으로 승자를 고를 확률'이 80% 이상이 되는 그룹당 예산 (희수 8장 ④, Feit & Berman 2019는 근거 인용)
+- 판정 배지 지표: 1,000원당 도착
+- 일자별 재현: 날마다 누적해서 다시 계산 → 며칠치로 고르면 뒤집힌다 (Lewis & Rao 2015)
+- 최소 검증 예산: 기대 효과에서 '90% 확신으로 승자를 고를 확률'이 80% 이상이 되는 그룹당 예산 (Feit & Berman 2019)
 """
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 import numpy as np
 
@@ -29,7 +29,7 @@ def level(p: float) -> str:
 
 
 def word(p: float, overlap: bool, better: str) -> str:
-    """사이트 전체에서 쓰는 판정 문구 3개 (희수 90/70% + 다정 '말할 수 있음/방향만/말할 수 없음').
+    """사이트 전체에서 쓰는 판정 문구 3개 ('말할 수 있음/방향만/말할 수 없음').
     p는 나은 쪽의 확률(0.5 이상). 95% 범위가 안 겹치면 확실."""
     if p >= ADOPT or not overlap:
         return "확실해요"
@@ -80,7 +80,7 @@ def daily_replay(bundle, a_name: str, b_name: str) -> List[Dict]:
         b = summary.arm(b_name, *(float(s.loc[b_name].get(c, 0.0)) for c in summary.COUNTS))
         p = _prob_visits(a, b)
         few = min(a["landing_page_views"], b["landing_page_views"])
-        # 그날까지 방문자가 세트마다 기준보다 적으면 표본 부족 → '아직 몰라요' (ALT-14와 같은 생각, rules.yaml)
+        # 그날까지 방문자가 세트마다 기준보다 적으면 표본 부족 → '아직 몰라요' (표본 부족 알림과 같은 생각, rules.yaml)
         w = "아직 몰라요" if few < _loop()["alerts"].get("replay_min_visits", 5) else words.word_of(max(p, 1 - p), "B" if p >= 0.5 else "A")
         out.append({"date": str(np.datetime_as_string(np.datetime64(date, "D"))), "prob": p, "min_visits": few, "word": w})
     return out
@@ -123,7 +123,7 @@ def _word_for(level_: str, better: str) -> str:
 
 
 def apply_caps(v: Dict, small_sample: bool, spend_gap: bool) -> Dict:
-    """알림에 따라 확실도를 낮춘다: 표본 부족(ALT-14) → 최대 '유력', 지출 쏠림(ALT-13) → 한 단계 낮춤.
+    """알림에 따라 확실도를 낮춘다: 표본 부족 → 최대 '유력', 지출 쏠림 → 한 단계 낮춤.
     사장님 화면 순서로는 확실해요 → ○ 쪽이에요 → 아직 몰라요."""
     badge = dict(v["badge"])
     i = _ORDER.index(badge["level"])

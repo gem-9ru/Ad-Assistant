@@ -80,7 +80,7 @@ describe("flow", () => {
   it("reset returns to initial state", () => {
     const { rev, ...rest } = reduce(toGuide(), { type: "reset" });
     expect(rest).toEqual(initialState());
-    expect(rev).toBeGreaterThan(1_000_000_000_000);   // 지금 시각: 저장소의 옛 진행보다 늘 새 것 (화면 검토 21)
+    expect(rev).toBeGreaterThan(1_000_000_000_000);   // 지금 시각: 저장소의 옛 진행보다 늘 새 것
   });
 });
 

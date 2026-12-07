@@ -1,4 +1,4 @@
-"""Task 11: 서버 로그. 네트워크 없이 (HTTP 층·Claude는 가짜), caplog로 확인."""
+"""서버 로그. 네트워크 없이 (HTTP 층·Claude는 가짜), caplog로 확인."""
 import logging
 
 import pytest
@@ -59,7 +59,7 @@ def test_naver_degraded_on_500_without_secrets(monkeypatch, caplog):
     secret_keys(monkeypatch)
     monkeypatch.setattr(api, "_http_hub", lambda keys, path, body: Resp(500, {}))
     with caplog.at_level(logging.DEBUG, logger="coach"):
-        assert api.category_keyword_points("50000002", "립밤") is None
+        assert api.category_keyword_ratios("50000002", "립밤") is None
     rec = records(caplog, "naver degraded")[0]
     assert rec.levelno == logging.WARNING and "kind=hub" in rec.getMessage()
     assert SECRET not in caplog.text and "X-NCP" not in caplog.text

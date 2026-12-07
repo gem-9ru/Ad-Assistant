@@ -1,4 +1,4 @@
-"""희수 실험 정리 엑셀 → 분석 서버가 읽는 세로형 CSV (오븐로그 정리본과 같은 모양).
+"""카페 모닝빈 실험 정리 엑셀 → 분석 서버가 읽는 세로형 CSV (오븐로그 정리본과 같은 모양).
 
 사용: .venv/bin/python scripts/heesu_example.py ~/Downloads/트래픽_메타AB_20261117-20261120.xlsx
 출력: server/data/demo/모닝빈_메타AB_20261117-20261120.csv

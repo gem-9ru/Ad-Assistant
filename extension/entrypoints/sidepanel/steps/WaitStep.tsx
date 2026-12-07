@@ -40,18 +40,18 @@ export default function WaitStep({ state, dispatch }: { state: FlowState; dispat
         </p>
       )}
       {(!over || state.guide?.mode === "export") && (   // 끝난 뒤에는 [결과 분석하기] 다음 화면에 내보내기 안내가 있다 (안내 중이면 그대로 보여 줌)
-        // 단추 대신 받는 법을 바로 (아직 받을 결과가 없어 뭉치를 부를 때가 아니다 · 끝난 뒤 '결과 받기' 화면에 [광고 관리자에서 짚어 주기], 2026-12-02 사용자)
+        // 단추 대신 받는 법을 바로 (아직 받을 결과가 없어 뭉치를 부를 때가 아니다 · 끝난 뒤 '결과 받기' 화면에 [광고 관리자에서 짚어 주기])
         <section aria-label="결과 받는 법" className="flex flex-col gap-2 rounded-card border border-line bg-paper px-3 py-3">
           <p className="text-label font-semibold">{day ? `${day}부터` : "광고가 끝난 뒤"} 결과 파일을 이렇게 받아요</p>
-          {/* 언제 받을지가 먼저: 일찍 받으면 기간 합계가 모자라 비교가 틀린다 (2026-12-02 사용자) */}
+          {/* 언제 받을지가 먼저: 일찍 받으면 기간 합계가 모자라 비교가 틀린다 */}
           <p className="text-caption text-soft">광고가 기간 끝까지 돈 뒤에 받아야 합계가 맞아요. 일찍 받으면 숫자가 모자라 비교가 틀릴 수 있어요.</p>
-          {/* 처음부터 뭉치 안내 목록 ('지금 짚는 곳'): [광고 관리자에서 짚어 주기]를 누르면 이 자리에서 뭉치가 나간다 (2026-12-03 사용자: 고정 목록 단계 없이) */}
+          {/* 처음부터 뭉치 안내 목록 ('지금 짚는 곳'): [광고 관리자에서 짚어 주기]를 누르면 이 자리에서 뭉치가 나간다 */}
           <GuideStep state={state} dispatch={dispatch} embedded idle="export" />
         </section>
       )}
       {running ? (
         <>
-          {/* 끝나기 전엔 작은 글자 버튼: 큰 버튼과 같은 무게면 미리 누르기 쉽다 (QA R-01) */}
+          {/* 끝나기 전엔 작은 글자 버튼: 큰 버튼과 같은 무게면 미리 누르기 쉽다 */}
           <button type="button" onClick={() => dispatch({ type: "startUpload" })}
             className={QUIET_BUTTON}>
             지금 결과 분석하기

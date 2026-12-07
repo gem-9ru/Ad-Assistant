@@ -9,7 +9,7 @@ import { BACK_BUTTON, Coach, PrimaryButton, SECONDARY_BUTTON, WarnLine } from ".
 interface Props {
   state: FlowState;
   dispatch: (ev: FlowEvent) => void;
-  /** 기다리기 화면 안에 넣을 때: 소개 말풍선·'파일을 받았어요' 없이 목록과 단추만 (2026-12-03 사용자: 따로 뜨는 화면이 불필요) */
+  /** 기다리기 화면 안에 넣을 때: 소개 말풍선·'파일을 받았어요' 없이 목록과 단추만 */
   embedded?: boolean;
   /** 안내를 아직 시작하지 않았을 때 보여 줄 목록 (기다리기 화면: 처음부터 내보내기 목록) */
   idle?: "export";
@@ -74,7 +74,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
   const mode = state.guide?.mode ?? idle ?? "create";
   // 바꿀 칸: 분석 페이지에서 코드로 받은 것 하나
   const changes = state.plan ? [state.plan.change] : [];
-  // EX-03 [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
+  // [다음 테스트 세팅]: 목록은 ② 세팅 전체, 캐릭터는 바꿀 칸 + 게시 직전 확인만 짚는다 (index는 그 안에서)
   // 이름 칸이 생기기 전에 저장한 세팅도 캠페인·광고 세트 이름을 채워 뭉치가 넣게
   const settings = withNames(state.settings, state.product);
   const next = mode === "create" && state.guide?.next ? nextTestSteps(GUIDE, settings, state.guide.next,
@@ -88,7 +88,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
   const away = Boolean(state.guide?.away);   // 뭉치가 광고 관리자에 나가 있음
 
   async function open() {
-    if (busy || login) return;   // 기다리는 동안 다시 부르면 기다림이 두 번 돌고 뭉치를 두 번 부른다 (재검토 A3)
+    if (busy || login) return;   // 기다리는 동안 다시 부르면 기다림이 두 번 돌고 뭉치를 두 번 부른다
     setBusy(true);
     setError(null);
     const tab = await adsTab();
@@ -96,14 +96,14 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
     if (tab.id && !(await waitForAds(tab, () => { setLogin(true); setBusy(false); }))) {
       setLogin(false);
       setBusy(false);
-      dispatch({ type: "guideClosed" });   // 뭉치가 못 나갔다 → 집으로 (화면 검토 10)
+      dispatch({ type: "guideClosed" });   // 뭉치가 못 나갔다 → 집으로
       setError(`광고 관리자 화면이 뜨지 않았어요 → 로그인한 뒤 '${away ? "뭉치 다시 부르기" : "광고 관리자 열기"}'를 다시 눌러 주세요.`);
       return;
     }
     setLogin(false);
     setBusy(true);
-    // 광고 관리자가 뜬 뒤에야 '나가 있음' (로그인 기다리는 동안엔 [광고 관리자 열기]가 '기다리는 중'으로 남게, 재검토 A3)
-    // sig: 이번에 보내는 안내 표시 — 예전 뭉치의 진행은 배경이 버린다 (재검토 B9)
+    // 광고 관리자가 뜬 뒤에야 '나가 있음' (로그인 기다리는 동안엔 [광고 관리자 열기]가 '기다리는 중'으로 남게)
+    // sig: 이번에 보내는 안내 표시 — 예전 뭉치의 진행은 배경이 버린다
     const sig = `${guideSignature(steps)}@${Date.now()}`;
     if (!state.guide && idle) dispatch({ type: "startExport" });   // 기다리기 화면에서 바로 누름 → 이때 안내를 연다
     dispatch({ type: "guideOpened", sig });   // 뭉치가 집을 나선다
@@ -116,7 +116,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
       let reloaded = false;
       try { await browser.tabs.reload(tab.id); reloaded = true; } catch { /* 새로고침 못 함 → 아래 ▲ 안내 */ }
       fromNest = false;
-      // 새로고침한 광고 관리자가 다 뜬 뒤부터 다시 부른다: 무거워서 9초(6번×1.5초) 안에 안 뜨면 '못 불렀어요' → 사장님이 한 번 더 눌러야 했다 (2026-12-02 사용자)
+      // 새로고침한 광고 관리자가 다 뜬 뒤부터 다시 부른다: 무거워서 정해진 횟수 안에 안 뜰 수 있다
       if (reloaded) {
         await new Promise((r) => setTimeout(r, 500));   // 새로고침이 시작돼 'loading'이 될 틈
         await waitForAds(tab, () => {});
@@ -130,7 +130,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
   // '짚어 주기'로 왔으면 바로 뭉치를 보낸다 (안내 화면에서 [광고 관리자 열기]를 또 누르지 않게)
   useEffect(() => { if (state.guide?.go && !away) void open(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 목록에서 지난 칸을 누르면 뭉치를 그 칸으로 (설계서 EX-01 ②)
+  // 목록에서 지난 칸을 누르면 뭉치를 그 칸으로
   /** quiet: 뭉치가 나가 있지 않을 때도 광고 관리자 탭에 뭉치가 있으면 옮긴다 (없으면 조용히 넘김) */
   async function goTo(i: number, quiet = false) {
     const tab = await findAdsTab();
@@ -141,7 +141,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
 
   // [이전 칸] [다음 칸]: 광고 관리자 탭의 캐릭터를 움직인다 (진행은 배경 스크립트가 저장소에 쓴다).
   async function move(delta: 1 | -1) {
-    // 게시 칸에서 [다음 칸]은 게시하지 않았는데 '끝남'으로 넘어간다 → 막는다 (감사 14)
+    // 게시 칸에서 [다음 칸]은 게시하지 않았는데 '끝남'으로 넘어간다 → 막는다
     if (delta > 0 && steps[index]?.entry.publish) {
       setError("게시는 사장님이 직접 '동의하고 게시'를 누른 뒤, 뭉치 말풍선의 [게시했어요]를 눌러 주세요.");
       return;
@@ -161,7 +161,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
     create: next
       ? state.guide?.keep !== undefined
         ? `지난번엔 광고가 덜 나가서 판단을 못 했어요. 같은 비교를 다시 해요: 지난 '그대로'(A) 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, 두 세트 모두 ${money}로 맞춰요. 게시는 직접 눌러 주세요.`
-        : `다음 테스트예요. 지난 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, ${!keepMoney || keepMoney === money ? `두 세트 모두 ${money}` : `바꿀 세트는 ${money}, '그대로' 세트는 ${keepMoney}`}로 맞춰요. 나머지는 지난번 그대로, 게시는 직접 눌러 주세요.`   // 한 문단 6문장 → 2문장 (2026-12-03 패널 점검)
+        : `다음 테스트예요. 지난 세트를 복제해 한 세트에서 '${targetLabel}'만 바꾸고, ${!keepMoney || keepMoney === money ? `두 세트 모두 ${money}` : `바꿀 세트는 ${money}, '그대로' 세트는 ${keepMoney}`}로 맞춰요. 나머지는 지난번 그대로, 게시는 직접 눌러 주세요.`
       : "광고 관리자를 열면 뭉치가 칸마다 무엇을 넣을지 알려 드려요. '동의하고 게시' 버튼은 마지막에 직접 눌러 주세요.",
     edit: "바꿀 칸만 뭉치가 짚어 드려요. 광고 관리자에서 지난번 광고 세트나 광고를 열어 수정하세요.",
     export: "광고 관리자에서 결과를 내보내는 곳을 뭉치가 짚어 드려요.",
@@ -195,9 +195,9 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
           const newGroup = group && group !== groupOf(shown[n - 1]?.entry.id);
           const label = settings.find((x) => x.fieldId === s.entry.id)?.label ?? s.entry.fallback.text;
           const publish = Boolean(s.entry.publish);
-          const no = next ? i + 1 : n + 1;   // 다음 테스트: 뭉치가 짚는 칸만 1~N (위 'n / N'과 같은 번호, 2026-12-03 패널 점검)
+          const no = next ? i + 1 : n + 1;   // 다음 테스트: 뭉치가 짚는 칸만 1~N (위 'n / N'과 같은 번호)
           return (
-            <li key={`${s.entry.id}${s.entry.mode}${n}`} aria-current={now ? "step" : undefined} className="flex flex-col">   {/* 다음 테스트는 돈 확인 칸이 두 번 들어간다 (화면 검토 26) */}
+            <li key={`${s.entry.id}${s.entry.mode}${n}`} aria-current={now ? "step" : undefined} className="flex flex-col">   {/* 다음 테스트는 돈 확인 칸이 두 번 들어간다 */}
               {newGroup && <p aria-hidden="true" className="mt-2 mb-1 flex items-center gap-1.5 px-0.5 text-small font-bold text-soft after:h-px after:flex-1 after:bg-line">{group}</p>}
               <div className={`flex items-center gap-2.5 rounded-button text-caption ${now ? "border-2 border-accent bg-paper p-2.5 shadow-raised" : publish ? "mt-1 border-2 border-dashed border-warn-mark/60 bg-warn-bg px-2.5 py-1.5" : "px-2.5 py-1"}`}>
                 {publish && !done
@@ -234,15 +234,15 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
         </div>
       )}
       {away && <p className="text-small text-soft">지난 칸 이름을 누르면 뭉치가 그 칸으로 가요.</p>}
-      {/* 설계서 EX-01 ⑥: 뭉치가 광고 관리자에 나가 있으면 [이전 칸][다음 칸], 아니면 [광고 관리자 열기] 하나만.
+      {/* 뭉치가 광고 관리자에 나가 있으면 [이전 칸][다음 칸], 아니면 [광고 관리자 열기] 하나만.
           긴 칸 목록 아래로 밀려 안 보이지 않게 패널 아래에 붙여 둔다 */}
       <div className={embedded ? "flex flex-col gap-2" : "sticky bottom-0 z-10 flex flex-col gap-2 bg-cream py-2"}>
         {!away ? <>
-          {/* 버튼이 꺼진 이유를 버튼 바로 위에 (목록 끝 ▲는 스크롤해야 보임, QA 목록 밖) */}
+          {/* 버튼이 꺼진 이유를 버튼 바로 위에 (목록 끝 ▲는 스크롤해야 보임) */}
           {mode === "create" && (state.prepMissing?.length ?? 0) > 0 && (
             <p className="text-caption text-warn"><span aria-hidden="true">▲</span><span className="sr-only">주의</span> {state.prepMissing!.join(" · ")}{josa(state.prepMissing![state.prepMissing!.length - 1]!, "이", "가")} 없어서 열 수 없어요 → 위 [준비물 다시 보기]</p>
           )}
-          {/* 로그인을 기다리는 동안은 다시 누르지 못하게: 기다림이 두 번 돌면 뭉치를 두 번 부르거나 늦게 오류가 뜬다 (화면 검토 10) */}
+          {/* 로그인을 기다리는 동안은 다시 누르지 못하게: 기다림이 두 번 돌면 뭉치를 두 번 부르거나 늦게 오류가 뜬다 */}
           <PrimaryButton onClick={open} busy={busy} disabled={login || (mode === "create" && (state.prepMissing?.length ?? 0) > 0)}>
             {login ? "로그인을 기다리는 중…" : embedded ? "광고 관리자에서 짚어 주기" : <>광고 관리자 열기 <span aria-hidden="true" className="opacity-80">↗</span></>}
           </PrimaryButton>
@@ -255,7 +255,7 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
         </div>}
       </div>
       {mode === "export" && !embedded && (
-        // 뭉치 없이 파일을 받았거나 뭉치를 닫았어도 다음 화면(분석 페이지 열기·코드 넣기)으로 갈 수 있게 (화면 검토 22)
+        // 뭉치 없이 파일을 받았거나 뭉치를 닫았어도 다음 화면(분석 페이지 열기·코드 넣기)으로 갈 수 있게
         <button type="button" onClick={() => dispatch({ type: "closeExport" })} className={BACK_BUTTON}>← 파일을 받았어요 · 돌아가기</button>
       )}
       {next && state.beforeNext && (
@@ -272,12 +272,12 @@ export default function GuideStep({ state, dispatch, embedded, idle }: Props) {
           )}
           {index > 0 && (
             // 초안을 지웠거나 다시 만들 때: 1번 칸으로 (뭉치는 [광고 관리자 열기]로 다시 부른다)
-            // 뭉치가 나가 있으면 뭉치에게도 1번 칸으로 가라고 알린다 (패널 번호만 바꾸면 다음 움직임에 되돌아감, 재검토 A7)
+            // 뭉치가 나가 있으면 뭉치에게도 1번 칸으로 가라고 알린다 (패널 번호만 바꾸면 다음 움직임에 되돌아감)
             <MoreRow id="more-restart" icon="⟲" title="1번 칸부터 다시 안내" desc="넣은 답은 그대로예요"
               onClick={() => { dispatch({ type: "guideProgress", index: 0 }); void goTo(0, !away); }} />
           )}
           {mode === "create" && !next && (
-            // 기간·금액·지역·클릭 주소를 바꾸려면 ② 질문으로 (① 찾기·문구·준비물 답은 그대로, 날짜는 오늘 기준으로 다시, 화면 검토 9)
+            // 기간·금액·지역·클릭 주소를 바꾸려면 ② 질문으로 (① 찾기·문구·준비물 답은 그대로, 날짜는 오늘 기준으로 다시)
             <MoreRow id="more-edit" icon="✎" title="② 답 바꾸기" desc="기간·금액·지역·클릭 주소 (안내는 1번 칸부터)"
               onClick={() => dispatch({ type: "editAnswers" })} />
           )}
@@ -309,8 +309,8 @@ function isOwnerStep(s: GuideStepItem): boolean {
   return s.entry.auto === "owner" && (s.entry.stages ?? []).every((st) => st.by === "owner");
 }
 
-/** EX-01 ④ 세팅 중 알림 (인라인, v4.2): 이유 → 할 일, 금액은 '원'.
- *  - 종료 날짜: 총예산이 '하루 최소 × 기간'보다 적으면 광고가 안 나갈 수 있어요 (오븐로그 11/17)
+/** 세팅 중 알림 (인라인): 이유 → 할 일, 금액은 '원'.
+ *  - 종료 날짜: 총예산이 '하루 최소 × 기간'보다 적으면 광고가 안 나갈 수 있어요
  *  - 게시 직전 확인: 꼭 채워야 할 칸이 비어 있으면 ▲ */
 function InlineNotice({ id, publish, state }: { id: string; publish: boolean; state: FlowState }) {
   if (id === "meta.adset.age_gender" && state.answers["meta.campaign.special_category"] === "네") return (
@@ -330,7 +330,7 @@ function InlineNotice({ id, publish, state }: { id: string; publish: boolean; st
     const least = minBudget(days);
     const each = state.guide?.next ? "세트마다 " : "총예산을 ";   // 다음 테스트는 세트 2개라 세트당 금액, 처음엔 세트 1개라 총액
     if (budget !== null) {
-      if (budget >= least || id !== BUDGET) return null;   // ▲는 총예산 칸에만 (종료 날짜 칸에 같은 문장이 또 나오지 않게, QA G-02)
+      if (budget >= least || id !== BUDGET) return null;   // ▲는 총예산 칸에만 (종료 날짜 칸에 같은 문장이 또 나오지 않게)
       return (
         <span role="status" className="flex gap-1.5 rounded-soft border-[1.5px] border-warn-line bg-warn-bg px-2 py-1 text-warn">
           <span aria-hidden="true" className="font-bold">▲</span><span className="sr-only">주의</span>
@@ -348,7 +348,7 @@ function InlineNotice({ id, publish, state }: { id: string; publish: boolean; st
   }
   if (publish) {
     const empty = REQUIRED.map((f) => state.settings.find((x) => x.fieldId === f)).filter((x) => x && !x.value.trim());
-    // 결제 카드는 게시할 때만 필요해서 [광고 관리자 열기]는 막지 않고, 게시 칸에서 알린다 (meta_fields.yaml payment why, 화면 검토 3)
+    // 결제 카드는 게시할 때만 필요해서 [광고 관리자 열기]는 막지 않고, 게시 칸에서 알린다 (meta_fields.yaml payment why)
     const noCard = state.answers["meta.pre.payment"] === "아직이에요";
     if (!empty.length && !noCard) return null;
     return (

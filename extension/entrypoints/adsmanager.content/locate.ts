@@ -134,7 +134,7 @@ export function isTextField(el: HTMLElement): boolean {
 /** 게시와 관련된 버튼은 어떤 경우에도 누르지 않는다. */
 export function isPublishLike(el: HTMLElement): boolean {
   const re = /게시|publish/i;
-  // 누르면 실제로 눌리는 건 가장 가까운 버튼이다 (게시 버튼 안의 아이콘을 눌러도 게시) → 그 버튼의 글자·이름표·title까지 본다 (감사 13)
+  // 누르면 실제로 눌리는 건 가장 가까운 버튼이다 (게시 버튼 안의 아이콘을 눌러도 게시) → 그 버튼의 글자·이름표·title까지 본다
   const btn = (el.closest("button,[role=button],a,input[type=submit]") as HTMLElement | null) ?? el;
   const doc = el.ownerDocument;
   const labelled = (btn.getAttribute("aria-labelledby") ?? "").split(/\s+/).map((id) => doc.getElementById(id)?.textContent ?? "").join(" ");
@@ -232,7 +232,7 @@ export function recommendBox(doc: Document): HTMLElement | null {
 }
 
 /** 다음 테스트: 세트 줄이 여럿인데 어느 세트인지 못 정했을 때 뭉치가 열 세트 줄. 이미 이름을 바꾼 '_B_' 세트, 없으면 첫 '- 사본' 세트
- *  (사본 둘은 똑같아서 어느 쪽을 B로 해도 된다, 2026-12-04 사용자: '광고 세트 이름 바꾸기'가 '직접'이면 안 됨). 정할 게 없으면 null */
+ *  (사본 둘은 똑같아서 어느 쪽을 B로 해도 된다 — 이름 바꾸기를 뭉치가 맡게). 정할 게 없으면 null */
 export function copySetRow(doc: Document): HTMLElement | null {
   if (!levelAmbiguous(doc, "adset") && selectedIds(doc, "adset").length <= 1) return null;
   const rows = levelRows(doc, "adset");

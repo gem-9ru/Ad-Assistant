@@ -11,7 +11,7 @@ DAJEONG_RULES = [
     "rule.weekly_freq_high", "rule.awareness_freq_low", "rule.creative_fatigue", "rule.placement_quality",
     "rule.ig_share_low", "rule.search_demand_cap", "rule.target_saturation", "rule.awareness_hidden",
 ]
-# 다정 규칙 8개가 가상 데이터(sim)에서 걸리는 케이스 (계약 2장 P1)
+# 집행 규칙이 가상 데이터(sim)에서 걸리는 케이스
 GOLDEN = {
     "rule.weekly_freq_high": set(),
     "rule.awareness_freq_low": {"C1", "C3"},
@@ -119,31 +119,6 @@ def test_set_from_missing_drops_change_keeps_finding():
     assert [c.field_id for c in f.changes] == ["naver.campaign.daily_budget"]
 
 
-def test_next_changes_only_fired_and_dedup_same_field():
-    # weekly_freq_high와 target_saturation은 둘 다 meta.adset.age_gender를 바꾼다
-    m = {"weekly_freq_max": 4.0, "saturation_max": 0.8}
-    findings = diagnose.evaluate(m)
-    changes = diagnose.next_changes(findings)
-    ids = [c.field_id for c in changes]
-    assert len(ids) == len(set(ids))
-    age = [c for c in changes if c.field_id == "meta.adset.age_gender"]
-    assert len(age) == 1
-    assert age[0].rule_id == "rule.weekly_freq_high"          # 먼저 나온 규칙
-    assert "새 사람에게 닿게" in age[0].note and "나이·성별 범위를 넓혀요" in age[0].note   # note 합침
-    assert "meta.adset.location" in ids
-
-
-def test_next_changes_ignores_passed():
-    assert diagnose.next_changes(diagnose.evaluate({"weekly_freq_max": 1.0})) == []
-
-
-def test_next_changes_does_not_mutate_findings():
-    findings = diagnose.evaluate({"weekly_freq_max": 4.0, "saturation_max": 0.8})
-    before = [c.note for f in findings for c in f.changes]
-    diagnose.next_changes(findings)
-    assert [c.note for f in findings for c in f.changes] == before
-
-
 def test_advice_and_caveat_carried(sim_findings):
     f = {x.id: x for x in sim_findings["C1"][1]}
     assert f["rule.awareness_hidden"].advice and f["rule.awareness_hidden"].changes == []
@@ -178,7 +153,7 @@ def test_set_from_nan_drops_change_keeps_finding():
         assert [c.field_id for c in f.changes] == ["naver.campaign.daily_budget"]
 
 
-# 희수 퍼널 규칙이 가상 데이터(sim)에서 걸리는 케이스를 고정한다. 바뀌면 의도한 변경인지 확인할 것.
+# 깔때기 규칙이 가상 데이터(sim)에서 걸리는 케이스를 고정한다. 바뀌면 의도한 변경인지 확인할 것.
 HEESU_PINNED = {
     "rule.visit_no_sale": {"C1", "C2", "C1b"},
     "rule.keyword_no_sales": {"C1", "C1b"},

@@ -15,7 +15,7 @@ const TOTALS: Row[] = [
   { label: "방문자", term: "(페이지 방문)", get: (a) => a.landing_page_views, show: (x) => `${x.toLocaleString()}명` },
 ];
 
-/** 핵심 숫자 표 (AN-02 🔎 안): 효율(비용·비율)을 위, 총량을 아래. 나은 쪽은 ↑와 글자로 (▲는 주의 전용, 색만으로 구분하지 않기). */
+/** 핵심 숫자 표 (🔎 안): 효율(비용·비율)을 위, 총량을 아래. 나은 쪽은 ↑와 글자로 (▲는 주의 전용, 색만으로 구분하지 않기). */
 export function KeyNumbers({ r }: { r: Result }) {
   const arms = r.summary.arms.slice(0, 2);
   const cell = (row: Row, a: Arm, i: number) => {

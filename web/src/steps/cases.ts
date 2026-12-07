@@ -1,5 +1,5 @@
 // scripts/virtual_cases.py 가 만든 파일 (손으로 고치지 않음). 원본: server/engine/loop/virtual.py, 시드 20261126
-/** AN-06 근거 탭 '가상 케이스' 6개: 메타 설정 하나만 다르게 한 A/B를 오븐로그 실측 비율로 만들어 분석 엔진에 넣은 결과. 판정에는 안 씀. */
+/** 근거 탭 '가상 케이스' 6개: 메타 설정 하나만 다르게 한 A/B를 오븐로그 실측 비율로 만들어 분석 엔진에 넣은 결과. 판정에는 안 씀. */
 export interface VirtualCase { id: string; setting: string; basis: string; conclusion: string;
   word: "확실해요" | "A 쪽이에요" | "B 쪽이에요" | "아직 몰라요" | null; prob: number | null; better: "A" | "B" | null; alerts: string[] }
 

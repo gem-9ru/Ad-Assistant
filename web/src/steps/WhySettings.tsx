@@ -26,7 +26,7 @@ export const settingPreview = (r: Result) => {
   return (["테스트", "다시 보기", "그대로"] as Kind[]).map((k) => `${k} ${items.filter((x) => x.kind === k).length}`).join(" · ");
 };
 
-/** 내 세팅 칸별 상태 (기존 AN-03): 광고 관리자 순서(캠페인 → 광고 세트 → 광고) 표 + 상태 탭(전체/테스트/다시 보기/그대로).
+/** 내 세팅 칸별 상태: 광고 관리자 순서(캠페인 → 광고 세트 → 광고) 표 + 상태 탭(전체/테스트/다시 보기/그대로).
  *  테스트 행 = 바이올렛 왼쪽 테두리, 선택 행 = 연보라. 근거는 사장님 말로. 행을 누르면 아래에 상세. */
 export function SettingsDetail({ r }: { r: Result }) {
   const m = r.matrix;

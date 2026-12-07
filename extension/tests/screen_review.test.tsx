@@ -1,4 +1,4 @@
-// 화면 검토 (2026-11-26) 추천 6개: 처음부터·돈 칸 막힘·같은 세트 다시 확인·내보내기 돌아가기·특별 카테고리 '네'·목록 줄 key
+// 처음부터·돈 칸 막힘·같은 세트 다시 확인·내보내기 돌아가기·특별 카테고리 '네'·목록 줄 key
 import { fireEvent, render, screen } from "@testing-library/react";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -119,7 +119,7 @@ describe("26. 다음 테스트 목록 줄 key", () => {
   });
 });
 
-// ── 화면 검토 A·B·C 묶음 (2026-11-27) ──
+// ── 화면 흐름 묶음 ──
 import { Question } from "../entrypoints/sidepanel/steps/QuestionStep";
 import AnalysisAssistant from "../entrypoints/sidepanel/steps/AnalysisAssistant";
 import { askedFields } from "../lib/settings";
@@ -244,7 +244,7 @@ describe("C. 작은 것들", () => {
   });
 });
 
-describe("남은 기획 항목 (2026-11-27)", () => {
+describe("남은 기획 항목", () => {
   it("11. 뭉치가 나가 있으면 지난 칸 이름을 눌러 그 칸으로 보낸다 (앞 칸으로만)", async () => {
     const tab = await fakeBrowser.tabs.create({ url: "https://adsmanager.facebook.com/adsmanager/manage", active: true });
     const send = vi.spyOn(fakeBrowser.tabs, "sendMessage").mockResolvedValue(undefined);
@@ -318,7 +318,7 @@ describe("재검토 고치기 (2026-11-27 오후)", () => {
   });
 });
 
-describe("한 화면에 말풍선 뭉치는 한 번만 (2026-11-27)", () => {
+describe("한 화면에 말풍선 뭉치는 한 번만", () => {
   it("② 세팅 첫 질문: 안내 말풍선과 질문 말풍선이 이어지면 뭉치 그림은 마지막(질문)에만", async () => {
     const QuestionStep = (await import("../entrypoints/sidepanel/steps/QuestionStep")).default;
     const target = { ageMin: 30, ageMax: 39, gender: "all" as const };
@@ -329,7 +329,7 @@ describe("한 화면에 말풍선 뭉치는 한 번만 (2026-11-27)", () => {
   });
 });
 
-describe("QA 2026-11-27: 머리 단계 표시 (H-04·H-05)", () => {
+describe("머리 단계 표시 (H-04·H-05)", () => {
   const app = async (state: Partial<FlowState>, tabUrl = "https://example.com/") => {
     const { default: App } = await import("../entrypoints/sidepanel/App");
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(JSON.stringify({ message: "m", suggestions: [], fields: [], defaults: [] })))));
@@ -352,7 +352,7 @@ describe("QA 2026-11-27: 머리 단계 표시 (H-04·H-05)", () => {
   });
 });
 
-describe("QA 2026-11-27: 사이드 패널 QA에서 나온 것", () => {
+describe("사이드 패널 QA에서 나온 것", () => {
   it("G-03. 준비물을 다시 답하면 안내 목록의 준비물 칸 값도 바뀐다", () => {
     const s0: FlowState = { ...initialState(), step: "prep", settings: settings.map((x) => (x.fieldId === "meta.pre.fb_page" ? { ...x, value: "없어요" } : x)),
       answers: { "meta.pre.fb_page": "있어요" }, guide: { mode: "create", index: 3 } };

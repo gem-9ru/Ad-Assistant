@@ -1,6 +1,5 @@
 """손님 무리(segments) 테스트: 네트워크 없이 search_trend·audience를 가짜로."""
 import pandas as pd
-import pytest
 
 from server.engine import market, naver_api as api
 from server.tests.test_market import SEEDS, isolated, fake_keys, Resp  # noqa: F401

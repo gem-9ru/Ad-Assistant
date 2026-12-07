@@ -11,7 +11,7 @@ export interface Plan {
   change: Change;
   summary: string[];
   badge: { word: string; prob: number } | null;
-  /** v4: 그대로 둘 칸 · 하지 말 것 (분석 페이지 매트릭스) */
+  /** 그대로 둘 칸 · 하지 말 것 (분석 페이지 매트릭스) */
   keep?: { field_id: string; path: string; value: string; reason: string }[];
   watch?: { field_id: string; path: string; text: string; need_per_set?: number }[];
   dont?: string[];
@@ -36,34 +36,34 @@ export interface FlowState {
   target?: Target;
   keywords: string[];
   dropped: string[];          // ① 찾기에서 뺀 키워드 (패널을 다시 열어도 유지)
-  /** 지금 손님 결과를 찾을 때 이미 뺀 말 ([뺀 말을 빼고 손님 다시 보기] 띠를 다시 본 뒤엔 숨기려고, 화면 검토 5) */
+  /** 지금 손님 결과를 찾을 때 이미 뺀 말 ([뺀 말을 빼고 손님 다시 보기] 띠를 다시 본 뒤엔 숨기려고) */
   droppedApplied?: string[];
   copy?: Copy;
   category?: string;          // 고른 분야 코드
   segment?: Segment;          // 고른 손님 무리
   strengths?: string[];       // 고른 좋은 점
   answers: Record<string, string>;
-  /** [← 이전 질문]·[② 답 바꾸기]로 지운 답 → 그 질문을 다시 볼 때 칸을 미리 채운다 (화면 검토 8) */
+  /** [← 이전 질문]·[② 답 바꾸기]로 지운 답 → 그 질문을 다시 볼 때 칸을 미리 채운다 */
   prevAnswers?: Record<string, string>;
   /** 할 일 체크리스트에서 사장님이 체크한 줄 (질문 id → 줄 번호). 스토어 개설은 며칠 걸릴 수 있어 저장해 둔다 */
   checks: Record<string, number[]>;
   settings: Setting[];
   /** away: 뭉치가 광고 관리자에 나가 있음 (패널 제목 왼쪽 집이 빔). 닫으면 false → 집으로 돌아옴 */
-  /** next: EX-03 [다음 테스트 세팅] — 이 칸만 '지금', 나머지는 이전 값으로 끝난 칸 (v4.2) */
+  /** next: [다음 테스트 세팅] — 이 칸만 '지금', 나머지는 이전 값으로 끝난 칸 */
   guide: { mode: "create" | "edit" | "export"; index: number; away?: boolean; next?: string; /** keep: '그대로' 세트에 둘 그 칸 값 (지난 비교를 다시 할 때 지난번 A 값) */ keep?: string; sig?: string; /** 안내 화면이 뜨면 [광고 관리자 열기]를 기다리지 않고 바로 뭉치를 보낸다 */ go?: boolean } | null;
   /** 광고 시작일 (YYYY-MM-DD). 오늘보다 뒤면 예약 광고 */
   startDate?: string;
   endDate?: string;
   plan?: Plan;
-  /** 이미 받은 분석 페이지 보내기 (분석 탭을 오갈 때마다 테스트안을 다시 받아 진행 중인 화면을 되돌리지 않게, 화면 검토 23) */
+  /** 이미 받은 분석 페이지 보내기 (분석 탭을 오갈 때마다 테스트안을 다시 받아 진행 중인 화면을 되돌리지 않게) */
   planSent?: string;
   /** [다음 테스트 세팅]을 누르기 전 값 — [결과 화면으로 돌아가기]면 되돌린다. 게시까지 끝내면(guideDone) 버린다 */
   beforeNext?: { settings: Setting[]; startDate?: string; endDate?: string };
-  /** 게시 칸을 지나 기다리기로 넘어오기 전 안내 — 게시를 안 했는데 넘어왔으면 [안내로 돌아가기]로 그 칸에 돌아간다 (2026-12-02 사용자) */
+  /** 게시 칸을 지나 기다리기로 넘어오기 전 안내 — 게시를 안 했는데 넘어왔으면 [안내로 돌아가기]로 그 칸에 돌아간다 */
   lastGuide?: FlowState["guide"];
   /** 시작 전 준비물에서 아직 안 된 꼭 필요한 것 (이름). 하나라도 있으면 [광고 관리자 열기]를 막는다 */
   prepMissing?: string[];
-  /** 저장 차례: 배경 스크립트가 뭉치 진행을 쓸 때마다 1씩 올린다 (패널이 옛 상태로 진행을 덮어쓰지 않게, 감사 7) */
+  /** 저장 차례: 배경 스크립트가 뭉치 진행을 쓸 때마다 1씩 올린다 (패널이 옛 상태로 진행을 덮어쓰지 않게) */
   rev?: number;
 }
 
@@ -82,12 +82,12 @@ export type FlowEvent =
   | { type: "backToWait" }
   | { type: "answer"; id: string; value: string }
   | { type: "unanswer"; id: string }
-  /** 안내 목록에서 ② 답(기간·금액·지역·클릭 주소 등)을 다시 정하기. 준비물 답은 그대로 (화면 검토 9) */
+  /** 안내 목록에서 ② 답(기간·금액·지역·클릭 주소 등)을 다시 정하기. 준비물 답은 그대로 */
   | { type: "editAnswers" }
   | { type: "toggleCheck"; key: string; index: number }
   | { type: "questionsDone"; settings: Setting[]; startDate?: string; endDate?: string }
   | { type: "guideProgress"; index: number }
-  /** sig: 뭉치에게 보낸 안내 묶음 표시. 예전 뭉치의 진행이 새 안내를 덮지 않게 진행 메시지와 맞춰 본다 (재검토 B9) */
+  /** sig: 뭉치에게 보낸 안내 묶음 표시. 예전 뭉치의 진행이 새 안내를 덮지 않게 진행 메시지와 맞춰 본다 */
   | { type: "guideOpened"; sig?: string }
   | { type: "guideClosed" }
   | { type: "guideDone" }
@@ -162,12 +162,12 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
     case "guideClosed":
       return s.guide ? { ...s, guide: { ...s.guide, away: false } } : s;
     case "guideDone":
-      // 다음 테스트였으면 '그대로' 세트 값을 남겨 둔다: 예산이 모자라 판단을 못 하면 같은 비교를 다시 하니까 (2026-12-04 사용자)
+      // 다음 테스트였으면 '그대로' 세트 값을 남겨 둔다: 예산이 모자라 판단을 못 하면 같은 비교를 다시 하니까
       return { ...s, step: "wait", guide: null, beforeNext: undefined,
         lastGuide: s.guide?.next ? { ...s.guide, keep: s.guide.keep ?? s.beforeNext?.settings.find((x) => x.fieldId === s.guide!.next)?.value } : s.guide };
     case "backToGuide":   // 게시 칸으로 (뭉치는 [광고 관리자 열기]로 다시 부른다)
       return s.step === "wait" ? { ...s, step: "guide", guide: { ...(s.lastGuide ?? { mode: "create", index: ev.index }), away: false }, lastGuide: undefined } : s;
-    case "startExport":   // go: '짚어 주기' 단추 → 안내 화면에서 한 번 더 누르지 않고 뭉치가 바로 나간다 (2026-12-02 사용자)
+    case "startExport":   // go: '짚어 주기' 단추 → 안내 화면에서 한 번 더 누르지 않고 뭉치가 바로 나간다
       return { ...s, guide: { mode: "export", index: 0, ...(ev.go ? { go: true } : {}) } };
     case "closeExport":
       return s.guide?.mode === "export" ? { ...s, guide: null } : s;
@@ -177,10 +177,10 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
       // 안내(내보내기 등)가 남아 있으면 닫는다: 결과 화면과 안내 화면이 한 화면에 겹치지 않게
       return { ...s, plan: ev.plan, step: "plan", guide: null, planSent: ev.sent ?? s.planSent };
     case "startNextTest": {
-      // ↺ 루프: EX-01 ② 세팅 목록으로 돌아가되, 바꿀 칸 1개만 새 값으로 (게시는 사장님이 직접)
-      // 분석이 '일일 예산'을 바꾸라고 해도 이 도구는 총예산만 쓴다 → 총예산 칸을 새 금액으로 (하루 예산 안내가 총예산 확인과 부딪히지 않게, 화면 검토 18)
+      // ↺ 루프: ② 세팅 목록으로 돌아가되, 바꿀 칸 1개만 새 값으로 (게시는 사장님이 직접)
+      // 분석이 '일일 예산'을 바꾸라고 해도 이 도구는 총예산만 쓴다 → 총예산 칸을 새 금액으로 (하루 예산 안내가 총예산 확인과 부딪히지 않게)
       const daily = ev.fieldId === "meta.adset.daily_budget";
-      // 예산이 모자라 판단을 못 함('총예산 넉넉하게'): 두 세트 모두 새 금액이라 금액은 비교 칸이 아니다 → 지난번에 비교한 칸을 그대로 다시 비교 (2026-12-04 사용자)
+      // 예산이 모자라 판단을 못 함('총예산 넉넉하게'): 두 세트 모두 새 금액이라 금액은 비교 칸이 아니다 → 지난번에 비교한 칸을 그대로 다시 비교
       const last = s.lastGuide?.next;
       const rerun = daily && last && last !== BUDGET_ID ? last : undefined;
       const alt = daily && !rerun && ev.alt && ev.alt.field_id !== "meta.adset.daily_budget" ? ev.alt : undefined;   // 지난 비교가 없으면 다음 추천 칸
@@ -202,13 +202,13 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
       return s.beforeNext ? { ...s, ...s.beforeNext, beforeNext: undefined, step: "plan", guide: null } : s;
     case "prepDone": {
       // 처음이면 ① 찾기로. 세팅까지 갔다가 준비물을 다시 답했으면: 클릭 주소 질문만 새 준비물 답으로 다시 묻고 세팅 목록을 새로 만든다
-      // (예전 주소가 그대로 광고에 들어가지 않게, 화면 검토 2)
+      // (예전 주소가 그대로 광고에 들어가지 않게)
       if (!s.settings.length) return { ...s, prepMissing: ev.missing, step: "find" };
-      // 다음 테스트 중이거나 갈 주소가 그대로면 안내 목록으로 (바꿀 칸·새 금액·날짜를 지우지 않게, 재검토 A1)
+      // 다음 테스트 중이거나 갈 주소가 그대로면 안내 목록으로 (바꿀 칸·새 금액·날짜를 지우지 않게)
       const route = routeFromPrep(s.answers)[CLICK_URL];
       const now = s.settings.find((x) => x.fieldId === CLICK_URL)?.value;
       if (s.guide?.next || !route || route === now) {
-        // 준비물 답(페이지·인스타 아이디 등)으로 정해지는 칸은 목록에도 바로 반영 (안 그러면 뭉치가 옛 값을 짚음, QA G-03)
+        // 준비물 답(페이지·인스타 아이디 등)으로 정해지는 칸은 목록에도 바로 반영 (안 그러면 뭉치가 옛 값을 짚음)
         const settings = s.settings.map((x) => (x.fieldId.startsWith("meta.pre.") && s.answers[x.fieldId] !== undefined ? { ...x, value: s.answers[x.fieldId]! } : x));
         return { ...s, settings, prepMissing: ev.missing, step: "guide", guide: s.guide ? { ...s.guide, away: false } : { mode: "create", index: 0 } };
       }
@@ -219,7 +219,7 @@ export function reduce(s: FlowState, ev: FlowEvent): FlowState {
       return { ...s, step: "prep" };
     case "reset":
       // rev를 지금 시각으로: 저장소에 남은 옛 진행(step·guide)이 '더 새 것'으로 이기지 않게. 패널이 배경의 마지막 쓰기를
-      // 아직 못 받았어도(rev가 뒤처져도) 시각이 늘 더 크다. 배경은 저장된 rev에 1씩 더하니 그 뒤 순서도 그대로 (화면 검토 21)
+      // 아직 못 받았어도(rev가 뒤처져도) 시각이 늘 더 크다. 배경은 저장된 rev에 1씩 더하니 그 뒤 순서도 그대로
       return { ...initialState(), rev: Math.max((s.rev ?? 0) + 1, Date.now()) };
     default:
       return s;

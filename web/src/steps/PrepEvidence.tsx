@@ -8,12 +8,12 @@ import { VIRTUAL_CASES } from "./cases";
 export const DEV_LABEL: Record<Level, string> = { 채택: "확실", 유력: "유력", 보류: "보류" };
 
 const EVIDENCE = ["메타 공식 신호", "우리 실측 2건", "논문", "가상 케이스", "한계"] as const;
-/** 근거 탭은 개발 표기 (v4.2: 확실 / 유력 / 보류) */
+/** 근거 탭은 개발 표기 (확실 / 유력 / 보류) */
 const DEV_WORD = { "확실해요": "확실", "A 쪽이에요": "유력", "B 쪽이에요": "유력", "아직 몰라요": "보류" } as const;
 const ALERT_WORD: Record<string, string> = { no_delivery: "안 나간 날", underspent: "예산 덜 씀", spend_gap: "돈 쏠림", small_sample: "클릭 적음",
   low_visit_rate: "페이지 도착 적음", high_frequency: "반복 노출", an_skew: "Audience Network 쏠림", missing_column: "열 빠짐", sum_mismatch: "합계 안 맞음" };
 
-/** 근거 (기존 AN-06 근거 탭): 메타 공식 신호 · 우리 실측 2건 · 논문 · 가상 케이스 · 한계. 근거 탭만 확실 / 유력 / 보류 표기.
+/** 근거: 메타 공식 신호 · 우리 실측 2건 · 논문 · 가상 케이스 · 한계. 근거 탭만 확실 / 유력 / 보류 표기.
  *  ③ 준비하기의 접기 '근거' 안에 들어간다. */
 export function Evidence({ r }: { r: Result }) {
   const c = r.matrix.change ?? r.next.change;

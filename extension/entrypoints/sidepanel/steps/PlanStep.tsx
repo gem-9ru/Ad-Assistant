@@ -2,9 +2,9 @@ import type { Change } from "../../../lib/api";
 import type { FlowEvent, FlowState, Plan } from "../../../lib/flow";
 import { isoDate, META_DAILY_MIN, minBudget, scheduleDays } from "../../../lib/settings";
 import { Chat } from "../ui/Chat";
-import { Coach, PrimaryButton, QUIET_BUTTON, SECONDARY_BUTTON } from "../ui/Coach";
+import { Coach, PrimaryButton, QUIET_BUTTON } from "../ui/Coach";
 
-/** v4.2 테스트안: 서버가 보내는 필드 (lib/api Change에 더해 오는 것) */
+/** 테스트안: 서버가 보내는 필드 (lib/api Change에 더해 오는 것) */
 type TestPlan = Change & { tag?: string; new_short?: string; reason?: string; tested?: boolean; what?: string; per_set?: number; days?: number;
   /** 분석 페이지에서 사장님이 직접 고른 금액(per_set)이면 true: 어떤 칸 테스트든 이 금액이 이긴다 */
   picked?: boolean };
@@ -27,7 +27,7 @@ export function nextMoney(p: Plan, settings: FlowState["settings"], today = new 
   return { startDate: at(1), endDate: at(days), days, want, amount, budget: amount ? won(amount) : val("meta.adset.lifetime_budget") || undefined };
 }
 
-// 판정 배지 토큰 (design-system): 확실해요 adopt · ○ 쪽이에요 likely · 아직 몰라요 hold. 사장님 화면 문구는 3개만 (v4.2)
+// 판정 배지 토큰 (design-system): 확실해요 adopt · ○ 쪽이에요 likely · 아직 몰라요 hold. 사장님 화면 문구는 3개만
 const LOOK = {
   확실해요: { mark: "●", cls: "bg-adopt text-on-accent" },
   쪽이에요: { mark: "◐", cls: "bg-likely-bg text-adopt ring-[1.5px] ring-inset ring-likely" },
@@ -40,7 +40,7 @@ export function ownerWord(level: "채택" | "유력" | "보류", label: string |
   return level === "채택" ? "확실해요" : level === "유력" ? `${better} 쪽이에요` : "아직 몰라요";
 }
 
-/** EX-03 바꿀 칸 받기 (v4.2): 분석 페이지가 보낸 테스트안을 맨 위에 고정 ('테스트 제안' 태그, AN-01과 같은 문구),
+/** 바꿀 칸 받기: 분석 페이지가 보낸 테스트안을 맨 위에 고정 ('테스트 제안' 태그, AN-01과 같은 문구),
  *  다음 테스트 돈·기간을 먼저 밝히고, 체크리스트 4개, 챗봇은 추천 질문만(카드와 같은 첫 말은 빼고), [다음 테스트 세팅]으로 ② 세팅에 간다.
  *  원래 세트를 고치는 [그 칸으로 이동]은 비교를 깨서 뺐다. */
 export default function PlanStep({ state, dispatch }: { state: FlowState; dispatch: (ev: FlowEvent) => void }) {

@@ -14,7 +14,7 @@ export interface Stage { key: string; label: string; count: number; rate?: numbe
 export type Level = "채택" | "유력" | "보류";   // 개발·근거 탭 값 (확실/유력/보류). 사장님 화면은 Word 3개만
 export interface Change { field_id: string; label: string; new: string; note: string; path?: string; now?: string | null;
   reason?: string; certainty?: { level: Level; label: string; why: string }; grade?: string; meta_says?: string | null; checklist?: string[];
-  /** v4.2: 돌려 본 적 없는 선택지 → '테스트 제안' 태그 (판정 배지 없음) */
+  /** 돌려 본 적 없는 선택지 → '테스트 제안' 태그 (판정 배지 없음) */
   tag?: string; tested?: boolean; what?: string; new_short?: string; test?: string; unknown?: string; per_set?: number; days?: number; test_roll?: boolean; row?: string;
   rule?: { row: string; level: Level; why: string } }
 export type AlertLevel = "block" | "warn" | "info";
@@ -46,7 +46,7 @@ export interface Result {
   summary: { arms: Arm[]; placements: { placement: string; label: string; spend: number; share: number }[] };
   verdict: Verdict | null;
   replay: { date: string; prob: number; min_visits?: number; word?: string }[];
-  /** 세트 1개: 기준값과 비교한 신호 (축소안 v5 ①b). 두 세트 이상이면 빈 목록 */
+  /** 세트 1개: 기준값과 비교한 신호 (①b). 두 세트 이상이면 빈 목록 */
   baseline?: BaselineRow[];
   diagnosis: { status: string; finding: { title: string; message: string } };
   next: { action: string; change: Change; summary: string[] };
@@ -77,7 +77,7 @@ export const analyzeFile = (file: File, extra: { settingsKey?: string | null; se
   else if (extra.settingsKey) fd.append("settings_key", extra.settingsKey);
   return call<Result>("/analysis", { method: "POST", body: fd });
 };
-/** 예시: ovenlog = 베이커리 실험 2 (오븐로그 A/B 실측), heesu = 베이커리 실험 1 (희수 실측 · 타깃·노출 위치 묶음 비교). 화면에는 '베이커리 실험 1·2'로만 (최종안(1)) */
+/** 예시: ovenlog = 베이커리 실험 2 (오븐로그 A/B 실측), heesu = 베이커리 실험 1 (타깃·노출 위치 묶음 비교 실측). 화면에는 '베이커리 실험 1·2'로만 */
 export type ExampleName = "ovenlog" | "heesu";
 export const example = (settingsKey?: string | null, name: ExampleName = "ovenlog") => {
   const q = new URLSearchParams(settingsKey ? { settings_key: settingsKey } : {});

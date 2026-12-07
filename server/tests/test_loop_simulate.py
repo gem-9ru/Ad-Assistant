@@ -1,4 +1,4 @@
-"""3 시뮬레이션: 실측 범위로 20만 번 가상 집행 (희수 8장 ③)."""
+"""3 시뮬레이션: 실측 범위로 20만 번 가상 집행."""
 from server.engine.loop import simulate, summary
 from server.engine.meta_export import read_export
 
@@ -21,7 +21,7 @@ def test_more_money_more_clicks():
 
 
 def test_period_changes_daily_amount_and_hypothesis_not_the_range():
-    """AN-05 기간 토글 (v4.2): 범위는 총액 기준 그대로, 하루 금액이 써 본 적 없거나 메타 하루 최소보다 적으면 표시."""
+    """AN-05 기간 토글: 범위는 총액 기준 그대로, 하루 금액이 써 본 적 없거나 메타 하루 최소보다 적으면 표시."""
     from server.engine.loop import simulate as sim
     arm = {"spend": 5308.0, "daily_max": 2643.0}
     four, seven = sim.tried(arm, 5000, 4), sim.tried(arm, 5000, 7)
@@ -32,7 +32,7 @@ def test_period_changes_daily_amount_and_hypothesis_not_the_range():
 
 
 def test_judge_chance_matches_v5_wire():
-    """축소안 v5 ③: 오븐로그 B 실측으로 5,000원 약 70% · 6,000원 약 90% · 10,000원 거의 확실."""
+    """오븐로그 B 실측으로 5,000원 약 70% · 6,000원 약 90% · 10,000원 거의 확실."""
     import json, pathlib
     oven = json.loads((pathlib.Path(__file__).parents[2] / "web/tests/fixtures/oven.json").read_text())
     b = next(a for a in oven["summary"]["arms"] if a["name"].startswith("B"))
@@ -41,7 +41,7 @@ def test_judge_chance_matches_v5_wire():
 
 
 def test_grid_for_the_budget_slider():
-    """최종안 ③ 슬라이더: 3,000~30,000원 1,000원 단위, 판단 어려운 금액 표시, run과 같은 방문자 범위."""
+    """③ 슬라이더: 3,000~30,000원 1,000원 단위, 판단 어려운 금액 표시, run과 같은 방문자 범위."""
     import json, pathlib
     oven = json.loads((pathlib.Path(__file__).parents[2] / "web/tests/fixtures/oven.json").read_text())
     b = next(a for a in oven["summary"]["arms"] if a["name"].startswith("B"))

@@ -1,6 +1,6 @@
 """③ 분석: 결과 묶음 → 진단 하나 · 바꿀 칸 (분석 루프의 '이번에 알게 된 것'·다음 세팅에 쓴다).
 
-판정 순서 (설계서 7장, 계획 Task 6):
+판정 순서:
 1. 규칙을 깔때기 순서로 보고 처음 걸린 것 하나를 고른다 (판단 보류 규칙은 빼고).
 2. 그 규칙의 지표가 비율이면 베타 구간이 기준값을 걸칠 때 '판단 보류'로 바꾼다.
 3. 걸린 규칙이 없고 링크 클릭이 100 미만이면 rule.hold_small_sample로 '판단 보류'.
@@ -67,7 +67,7 @@ def analyze(b: Bundle, metrics_override: Optional[dict] = None) -> dict:
         cond = (rule.get("when") or [{}])[0]
         iv = _interval(cond.get("metric", ""), m, n)
         if iv and straddles(iv[0], iv[1], float(cond["value"])):
-            # 기준을 걸쳐 단정할 수 없음 → 그 규칙의 변경을 밀지 않고 '기간 늘리기'로 (설계서 14장)
+            # 기준을 걸쳐 단정할 수 없음 → 그 규칙의 변경을 밀지 않고 '기간 늘리기'로
             hold_rule = next(x for x in findings if x.id == HOLD_RULE) if any(x.id == HOLD_RULE for x in findings) else None
             changes = _changes(hold_rule) if hold_rule and hold_rule.status == "fired" else [
                 {"field_id": "meta.adset.end_date", "label": "종료 날짜", "new": "7일 더 연장",

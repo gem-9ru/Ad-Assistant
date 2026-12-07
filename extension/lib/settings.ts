@@ -49,7 +49,7 @@ export const GENDER_LABEL: Record<Target["gender"], string> = { female: "여성"
 /** 광고 관리자 화면 순서 (캠페인 → 광고 세트 → 광고). 캐릭터 안내도 이 순서. */
 export const SETTING_ORDER = [
   "meta.campaign.objective",
-  "meta.campaign.name",   // 편집 화면 맨 위 (2026-12-02 사용자: 이름을 안 바꿔 '새 트래픽 광고 세트 - 사본'끼리 헷갈림)
+  "meta.campaign.name",   // 편집 화면 맨 위 (이름을 안 바꾸면 '새 트래픽 광고 세트 - 사본'끼리 헷갈린다)
   "meta.campaign.special_category",
   "meta.campaign.budget_strategy",   // 돈: 캠페인 예산이면 메타가 하루 예산으로 계속 쓴다 → 광고 세트 예산으로
   "meta.adset.name",
@@ -101,17 +101,17 @@ export function askedFields(fields: Field[]): Field[] {
     const to = f.then_ask?.field;
     return !to ? [] : typeof to === "string" ? [to] : Object.values(to);
   }));
-  // 준비물에서 받은 주소로 갈 곳이 정해져도 '클릭 주소' 질문은 미리 채운 채 다시 보여 준다 (확인만 하고 [다음], 체크리스트 설계서 47행, 화면 검토 1)
+  // 준비물에서 받은 주소로 갈 곳이 정해져도 '클릭 주소' 질문은 미리 채운 채 다시 보여 준다 (확인만 하고 [다음])
   return fields.filter((f) => !PREFILLED.has(f.id) && !NOT_ASKED.has(f.id) && !follow.has(f.id) && f.stage !== PREP_STAGE);
 }
 
-/** 메타가 받는 하루 최소 예산 약값 (원) — 오븐로그 11/17 사례, 서버 rules.yaml loop.meta_daily_min과 같은 값 (설계서 v4.2 EX-01 ④). */
+/** 메타가 받는 하루 최소 예산 약값 (원) — 서버 rules.yaml loop.meta_daily_min과 같은 값. */
 export const META_DAILY_MIN = 1336;
 
 /** '3만 원' · '25,000원' · '10000' → 원. 못 읽으면 null. */
 export function parseWon(text: string | undefined): number | null {
   const t = (text ?? "").replace(/[,\s원]/g, "");
-  if (!/^\d+(\.\d+)?만?$/.test(t)) return null;   // 숫자·쉼표·'만'·'원' 모양만 ('1e3'·'0x10' 같은 건 받지 않음, 감사 18)
+  if (!/^\d+(\.\d+)?만?$/.test(t)) return null;   // 숫자·쉼표·'만'·'원' 모양만 ('1e3'·'0x10' 같은 건 받지 않음)
   const n = t.endsWith("만") ? Number(t.slice(0, -1)) * 10000 : Number(t);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
@@ -155,7 +155,7 @@ export const nameWord = (product?: string) => (product ?? "").replace(/[\s_]+/g,
 /** '2026-12-03' → '1203' (이름 끝 날짜) */
 export const mmdd = (iso?: string) => (/^\d{4}-(\d{2})-(\d{2})/.exec(iso ?? "") ?? []).slice(1).join("");
 
-/** 이름 칸이 없거나 빈 세팅(이름 칸이 생기기 전에 저장한 세팅)에 같은 규칙으로 이름을 채운다 — 뭉치가 처음부터 이름을 넣게 (2026-12-02 사용자) */
+/** 이름 칸이 없거나 빈 세팅(이름 칸이 생기기 전에 저장한 세팅)에 같은 규칙으로 이름을 채운다 — 뭉치가 처음부터 이름을 넣게 */
 export function withNames(settings: Setting[], product?: string): Setting[] {
   const v = (id: string) => settings.find((s) => s.fieldId === id)?.value ?? "";
   const start = v("meta.adset.start_date");
@@ -173,7 +173,7 @@ export function withNames(settings: Setting[], product?: string): Setting[] {
 export function buildSettings(fields: Field[], answers: Record<string, string>, target: Target, copy: Copy, schedule: Schedule, product?: string): Setting[] {
   const label = (id: string) => fields.find((f) => f.id === id)?.label ?? id;
   const value: Record<string, string> = {
-    // 슬라이드면 사진도 여러 장 (형식은 '여러 장'인데 미디어는 '정사각형 사진'이라 1장처럼 읽혔음, 2026-12-03 패널 점검)
+    // 슬라이드면 사진도 여러 장 (형식은 '여러 장'인데 미디어는 '정사각형 사진'이라 1장처럼 읽힌다)
     "meta.ad.media": `${fields.find((f) => f.id === "meta.ad.media")?.default ?? ""}${(answers["meta.ad.format"] ?? "").startsWith("여러 장") ? " 여러 장 (2~10장)" : ""}`,
     ...routeFromPrep(answers),
     ...answers,

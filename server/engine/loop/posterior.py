@@ -1,8 +1,8 @@
 """2 보정: 숫자 하나 대신 가능한 범위로.
 
-- 비율(클릭률, 클릭→도착)은 베타 분포 Beta(1+성공, 1+실패)  (희수 8장 ②, 다정 M1)
-- 원당 횟수(노출·클릭·도착 ÷ 지출)는 감마 분포 Gamma(1+횟수, 지출)  → CPM·CPC·1,000원당 도착  (다정: CPM 범위)
-- 노출이 적은 칸의 클릭률은 전체 평균 쪽으로 당긴다 (경험적 베이즈 축소, Efron & Morris 1975, 다정 M2)
+- 비율(클릭률, 클릭→도착)은 베타 분포 Beta(1+성공, 1+실패)
+- 원당 횟수(노출·클릭·도착 ÷ 지출)는 감마 분포 Gamma(1+횟수, 지출)  → CPM·CPC·1,000원당 도착
+- 노출이 적은 칸의 클릭률은 전체 평균 쪽으로 당긴다 (경험적 베이즈 축소, Efron & Morris 1975)
 """
 from typing import Dict, List, Tuple
 
@@ -29,12 +29,6 @@ def draws(a: Dict, n: int = DRAWS, seed: int = 0) -> Dict[str, np.ndarray]:
         "click_to_visit": rng.beta(1 + lpv, 1 + max(clk - lpv, 0), n),
         "visits_per_1000won": per_won_lpv * 1000,
     }
-
-
-def interval(a: Dict, key: str, level: float = 0.9, seed: int = 0) -> Tuple[float, float]:
-    d = draws(a, seed=seed)[key]
-    tail = (1 - level) / 2
-    return float(np.quantile(d, tail)), float(np.quantile(d, 1 - tail))
 
 
 def intervals(a: Dict, level: float = 0.9, seed: int = 0) -> Dict[str, Tuple[float, float]]:

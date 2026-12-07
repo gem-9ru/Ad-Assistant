@@ -9,7 +9,7 @@ const paren = (s: string) => (s.includes(" ") ? `${s.replace(" ", "(")})` : s); 
 
 type Line = { n: string; stage: string; meaning: ReactNode; suspect: string; kind: SignalKind };
 
-/** 단계별 신호 4줄 (기존 AN-02 퍼널 신호등): ② 왜 그런지의 접기 '어디서 막혔나'와 그 줄 미리보기가 같이 쓴다. */
+/** 단계별 신호 4줄: ② 왜 그런지의 접기 '어디서 막혔나'와 그 줄 미리보기가 같이 쓴다. */
 export function funnelLines(r: Result): Line[] {
   const arms = r.summary.arms.slice(0, 2);
   const row = (id: string) => r.matrix.rows.find((x) => x.row === id);
@@ -49,7 +49,7 @@ const SHORT = ["보이는 값", "누르는 정도", "도착", "행동"];
 const MARK = { ok: "✓", worse: "↓", low: "↓", unknown: "–" } as const;
 export const funnelPreview = (r: Result) => funnelLines(r).map((l, i) => `${SHORT[i]} ${MARK[l.kind]}`).join(" · ");
 
-/** 어디서 막혔나 (기존 AN-02): 숫자 칸 대신 사람 수로 푼 '뜻' 한 칸, A/B 판정은 3단어 배지. CPM·CTR 원래 숫자는 🔎 안에만. */
+/** 어디서 막혔나: 숫자 칸 대신 사람 수로 푼 '뜻' 한 칸, A/B 판정은 3단어 배지. CPM·CTR 원래 숫자는 🔎 안에만. */
 export function FunnelDetail({ r }: { r: Result }) {
   const arms = r.summary.arms.slice(0, 2);
   const cpm = r.verdict?.metrics.find((m) => m.key === "cpm");

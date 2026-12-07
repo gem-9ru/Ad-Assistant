@@ -1,4 +1,4 @@
-"""네이버 API 호출 + 저장본(캐시) 한 곳에 모음 (v2).
+"""네이버 API 호출 + 저장본(캐시) 한 곳에 모음.
 
 - 키 읽기 순서: 환경 변수 → 프로젝트 루트 .env. 키 값은 출력·로그·예외 문구에 넣지 않는다.
 - 검색광고 API: GET /keywordstool (서명 필요). 데이터랩 HUB: POST 쇼핑 인사이트 (헤더 키).
@@ -37,7 +37,7 @@ RETRY_WAIT = 6.0        # 429 뒤 쉬는 시간(초)
 BURST_COUNT, BURST_WINDOW, PAUSE_SECONDS = 2, 10.0, 300.0
 _STATE = {"rate_hits": [], "paused_until": 0.0, "last_kw": 0.0}
 _KW_LOCK = threading.Lock()   # _STATE(호출 간격·429 쉬기)는 모든 요청이 같이 쓴다 → 키워드 도구 호출만 한 줄로
-KW_WAIT = 20   # 앞 호출을 이만큼(초)까지만 기다린다. 몰리면 끝없이 줄 서지 않고 저장본으로 (감사 11)
+KW_WAIT = 20   # 앞 호출을 이만큼(초)까지만 기다린다. 몰리면 끝없이 줄 서지 않고 저장본으로
 _sleep, _now = time.sleep, time.time
 
 
@@ -194,7 +194,7 @@ def save(kind: str, key: str, response, directory: Optional[Path] = None) -> Non
         payload = {"key": key, "fetched_at": time.strftime("%Y-%m-%d %H:%M:%S"), "response": response}
         (base / cache_name(kind, key)).write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
         files = list(base.glob("*.json"))
-        if len(files) > MAX_CACHE_FILES:   # 상품 이름마다 파일이 생겨 끝없이 쌓이지 않게 오래된 것부터 지운다 (감사 11)
+        if len(files) > MAX_CACHE_FILES:   # 상품 이름마다 파일이 생겨 끝없이 쌓이지 않게 오래된 것부터 지운다
             for f in sorted(files, key=lambda f: f.stat().st_mtime)[: len(files) - MAX_CACHE_FILES]:
                 f.unlink(missing_ok=True)
     except OSError:
@@ -403,12 +403,6 @@ def category_keyword_ratios(category: str, keyword: str, online: bool = True) ->
         return [float(row["ratio"]) for row in data["results"][0]["data"]]
     except (TypeError, KeyError, IndexError, ValueError):
         return None
-
-
-def category_keyword_points(category: str, keyword: str, online: bool = True) -> Optional[int]:
-    """달별 자료 수 (지난 12개월 중 몇 달에 값이 있나). 못 받으면 None."""
-    ratios = category_keyword_ratios(category, keyword, online)
-    return None if ratios is None else len(ratios)
 
 
 SEARCH_TREND = "/search-trend/v1/search"

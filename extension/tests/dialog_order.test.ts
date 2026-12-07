@@ -1,4 +1,4 @@
-// 2026-11-26 시연: 광고 만들기 창은 미디어 → 크리에이티브 설정(소스 URL) → 자르기 → 문구 → 이미지 생성 → 개선 사항 → 완료를
+// 2026-11-26 실제 화면: 광고 만들기 창은 미디어 → 크리에이티브 설정(소스 URL) → 자르기 → 문구 → 이미지 생성 → 개선 사항 → 완료를
 // [다음]으로 차례대로 지나가야 한다. 위쪽 단계 이름을 눌러 건너뛰면 사진 선택이 반영되지 않아 [다음]이 막혔다.
 import { describe, expect, it } from "vitest";
 import { Guide } from "../entrypoints/adsmanager.content/guideRunner";
@@ -25,7 +25,7 @@ describe("광고 만들기 창: 단계 건너뛰지 않기", () => {
     expect(done).toContainEqual({ aria: "간단하게 광고를 소개하세요", pageOnly: true });   // 창 안 문구 칸으로는 끝나지 않는다
   });
 
-  // 2026-11-26 실제 화면 (인스타그램 프로필 광고): 웹사이트 URL 칸이 사진을 고르기 전부터 광고 화면에 있다 → 예전엔 사진을 건너뛰었다
+  // 2026-11-26 실제 화면 (인스타그램 프로필 광고): 웹사이트 URL 칸이 사진을 고르기 전부터 광고 화면에 있다 → 사진을 건너뛰면 안 된다
   it("화면에 웹사이트 URL 칸이 처음부터 있어도 사진 칸을 건너뛰지 않는다", () => {
     document.documentElement.lang = "ko";
     document.body.innerHTML = `<div role="button">크리에이티브 설정</div><input placeholder="광고 후 사람들이 방문하는 URL을 입력하세요">`;

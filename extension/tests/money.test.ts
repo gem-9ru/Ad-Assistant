@@ -1,4 +1,4 @@
-// 돈 안전 (2026-11-26 사장님: "돈이 설정한 대로 잘 나가는지, 추가 지출은 없는지가 제일 중요"):
+// 돈 안전 (설정한 금액만 나가고 추가 지출이 없어야 한다):
 import { GUIDE } from "../lib/guideList";
 // 캠페인 예산 → 광고 세트 예산, 총예산 종류·금액 넣고 다시 읽기, 게시 앞 돈 확인. 맞을 때만 다음 칸 ([다 했어요]로도 못 건너뜀).
 // 화면 구조는 2026-11-26 실제 광고 관리자(광고 세트 편집)에서 읽은 것을 그대로 본떴다.
@@ -196,7 +196,7 @@ describe("Guide runner: 돈 칸은 맞을 때만 넘어간다", () => {
     await wait();
     expect(g.view().index).toBe(0);
     expect(g.view().waiting).toBe("owner");
-    expect(g.view().failed).toContain("'총예산'으로");   // 빨간 한 줄 (12/1 팀 수정안: 긴 실패 문단 대신)
+    expect(g.view().failed).toContain("'총예산'으로");   // 긴 실패 문단 대신 빨간 한 줄
     expect(g.view().failed).not.toContain("다시 확인할게요");
     g.apply();   // [다 했어요]를 눌러도 화면이 그대로면 그대로
     await wait();
@@ -224,11 +224,11 @@ describe("Guide runner: 돈 칸은 맞을 때만 넘어간다", () => {
     g.apply();
     await flush();
     expect(g.view().index).toBe(0);
-    expect(g.view().failed).toBe("예산 칸이 아직 위 값과 달라요");   // 12/1 수정안: 사정 말고 지금 상태만
+    expect(g.view().failed).toBe("예산 칸이 아직 위 값과 달라요");   // 사정 말고 지금 상태만
   });
 });
 
-describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", () => {
+describe("예산 공유 칸·두 세트 돈 확인", () => {
   it("예산 공유 칸을 못 찾으면 '껐다'고 넘어가지 않는다 (메타가 아직 안 그렸을 수 있음)", async () => {
     campaign(false);
     document.querySelector("input[type=checkbox]")!.remove();
@@ -258,7 +258,7 @@ describe("감사 1·2: 예산 공유 칸·두 세트 돈 확인 (2026-11-26)", (
     expect(g.view().index).toBe(2);
   });
 
-  it("뭉치를 다시 불러도(새 runner) 이미 확인한 세트를 '그대로' 세트로 통과시키지 않는다 (2026-12-02)", async () => {
+  it("뭉치를 다시 불러도(새 runner) 이미 확인한 세트를 '그대로' 세트로 통과시키지 않는다", async () => {
     lifetime({ amount: "30,000", end: "2026년 12월 26일" });
     sessionStorage.clear();
     history.pushState({}, "", "/adsmanager/manage/adsets/edit?selected_adset_ids=111");
