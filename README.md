@@ -13,8 +13,8 @@
 
 - 타깃은 네이버 검색 데이터에서 찾고, 광고는 메타(인스타그램·페이스북)에서 집행
 - 가상 상점 '수제 쿠키'로 메타 광고 A/B 실험을 두 차례 직접 집행 (계정 지출 한도 11,000원, 결제·개인정보 수집 없음)
-- 분석 페이지: [ad-report.gem-9ru.com/analysis](https://ad-report.gem-9ru.com/analysis) ('베이커리 실험 1 예시'로 바로 확인)
-- 크롬 확장 프로그램: [zip 받기](https://github.com/gem-9ru/Ad-Assistant/releases/latest/download/ad-assistant-chrome-extension.zip) · [설치 방법](https://github.com/gem-9ru/Ad-Assistant/releases/latest)
+- 공개 서버는 발표 뒤 종료함. 서버를 내 컴퓨터에서 띄우면 분석 페이지(`localhost:8000/analysis`)의 '베이커리 실험 1 예시'로 결과를 볼 수 있음 ([Getting Started](#getting-started))
+- 크롬 확장 프로그램(내 컴퓨터 서버에 연결): [zip 받기](https://github.com/gem-9ru/Ad-Assistant/releases/latest/download/ad-assistant-chrome-extension.zip) · [설치 방법](https://github.com/gem-9ru/Ad-Assistant/releases/latest)
 - 발표자료: [광고어시스턴트_최종발표.pdf](발표자료/광고어시스턴트_최종발표.pdf)
 
 <p align="center">
@@ -31,7 +31,6 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)
 ![pandas](https://img.shields.io/badge/pandas-150458?style=flat&logo=pandas&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude%20API-D97757?style=flat&logo=anthropic&logoColor=white)
-![Cloudflare](https://img.shields.io/badge/Cloudflare%20Tunnel-F38020?style=flat&logo=cloudflare&logoColor=white)
 
 ## Data
 
@@ -150,7 +149,7 @@ flowchart LR
 ├── web/             # 분석 페이지 (Vite · React): 결론 · 왜 그런지 · 준비하기
 ├── server/          # FastAPI 서버: 네이버 조회, 문구, 진단 · 예상 범위 (engine/), 규칙 명세 (specs/), 테스트
 ├── design-system/   # 색 · 글자 크기 토큰 (tokens.json → build.cjs로 확장 · 웹에 내보냄)
-├── scripts/         # 배포 · 예시 데이터 만들기
+├── scripts/         # 예시 데이터 만들기
 ├── docs/images/     # README 그림
 └── 발표자료/          # 최종 발표 PDF
 ```
@@ -166,7 +165,6 @@ cd extension && npm install && npx wxt build           # 크롬에서 .output/ch
 ```
 
 - 테스트: 서버 `.venv/bin/python -m pytest -q` (336개), 확장 `cd extension && npx vitest run` (592개), 웹 `cd web && npx vitest run` (41개)
-- 배포: `bash scripts/deploy_mini.sh`로 맥미니에 올리고 Cloudflare Tunnel로 공개 (분석 페이지 ad-report.gem-9ru.com, 서버 ad-assistant.gem-9ru.com)
 - 기획 단계의 Streamlit 버전(v0.4~v2)은 [Tags](https://github.com/gem-9ru/Ad-Assistant/tags)와 `release/*` 브랜치에 있음
 
 ## Team

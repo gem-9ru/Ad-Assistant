@@ -7,9 +7,9 @@
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
-    "build": "WXT_API_BASE=${WXT_API_BASE:-https://ad-assistant.gem-9ru.com} wxt build",
+    "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
-    "zip": "WXT_API_BASE=${WXT_API_BASE:-https://ad-assistant.gem-9ru.com} wxt zip",
+    "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
     "postinstall": "wxt prepare"

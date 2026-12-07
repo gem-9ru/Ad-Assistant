@@ -520,14 +520,14 @@ WEB_DIST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 
 @app.get("/", include_in_schema=False)
 def root():
-    """주소만 열면(ad-assistant.gem-9ru.com) 분석 페이지로."""
+    """주소만 열면 분석 페이지로."""
     from fastapi.responses import RedirectResponse
     return RedirectResponse("/analysis")
 
 
 @app.get("/privacy", include_in_schema=False)
 def privacy():
-    """크롬 웹 스토어 등록용 개인정보 처리방침 (ad-assistant.gem-9ru.com/privacy)."""
+    """크롬 웹 스토어 등록용 개인정보 처리방침."""
     return FileResponse(os.path.join(os.path.dirname(os.path.abspath(__file__)), "privacy.html"), media_type="text/html")
 
 
