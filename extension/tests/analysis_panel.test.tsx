@@ -14,8 +14,7 @@ describe("분석 페이지 주소 읽기", () => {
   it("reads code and step after # only on the analysis page", () => {
     expect(parseAnalysisUrl("http://localhost:8000/analysis#s=K&code=AB12CD&step=AN-02")).toEqual({ code: "AB12CD", step: "AN-02", send: null, budget: null, days: null });
     expect(parseAnalysisUrl("http://localhost:8000/analysis")).toEqual({ code: null, step: null, send: null, budget: null, days: null });
-    // 공개 주소 ad-report.gem-9ru.com (분석 페이지 전용 주소)
-    expect(parseAnalysisUrl("https://ad-report.gem-9ru.com/analysis#code=AB12CD&step=AN-01")).toEqual({ code: "AB12CD", step: "AN-01", send: null, budget: null, days: null });
+    expect(parseAnalysisUrl("http://127.0.0.1:8000/analysis#code=AB12CD&step=AN-01")).toEqual({ code: "AB12CD", step: "AN-01", send: null, budget: null, days: null });
     expect(parseAnalysisUrl("http://localhost:8000/analysis#code=AB12CD&step=AN-06&send=17")!.send).toBe("17");
     expect(parseAnalysisUrl("https://adsmanager.facebook.com/adsmanager#code=AB12CD")).toBeNull();
     // ③에서 고른 세트당 예산: 숫자·범위(1천 원~1천만 원)만 받는다
